@@ -11,7 +11,7 @@ import { rich, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import type { PlannerResult } from "../lib/planner/plan";
 import { formatDuration, type CalcOutcome } from "../lib/xp";
-import { CHANGES } from "./tools/ChangesPage";
+import { CHANGES, changeKey } from "./tools/ChangesPage";
 import { DISCORD_URL } from "../data/site";
 import { formatLocale } from "../i18n/format";
 
@@ -79,7 +79,7 @@ function whenText(start: Date, end: Date | null, now: Date, timeZone: string, { 
   return `${days <= 1 ? t("when.tomorrow") : tn("when.inDays", days)}, ${localTime(start, timeZone)}`;
 }
 /** The headline of a changelog line: the part before its first colon. */
-const headline = (t: string) => (t.indexOf(":") > 0 && t.indexOf(":") < 70 ? t.slice(0, t.indexOf(":")) : t.length > 90 ? `${t.slice(0, 88)}…` : t);
+const headline = (t: string) => (t.indexOf(":") > 0 && t.indexOf(":") < 70 ? t.slice(0, t.indexOf(":")).trim() : t.length > 90 ? `${t.slice(0, 88)}…` : t);
 
 function Stat({ href, ring, label, value, sub, empty, cta, center }: { href: string; ring: number | null; label: string; value: ReactNode; sub?: ReactNode; empty?: string; cta?: string; center?: ReactNode }) {
   if (ring === null)
@@ -127,7 +127,7 @@ export function HomePage({ tiles, level, outcome, plan, server, now }: Props) {
         .filter((e) => (e.end ?? new Date(e.date.getTime() + DAY)) > now && e.date.getTime() - now.getTime() < 21 * DAY)
         .slice(0, 5)
     : [];
-  const changes = CHANGES.slice(0, 2).flatMap((c) => c.items.map((it) => ({ ...it, date: c.date }))).slice(0, 5);
+  const changes = CHANGES.slice(0, 2).flatMap((c) => c.items.map((it) => ({ ...it, date: c.date, text: t(changeKey(it.id)) }))).slice(0, 5);
   const groups = [...new Set(tiles.map((t) => t.group))];
 
   return (
