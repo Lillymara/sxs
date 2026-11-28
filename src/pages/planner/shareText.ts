@@ -2,11 +2,12 @@
 import type { PlannerResult } from "../../lib/planner/plan";
 import { SITE_URL } from "../../data/site";
 import { REALM_MATERIALS } from "../../lib/planner/plan";
-import { formatXpShort } from "../../lib/xp";
 import type { PlannerForm, SlotForm } from "./form";
+import type { useT } from "../../i18n";
+import { fixed } from "../../i18n/format";
 
+type T = ReturnType<typeof useT>["t"];
 const SITE = SITE_URL;
-const fmt = (x: number) => Math.round(x).toLocaleString("en-US");
 
 /** "125–126" or "140" from a list of slot levels. */
 function range(levels: number[], plus: boolean): string {
@@ -24,24 +25,29 @@ function system(label: string, rows: SlotForm[], floor: number, plus: boolean): 
   return a === b ? `${label} ${a}` : `${label} ${a} → ${b}`;
 }
 
-export function shareText(result: PlannerResult, form: PlannerForm, level: string): string {
+/** The message in the chosen language. Material names stay English: they're the game's own words. */
+export function shareText(result: PlannerResult, form: PlannerForm, level: string, t: T, locale: string): string {
+  const fmt = (x: number) => Math.round(x).toLocaleString(locale);
+  const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 2 });
   const { score, rule, character } = result;
   const lines: string[] = [];
-  lines.push(`**My Season ${rule.season} plan**`);
-  if (character.ok) lines.push(`Lv ${level} → about ${character.decimalLevel.toFixed(1)} by season end`);
-  const goal = score.goal > 0 ? ` · goal ${fmt(score.goal)} ${score.difference >= 0 ? "✅" : `(${fmt(-score.difference)} short)`}` : "";
-  lines.push(`Primostars: ${fmt(score.projectedTotal - score.earned)} now → ${fmt(score.projectedTotal)} projected (+${fmt(score.earned)})${goal}`);
+  lines.push(`**${t("sh.title", { season: rule.season })}**`);
+  if (character.ok) lines.push(t("sh.level", { now: level, end: fixed(character.decimalLevel, 1) }));
+  const goal = score.goal > 0
+    ? ` · ${t("sh.goal", { n: fmt(score.goal) })} ${score.difference >= 0 ? "✅" : t("sh.goalShort", { n: fmt(-score.difference) })}`
+    : "";
+  lines.push(t("sh.stars", { now: fmt(score.projectedTotal - score.earned), total: fmt(score.projectedTotal), earned: fmt(score.earned) }) + goal);
   const systems = [
-    system("Gear", form.gear, rule.floor, false),
-    system("Skills", form.skills, rule.floor, false),
-    system("Fantomons", form.fantomons, rule.floor, false),
-    system("Relics", form.relics, rule.relicFloor, true),
+    system(t("sh.gear"), form.gear, rule.floor, false),
+    system(t("sh.skills"), form.skills, rule.floor, false),
+    system(t("sh.fantomons"), form.fantomons, rule.floor, false),
+    system(t("sh.relics"), form.relics, rule.relicFloor, true),
   ].filter(Boolean);
-  lines.push(`Levels: ${systems.join(" · ")}`);
+  lines.push(t("sh.levels", { list: systems.join(" · ") }));
   const split = REALM_MATERIALS.map((k) => Number(form.refreshes[k]) || 0);
-  if (split.some((n) => n > 0)) lines.push(`Realms (Ore/Rola/Essence/Sand): ${split.join("/")} · ${fmt(result.dawniumPerDay)} Dawnium a day`);
-  const short = result.materials.filter((m) => m.balance < -0.5).map((m) => `${m.label.replace(" (White eq.)", "")} −${formatXpShort(Math.round(-m.balance))}`);
-  lines.push(short.length ? `Still short: ${short.join(", ")}` : "Materials: enough for the plan");
+  if (split.some((n) => n > 0)) lines.push(t("sh.realms", { split: split.join("/"), dawnium: fmt(result.dawniumPerDay) }));
+  const short = result.materials.filter((m) => m.balance < -0.5).map((m) => `${m.label.replace(" (White eq.)", "")} −${compact.format(Math.round(-m.balance))}`);
+  lines.push(short.length ? t("sh.stillShort", { list: short.join(", ") }) : t("sh.enough"));
   lines.push(`<${SITE}>`);
   return lines.join("\n");
 }

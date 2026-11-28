@@ -1491,6 +1491,20 @@ const fr: Messages = {
   "ch.2026-10-19.1": "Nouveau Guide des achats : quelles offres de la boutique valent le coup, si tu dépenses.",
   "ch.2026-10-19.2": "Carte du monde : positions corrigées de la Lucky Wheel et des blocages, et un filtre d'affichage sur la carte.",
   "ch.2026-10-17.1": "Le site ouvre : Minuteur de niveau, Planificateur de saison, Calendrier du serveur, Changement de classe, Fantomons, Compagnons et Carte du monde.",
+
+  "sh.title": "Mon plan pour la saison {season}",
+  "sh.level": "Nv {now} → environ {end} en fin de saison",
+  "sh.goal": "objectif {n}",
+  "sh.goalShort": "(il manque {n})",
+  "sh.stars": "Primostars : {now} maintenant → {total} prévues (+{earned})",
+  "sh.gear": "Équipement",
+  "sh.skills": "Compétences",
+  "sh.fantomons": "Fantomons",
+  "sh.relics": "Reliques",
+  "sh.levels": "Niveaux : {list}",
+  "sh.realms": "Realms (Ore/Rola/Essence/Sand) : {split} · {dawnium} Dawnium par jour",
+  "sh.stillShort": "Il manque encore : {list}",
+  "sh.enough": "Matériaux : suffisants pour le plan",
 };
 
 export default fr;

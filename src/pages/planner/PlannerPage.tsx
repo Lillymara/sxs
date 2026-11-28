@@ -765,7 +765,7 @@ export function PlannerPage({ character, onCharacterChange, form, onChange, onCl
             result={result}
             now={now}
             onPickGoal={(stars) => set("primostarGoal", String(stars))}
-            share={result ? shareText(result, form, character.level) : undefined}
+            share={result ? shareText(result, form, character.level, tr, locale) : undefined}
           />}
       </aside>}
 

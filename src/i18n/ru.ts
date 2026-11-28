@@ -1537,6 +1537,20 @@ const ru: Messages = {
   "ch.2026-10-19.1": "Новый Гайд по покупкам: какие предложения магазина того стоят, если тратить.",
   "ch.2026-10-19.2": "Карта мира: исправлены места Lucky Wheel и преград, добавлен фильтр «Показывать на карте».",
   "ch.2026-10-17.1": "Сайт открыт: Таймер уровня, Планировщик сезона, Календарь сервера, Смена класса, Fantomons, Спутники и Карта мира.",
+
+  "sh.title": "Мой план на сезон {season}",
+  "sh.level": "Ур. {now} → около {end} к концу сезона",
+  "sh.goal": "цель {n}",
+  "sh.goalShort": "(не хватает {n})",
+  "sh.stars": "Primostars: сейчас {now} → прогноз {total} (+{earned})",
+  "sh.gear": "Снаряжение",
+  "sh.skills": "Навыки",
+  "sh.fantomons": "Fantomons",
+  "sh.relics": "Реликвии",
+  "sh.levels": "Уровни: {list}",
+  "sh.realms": "Realms (Ore/Rola/Essence/Sand): {split} · {dawnium} Dawnium в день",
+  "sh.stillShort": "Ещё не хватает: {list}",
+  "sh.enough": "Материалы: хватает на план",
 };
 
 export default ru;
