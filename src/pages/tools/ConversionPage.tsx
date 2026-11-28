@@ -4,6 +4,7 @@ import type { SkillInfo } from "../../lib/gamedata";
 import { ClassSelect } from "../../components/ClassSelect";
 import { GameArt } from "../../components/GameArt";
 import { Loading, useExplorer } from "./shared";
+import { useT } from "../../i18n";
 
 export function ConversionPage() {
   const { explorer, error } = useExplorer();
@@ -27,6 +28,7 @@ interface Pool {
  */
 function Conversion({ explorer }: { explorer: Explorer }) {
   const { D } = explorer;
+  const { t, tn } = useT();
   const [from, setFrom] = useState("Fashi");
   const [to, setTo] = useState("Zhanshi");
   const byCode = new Map(D.professions.map((p) => [p.code, p]));
@@ -56,12 +58,11 @@ function Conversion({ explorer }: { explorer: Explorer }) {
     <div className="tool">
       <section className="card">
         <div className="fields">
-          <ClassSelect label="Class you have" value={from} classes={D.professions} onChange={setFrom} />
-          <ClassSelect label="Class you want" value={to} classes={D.professions} onChange={setTo} />
+          <ClassSelect label={t("cv.have")} value={from} classes={D.professions} onChange={setFrom} />
+          <ClassSelect label={t("cv.want")} value={to} classes={D.professions} onChange={setTo} />
         </div>
         <p className="hint">
-          Each skill you own rerolls into a random skill of the same class tier, type and base grade in the new class line. {pools.reduce((n, g) => n + g.left.length, 0)} of
-          your skills map into {pools.length} pools.
+          {t("cv.hint")} {tn("cv.count", pools.length, { skills: pools.reduce((n, g) => n + g.left.length, 0) })}
         </p>
       </section>
 
@@ -69,7 +70,7 @@ function Conversion({ explorer }: { explorer: Explorer }) {
         pools.map((g, i) => (
           <section key={i} className={`card conversion grade-${g.raw.toLowerCase()}`}>
             <h2 className="subhead">
-              Rank {g.rank} · {explorer.grade(g.raw).name} {g.type === "active" ? "techniques" : "charms"} · {g.fromName} → {g.toName}
+              {t(g.type === "active" ? "cv.headActive" : "cv.headCharm", { rank: g.rank, grade: explorer.grade(g.raw).name, from: g.fromName, to: g.toName })}
             </h2>
             {g.left.map((s) => (
               <div key={s.id} className="conversion-row">
@@ -79,20 +80,20 @@ function Conversion({ explorer }: { explorer: Explorer }) {
                 </b>
                 <span aria-hidden>→</span>
                 <div className="chips">
-                  {g.right.map((t) => (
-                    <span key={t.id} className="reward with-icon" title={t.description}>
-                      <GameArt path={`skills/skill_${t.id}.webp`} name={t.name} alt="" className="skill-icon small" />
-                      {t.name}
+                  {g.right.map((r) => (
+                    <span key={r.id} className="reward with-icon" title={r.description}>
+                      <GameArt path={`skills/skill_${r.id}.webp`} name={r.name} alt="" className="skill-icon small" />
+                      {r.name}
                     </span>
                   ))}
                 </div>
               </div>
             ))}
-            <p className="hint">{g.right.length} possible results.</p>
+            <p className="hint">{tn("cv.results", g.right.length)}</p>
           </section>
         ))
       ) : (
-        <section className="card"><p className="hint">No compatible pools for this pair.</p></section>
+        <section className="card"><p className="hint">{t("cv.none")}</p></section>
       )}
     </div>
   );

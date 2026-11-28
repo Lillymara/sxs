@@ -1419,6 +1419,17 @@ export const en = {
   "gd.searchAria": "Search buttons",
   "gd.noMatch": "Nothing matches \"{query}\".",
   "gd.notesTitle": "Good to know",
+
+  "cv.have": "Class you have",
+  "cv.want": "Class you want",
+  "cv.hint": "Each skill you own rerolls into a random skill of the same class tier, type and base grade in the new class line.",
+  "cv.count_one": "{skills} of your skills map into {n} pool.",
+  "cv.count_other": "{skills} of your skills map into {n} pools.",
+  "cv.headActive": "Rank {rank} · {grade} techniques · {from} → {to}",
+  "cv.headCharm": "Rank {rank} · {grade} charms · {from} → {to}",
+  "cv.results_one": "{n} possible result.",
+  "cv.results_other": "{n} possible results.",
+  "cv.none": "No compatible pools for this pair.",
 };
 
 export type MessageKey = keyof typeof en;

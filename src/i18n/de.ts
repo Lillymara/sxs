@@ -1408,6 +1408,17 @@ const de: Messages = {
   "gd.searchAria": "Knöpfe suchen",
   "gd.noMatch": "Nichts passt zu „{query}“.",
   "gd.notesTitle": "Gut zu wissen",
+
+  "cv.have": "Deine Klasse",
+  "cv.want": "Gewünschte Klasse",
+  "cv.hint": "Jeder Skill, den du hast, wird zufällig zu einem Skill derselben Klassenstufe, Art und Grundqualität in der neuen Klassenlinie.",
+  "cv.count_one": "{skills} deiner Skills fallen in {n} Pool.",
+  "cv.count_other": "{skills} deiner Skills fallen in {n} Pools.",
+  "cv.headActive": "Rang {rank} · {grade}-Techniken · {from} → {to}",
+  "cv.headCharm": "Rang {rank} · {grade}-Talismane · {from} → {to}",
+  "cv.results_one": "{n} mögliches Ergebnis.",
+  "cv.results_other": "{n} mögliche Ergebnisse.",
+  "cv.none": "Keine passenden Pools für dieses Paar.",
 };
 
 export default de;

@@ -1450,6 +1450,21 @@ const ru: Messages = {
   "gd.searchAria": "Поиск кнопок",
   "gd.noMatch": "Ничего не найдено по «{query}».",
   "gd.notesTitle": "Полезно знать",
+
+  "cv.have": "Ваш класс",
+  "cv.want": "Желаемый класс",
+  "cv.hint": "Каждый ваш навык случайно превращается в навык того же уровня класса, типа и базового качества в новой ветке класса.",
+  "cv.count_one": "Ваших навыков: {skills}, групп: {n}.",
+  "cv.count_few": "Ваших навыков: {skills}, групп: {n}.",
+  "cv.count_many": "Ваших навыков: {skills}, групп: {n}.",
+  "cv.count_other": "Ваших навыков: {skills}, групп: {n}.",
+  "cv.headActive": "Ранг {rank} · техники {grade} · {from} → {to}",
+  "cv.headCharm": "Ранг {rank} · амулеты {grade} · {from} → {to}",
+  "cv.results_one": "{n} возможный результат.",
+  "cv.results_few": "{n} возможных результата.",
+  "cv.results_many": "{n} возможных результатов.",
+  "cv.results_other": "{n} возможного результата.",
+  "cv.none": "Для этой пары нет совместимых групп.",
 };
 
 export default ru;

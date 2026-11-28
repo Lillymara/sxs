@@ -1408,6 +1408,17 @@ const fr: Messages = {
   "gd.searchAria": "Rechercher des boutons",
   "gd.noMatch": "Rien ne correspond à « {query} ».",
   "gd.notesTitle": "Bon à savoir",
+
+  "cv.have": "Ta classe actuelle",
+  "cv.want": "La classe voulue",
+  "cv.hint": "Chaque compétence que tu possèdes devient au hasard une compétence de même palier de classe, même type et même qualité de base dans la nouvelle lignée de classe.",
+  "cv.count_one": "{skills} de tes compétences vont dans {n} groupe.",
+  "cv.count_other": "{skills} de tes compétences vont dans {n} groupes.",
+  "cv.headActive": "Rang {rank} · techniques {grade} · {from} → {to}",
+  "cv.headCharm": "Rang {rank} · charmes {grade} · {from} → {to}",
+  "cv.results_one": "{n} résultat possible.",
+  "cv.results_other": "{n} résultats possibles.",
+  "cv.none": "Aucun groupe compatible pour cette paire.",
 };
 
 export default fr;

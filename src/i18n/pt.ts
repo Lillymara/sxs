@@ -1408,6 +1408,17 @@ const pt: Messages = {
   "gd.searchAria": "Buscar botões",
   "gd.noMatch": "Nada corresponde a \"{query}\".",
   "gd.notesTitle": "Bom saber",
+
+  "cv.have": "Classe que você tem",
+  "cv.want": "Classe que você quer",
+  "cv.hint": "Cada habilidade que você tem vira, ao acaso, uma habilidade do mesmo nível de classe, tipo e grau base na nova linha de classe.",
+  "cv.count_one": "{skills} das suas habilidades vão para {n} grupo.",
+  "cv.count_other": "{skills} das suas habilidades vão para {n} grupos.",
+  "cv.headActive": "Rank {rank} · técnicas {grade} · {from} → {to}",
+  "cv.headCharm": "Rank {rank} · amuletos {grade} · {from} → {to}",
+  "cv.results_one": "{n} resultado possível.",
+  "cv.results_other": "{n} resultados possíveis.",
+  "cv.none": "Não há grupos compatíveis para este par.",
 };
 
 export default pt;

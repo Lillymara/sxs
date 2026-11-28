@@ -1408,6 +1408,17 @@ const es: Messages = {
   "gd.searchAria": "Buscar botones",
   "gd.noMatch": "Nada coincide con \"{query}\".",
   "gd.notesTitle": "Conviene saber",
+
+  "cv.have": "Clase que tienes",
+  "cv.want": "Clase que quieres",
+  "cv.hint": "Cada habilidad que tienes se convierte al azar en una habilidad del mismo nivel de clase, tipo y grado base en la nueva línea de clase.",
+  "cv.count_one": "{skills} de tus habilidades van a {n} grupo.",
+  "cv.count_other": "{skills} de tus habilidades van a {n} grupos.",
+  "cv.headActive": "Rango {rank} · técnicas {grade} · {from} → {to}",
+  "cv.headCharm": "Rango {rank} · amuletos {grade} · {from} → {to}",
+  "cv.results_one": "{n} resultado posible.",
+  "cv.results_other": "{n} resultados posibles.",
+  "cv.none": "No hay grupos compatibles para esta pareja.",
 };
 
 export default es;
