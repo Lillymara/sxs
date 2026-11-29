@@ -100,28 +100,24 @@ function AppAlarm({ id, at, title, text, now }: Props) {
       />
       {canPickSound() && (
         <>
-          <div className="al-sound">
-            <label className="field">
-              <span>{t("al.sound")}</span>
-              <select
-                value={sound}
-                onChange={(e) => {
-                  const s = e.target.value as AlarmSound;
+          {/* Buttons, not a <select>: the app's bubble runs in a service, where Android can't open a dropdown's list. */}
+          <div className="al-sound" role="group" aria-label={t("al.sound")}>
+            <span className="al-sound-label">{t("al.sound")}</span>
+            {ALARM_SOUNDS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={sound === s}
+                title={t("al.play")}
+                onClick={() => {
                   setSound(s);
                   setAlarmSound(s);
                   playAlarmSound(s);
                 }}
               >
-                {ALARM_SOUNDS.map((s) => (
-                  <option key={s} value={s}>
-                    {t(`snd.${s}` as MessageKey)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button type="button" className="fill-btn" onClick={() => playAlarmSound(sound)} aria-label={t("al.play")}>
-              ▶
-            </button>
+                <span aria-hidden="true">▶</span> {t(`snd.${s}` as MessageKey)}
+              </button>
+            ))}
           </div>
           <p className="hint">{t("al.soundHint")}</p>
         </>

@@ -2095,9 +2095,15 @@ img.brand-mark { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 6
   .ct-cost { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-right: 36px; }
   .ct-alarm .ct-buttons { grid-template-columns: repeat(auto-fit, minmax(160px, max-content)); }
 }
-.al-sound { display: flex; align-items: end; gap: 8px; }
-.al-sound .field { flex: 1; }
-.al-sound .fill-btn { padding: 10px 14px; font-size: 0.9rem; }
+.al-sound { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
+.al-sound-label { grid-column: 1 / -1; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.al-sound button {
+  text-align: left; padding: 9px 10px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font-size: 0.88rem;
+}
+.al-sound button span { font-size: 0.7em; color: var(--muted); margin-right: 2px; }
+.al-sound button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; box-shadow: inset 0 0 0 1px var(--accent); }
+.al-sound button[aria-pressed="true"] span { color: var(--accent); }
 .la-when { margin: 12px 0 0; font-weight: 700; }
 .card > .segmented { display: flex; }
 .card > .segmented button { flex: 1; padding: 8px 6px; }
