@@ -23,6 +23,7 @@ import { useT } from "./i18n";
 import type { MessageKey } from "./i18n/en";
 import type { ToolProps } from "./pages/tools/props";
 import { LevelAlarm } from "./components/LevelAlarm";
+import { AppSelects } from "./components/AppSelects";
 import { formatLocale } from "./i18n/format";
 
 // The calendar carries the full server roster, so it loads only when opened.
@@ -232,6 +233,7 @@ export default function App() {
 
   return (
     <div className="app">
+      <AppSelects />
       <Sidebar pages={pages} current={page} footer={footerTools} />
       <div className="app-main">
       <div className="topbar">
