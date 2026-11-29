@@ -26,6 +26,7 @@ import { LevelAlarm, useLevelTimes } from "./components/LevelAlarm";
 import { TIMERS_BAR_EVENT, TimersBar } from "./components/TimersBar";
 import { mergeReads } from "./pages/planner/fromScreens";
 import { AppSelects } from "./components/AppSelects";
+import { AppUpdate } from "./components/AppUpdate";
 import { formatLocale } from "./i18n/format";
 
 // The calendar carries the full server roster, so it loads only when opened.
@@ -274,6 +275,7 @@ export default function App() {
         </div>
       </div>
       <div className={`shell ${current.wide ? "wide" : ""}`}>
+      <AppUpdate />
       {page !== "home" && (
       <header className="masthead">
         <p className="eyebrow">{current.group && t(`group.${current.group}` as MessageKey)}</p>

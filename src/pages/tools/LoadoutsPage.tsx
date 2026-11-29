@@ -5,6 +5,9 @@ import { ClassSelect } from "../../components/ClassSelect";
 import { GameArt } from "../../components/GameArt";
 import { FollowAlong, type FollowStep } from "./FollowAlong";
 import { canStrip, overlay } from "../../lib/overlay";
+import { readGameScreen } from "../../lib/gameShot";
+import type { ScreenRead } from "../../lib/screens/read";
+import { classFit, slotsForClass } from "../../lib/screens/skills";
 import { Icon } from "../../components/Icon";
 import { GRADE_RANKS, gradeOfRank, rowText, type Explorer } from "../../lib/explorer";
 import { buildFantomons } from "../../lib/fantomonView";
@@ -50,6 +53,7 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
   const [opened, setOpened] = useState(false);
   const [nameNeeded, setNameNeeded] = useState(false);
   const [following, setFollowing] = useState(false);
+  const [reading, setReading] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   /** Your level and combat rank: the fixed part of skill numbers grows with both. Kept per browser. */
   const [calc, setCalc] = usePersistentState<{ level: number; combatRank: string }>("sxs.loadoutCalc", { level: 120, combatRank: "Silver3" });
@@ -263,13 +267,13 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
     const out: FollowStep[] = [];
     draft.skills.forEach((id, i) => {
       const s = skill(id);
-      if (s) out.push({ kind: "skill", slot: i + 1, name: s.name, art: `skills/skill_${s.id}.webp` });
+      if (s) out.push({ kind: "skill", id: s.id, slot: i + 1, name: s.name, art: `skills/skill_${s.id}.webp` });
     });
     draft.charms.forEach((id, i) => {
       const s = skill(id);
-      if (s) out.push({ kind: "charm", slot: i + 1, name: s.name, art: `skills/skill_${s.id}.webp` });
+      if (s) out.push({ kind: "charm", id: s.id, slot: i + 1, name: s.name, art: `skills/skill_${s.id}.webp` });
     });
-    if (pet) out.push({ kind: "pet", slot: 0, name: pet.name, art: pet.baby });
+    if (pet) out.push({ kind: "pet", id: 0, slot: 0, name: pet.name, art: pet.baby });
     return out;
   };
 
@@ -350,6 +354,44 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
     setOpened(false);
     setToast(editingId ? t("lo.saved") : t("lo.savedMy"));
   };
+  /** A read Skill screen becomes a new loadout (the class whose skills fit it best); the pet stays to pick. */
+  const fromScreen = (r: ScreenRead) => {
+    if (r.kind !== "skills" || !r.skillSlots) return setToast(t("lo.notSkills"));
+    const read = r.skillSlots;
+    if (![...read.skills, ...read.charms].some(Boolean)) return setToast(t("lo.readNone"));
+    // The class that can equip what's on screen settles icons that look alike.
+    const fits = classes.map((c) => ({ c, fit: classFit(read, (id) => c.skills.includes(id)) }));
+    const cls = fits.sort((a, b) => a.fit - b.fit || b.c.rank - a.c.rank)[0].c;
+    const { skills, charms } = slotsForClass(read, (id) => cls.skills.includes(id));
+    const ids = [...skills, ...charms].filter(Boolean);
+    setDraft(clean({ ...emptyLoadout(cls.code), skills, charms }, classes, D.skills));
+    setEditingId(null);
+    setOpened(true);
+    setSlot({ kind: "skills", i: Math.max(0, skills.findIndex((x) => !x)) });
+    setToast(t("lo.readN", { n: ids.length }));
+  };
+  const readGame = async () => {
+    setReading(true);
+    try {
+      fromScreen(await readGameScreen());
+    } catch {
+      setToast(t("bar.failed"));
+    } finally {
+      setReading(false);
+    }
+  };
+  const readFile = async (file: File) => {
+    setReading(true);
+    try {
+      const { readScreenshot } = await import("../../lib/screens/read");
+      fromScreen(await readScreenshot(file, 1));
+    } catch {
+      setToast(t("bar.failed"));
+    } finally {
+      setReading(false);
+    }
+  };
+
   const startNew = () => {
     setDraft(emptyLoadout(draft.cls));
     setEditingId(null);
@@ -526,6 +568,27 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
 
       <div className="lo-split">
       <section className="card lo-card">
+        <div className="lo-read">
+          <label className={`shot-drop small${reading ? " busy" : ""}`}>
+            <input
+              type="file"
+              accept="image/*"
+              disabled={reading}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (f) void readFile(f);
+              }}
+            />
+            <span>{reading ? t("si.readingShort") : t("lo.readShot")}</span>
+          </label>
+          {overlay() && (
+            <button type="button" className={`shot-drop small${reading ? " busy" : ""}`} disabled={reading} onClick={readGame}>
+              <span>{t("lo.readGame")}</span>
+            </button>
+          )}
+        </div>
+        <p className="hint lo-read-hint">{t("lo.readHint")}</p>
         {/* Laid out like the game's Skill screen: techniques left, charms right, Fantomon in the middle. */}
         <div className="lo-scene">
           <div className="lo-col left">{draft.skills.map((_, i) => <span key={i}>{slotButton({ kind: "skills", i }, t("lo.techniqueN", { n: i + 1 }), i + 1)}</span>)}</div>

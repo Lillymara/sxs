@@ -6,9 +6,12 @@ import { createPortal } from "react-dom";
 import { GameArt } from "../../components/GameArt";
 import { useT } from "../../i18n";
 import { hidePanel, setStrip } from "../../lib/overlay";
+import { readGameScreen } from "../../lib/gameShot";
 
 export interface FollowStep {
   kind: "skill" | "charm" | "pet";
+  /** The skill's id, to check against the game's screen; 0 for the pet. */
+  id: number;
   /** Which slot in its column (1-based); the pet has none. */
   slot: number;
   name: string;
@@ -24,6 +27,9 @@ interface Props {
 export function FollowAlong({ title, steps, onExit }: Props) {
   const { t } = useT();
   const [at, setAt] = useState(0);
+  /** Steps the game screen already shows as set, from the last check. */
+  const [matched, setMatched] = useState<Set<number>>(new Set());
+  const [check, setCheck] = useState<"" | "reading" | "notSkills" | "failed" | { same: number; of: number }>("");
   const root = useRef<HTMLDivElement>(null);
   const done = at >= steps.length;
   const skills = steps.filter((s) => s.kind === "skill").length;
@@ -38,6 +44,42 @@ export function FollowAlong({ title, steps, onExit }: Props) {
     document.documentElement.classList.add("fa-on");
     return () => document.documentElement.classList.remove("fa-on");
   }, []);
+
+  /** The next step from `i` that the game doesn't already show. */
+  const nextFrom = (i: number, m = matched) => {
+    while (i < steps.length && m.has(i)) i++;
+    return i;
+  };
+  /** Reads the game's Skill screen and marks the slots already set the same way. */
+  const checkGame = async () => {
+    setCheck("reading");
+    try {
+      const r = await readGameScreen();
+      if (r.kind !== "skills" || !r.skillSlots) return setCheck("notSkills");
+      const slots = r.skillSlots;
+      const m = new Set<number>();
+      // A slot matches when this loadout's skill is (about) the closest icon there: icons can look alike.
+      const near = (slot: number, id: number) => {
+        const opts = slots.options[slot] ?? [];
+        const mine = opts.find((o) => o.id === id);
+        return !!mine && mine.d <= (opts[0]?.d ?? 0) + 0.02;
+      };
+      steps.forEach((x, i) => {
+        if (x.kind === "skill" && near(x.slot - 1, x.id)) m.add(i);
+        if (x.kind === "charm" && near(x.slot + 3, x.id)) m.add(i);
+      });
+      setMatched(m);
+      setAt(nextFrom(0, m));
+      setCheck({ same: m.size, of: steps.filter((x) => x.kind !== "pet").length });
+    } catch {
+      setCheck("failed");
+    }
+  };
+  useEffect(() => {
+    if (!check || check === "reading") return;
+    const id = setTimeout(() => setCheck(""), 4000);
+    return () => clearTimeout(id);
+  }, [check]);
 
   const leave = (close: boolean) => {
     if (close) hidePanel();
@@ -60,6 +102,9 @@ export function FollowAlong({ title, steps, onExit }: Props) {
         <span className="fa-title">
           <b>{t("fa.title")}</b> · {title}
         </span>
+        <button type="button" onClick={checkGame} disabled={check === "reading"} aria-label={t("fa.check")} title={t("fa.check")}>
+          ↻
+        </button>
         <button type="button" onClick={() => setAt((a) => Math.max(0, a - 1))} disabled={at === 0}>
           ‹ {t("fa.back")}
         </button>
@@ -70,7 +115,19 @@ export function FollowAlong({ title, steps, onExit }: Props) {
           ✕
         </button>
       </div>
-      {done ? (
+      {check ? (
+        <div className="fa-main">
+          <p className="fa-check-status" role="status">
+            {check === "reading"
+              ? t("fa.checking")
+              : check === "notSkills"
+                ? t("fa.notSkills")
+                : check === "failed"
+                  ? t("bar.failed")
+                  : t("fa.same", { n: check.same, total: check.of })}
+          </p>
+        </div>
+      ) : done ? (
         <div className="fa-main">
           <span className="fa-big fa-check" aria-hidden>
             ✓
@@ -88,8 +145,8 @@ export function FollowAlong({ title, steps, onExit }: Props) {
             <div className="fa-name">{s.name}</div>
             <div className="fa-tab">{tab}</div>
           </div>
-          <button type="button" className="fa-next" onClick={() => setAt((a) => a + 1)}>
-            ✓ {at === steps.length - 1 ? t("fa.done") : t("fa.next")}
+          <button type="button" className="fa-next" onClick={() => setAt((a) => nextFrom(a + 1))}>
+            ✓ {nextFrom(at + 1) >= steps.length ? t("fa.done") : t("fa.next")}
           </button>
         </div>
       )}
@@ -99,7 +156,7 @@ export function FollowAlong({ title, steps, onExit }: Props) {
             {i > 0 && x.kind !== steps[i - 1].kind && <span className="fa-sep" />}
             <button
               type="button"
-              className={`fa-dot${i < at ? " done" : ""}${i === at ? " now" : ""}`}
+              className={`fa-dot${i < at || matched.has(i) ? " done" : ""}${i === at ? " now" : ""}`}
               onClick={() => setAt(i)}
               aria-label={x.name}
               aria-current={i === at ? "step" : undefined}

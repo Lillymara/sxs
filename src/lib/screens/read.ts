@@ -23,6 +23,7 @@ import { parseAmount } from "../xp";
 import { findChips, iconColour, nearestItem, parseCost, plateInk, upgradeItem, upgradeLevels, type CartItem } from "./upgrade";
 
 /** One Upgrade Cost chip: the material, and what you have and need, as numbers and as the game shows them. */
+import { readSkillSlots, type SkillsRead } from "./skills";
 export type UpgradeCost = { item: CartItem; have: number; need: number; haveText: string; needText: string };
 
 export interface ScreenRead {
@@ -42,6 +43,8 @@ export interface ScreenRead {
   bag?: Partial<Record<BagItem, number>>;
   /** Backpack top bar: Rola on hand. */
   rola?: number;
+  /** Skill screen: the technique and charm in each slot (null where unsure). */
+  skillSlots?: SkillsRead;
   /** Furniture Upgrade: the Cart item, its level, and each Upgrade Cost chip. */
   upgrade?: { item?: CartItem; from?: number; to?: number; costs: UpgradeCost[] };
 }
@@ -538,6 +541,21 @@ async function readOne(file: File, seasonHint: number): Promise<ScreenRead> {
   const sharp = await recognize(worker, sharpCanvas);
   const text = `${plain.text}\n${sharp.text}`;
   let kind = classify(text);
+  let skillSlots: SkillsRead | undefined;
+  // The Skill screen's tab names often don't read (light text on a dark bar), but its grid of
+  // "Lv. 109" labels does: when there are several, check the slots for skill icons.
+  const lvLabels = (text.match(/\bl[vy]\.?\s*\d/gi) ?? []).length;
+  if (kind === "skills" || (kind === "unknown" && lvLabels >= 5)) {
+    const tab = [...plain.words, ...sharp.words].find((w) => /^technique$/i.test(w.text.replace(/[^a-z]/gi, "")));
+    const ctx = ctx2d(canvas);
+    const slots = await readSkillSlots(ctx.getImageData(0, 0, canvas.width, canvas.height), tab ? (tab.bbox.y0 + tab.bbox.y1) / 2 : undefined);
+    const found = [...slots.skills, ...slots.charms].filter(Boolean).length;
+    if (kind === "skills" || found >= 4) {
+      kind = "skills";
+      skillSlots = slots;
+    }
+  }
+
   // The Backpack has almost no words, so look for its grid of item icons instead.
   let full: HTMLCanvasElement | null = null;
   if (kind === "unknown") {
@@ -549,6 +567,7 @@ async function readOne(file: File, seasonHint: number): Promise<ScreenRead> {
     if (findIcons(pixels(work)).length >= 12) kind = "backpack";
   }
   const out: ScreenRead = { file: file.name, kind };
+  if (skillSlots) out.skillSlots = skillSlots;
   if (kind === "backpack" && full) Object.assign(out, await readBackpack(full));
 
   if (kind === "upgrade") {

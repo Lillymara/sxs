@@ -12,6 +12,7 @@ type Bridge = {
   capture: () => void;
   version?: () => number;
   setAlarm?: (id: string, at: number, title: string, text: string) => boolean;
+  setRepeatingAlarm?: (id: string, at: number, everyMinutes: number, title: string, text: string) => boolean;
   cancelAlarm?: (id: string) => void;
   alarmAt?: (id: string) => number;
   alarmSound?: () => string;
@@ -37,10 +38,18 @@ export function dataUrlFile(url: string, name: string): File {
 /** True when the app here can set alarms (an older app can only read the screen). */
 export const canAlarm = () => typeof overlay()?.setAlarm === "function";
 
-/** Sets (or moves) the alarm with this id. False when the app refused, e.g. a time already past. */
-export function setAlarm(id: string, at: number, title: string, text: string): boolean {
+/** True when the app here can repeat an alarm (0.4.0+). */
+export const canRepeat = () => typeof overlay()?.setRepeatingAlarm === "function";
+
+/**
+ * Sets (or moves) the alarm with this id, ringing again every `everyMinutes` when given and the app
+ * can repeat. False when the app refused, e.g. a time already past.
+ */
+export function setAlarm(id: string, at: number, title: string, text: string, everyMinutes?: number): boolean {
   try {
-    return !!overlay()?.setAlarm?.(id, at, title, text);
+    const o = overlay();
+    if (everyMinutes && o?.setRepeatingAlarm) return !!o.setRepeatingAlarm(id, at, everyMinutes, title, text);
+    return !!o?.setAlarm?.(id, at, title, text);
   } catch {
     return false;
   }
@@ -98,7 +107,7 @@ const icsTime = (ms: number) => new Date(ms).toISOString().replace(/[-:]/g, "").
 const icsText = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
 
 /** A calendar event with a reminder at `at`, for phones without the app (iPhone included). */
-export function downloadCalendarEvent(at: number, title: string, text: string) {
+export function downloadCalendarEvent(at: number, title: string, text: string, everyMinutes?: number) {
   const ics = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -110,6 +119,7 @@ export function downloadCalendarEvent(at: number, title: string, text: string) {
     `DTEND:${icsTime(at + 15 * 60_000)}`,
     `SUMMARY:${icsText(title)}`,
     `DESCRIPTION:${icsText(text)}`,
+    ...(everyMinutes === 1440 ? ["RRULE:FREQ=DAILY"] : []),
     "BEGIN:VALARM",
     "ACTION:DISPLAY",
     `DESCRIPTION:${icsText(title)}`,

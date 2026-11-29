@@ -3,6 +3,7 @@ import { RESET_UTC_HOUR, type EventType } from "../../data/calendar";
 import { findServer, ServerSearch, useServers } from "../../components/ServerSearch";
 import { buildEntries, dungeonDifficulties, seasonStatus, type Entry } from "../../lib/calendar";
 import { effectiveDay1, type ServerChoice } from "./server";
+import { Reminders } from "./Reminders";
 import { countdown, localTime, serverClockTime, serverZoneLabel, unlockStatus, type Unlock } from "../../lib/unlockTime";
 import { rich, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -171,6 +172,13 @@ export function CalendarPage({ choice, onChange, now }: Props) {
               <p className="eta">{next ? t("cal.nextEta", { day: next.serverDay, title: next.title, time: localTime(next.date, choice.timezone) }) : ""}</p>
             </div>
           </section>
+
+          <Reminders
+            now={now}
+            when={(d) => `${fmtDate(d, { weekday: "short", month: "short", day: "numeric" })}, ${localTime(d, choice.timezone)}`}
+            season={status.seasonEnds && status.nextSeason ? { at: status.seasonEnds, n: status.nextSeason.number } : null}
+            event={next ? { at: next.date, title: next.title, day: next.serverDay } : null}
+          />
 
           <section className="card">
             <div className="card-head wrap">

@@ -121,10 +121,10 @@ export function TimersBar({ level, now, season, onLevelRead, onExit }: Props) {
         </p>
       ) : (
         <div className="tb-lines">
-          <button type="button" className="tb-line" onClick={() => leave(false, "/timer")}>
+          <button type="button" className={`tb-line${level.usable && lv.at <= ms ? " tb-due" : ""}`} onClick={() => leave(false, "/timer")}>
             <span aria-hidden>⏱</span> {levelLine}
           </button>
-          <button type="button" className="tb-line" onClick={() => leave(false, "/cart")}>
+          <button type="button" className={`tb-line${cartAt !== null && cartAt <= ms ? " tb-due" : ""}`} onClick={() => leave(false, "/cart")}>
             <span aria-hidden>🛒</span> {cartLine}
           </button>
         </div>

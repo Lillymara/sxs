@@ -13,6 +13,7 @@ import {
   alarmSound,
   canAlarm,
   canPickSound,
+  canRepeat,
   cancelAlarm,
   downloadCalendarEvent,
   overlay,
@@ -34,6 +35,8 @@ interface Props {
   text: string;
   /** The page a push notification opens. */
   url: string;
+  /** Rings again every this many minutes (1440: daily). Repeats in the app 0.4.0+ and in calendars; a push alarm rings once. */
+  every?: number;
   now: Date;
 }
 
@@ -74,7 +77,7 @@ function Buttons({ set, at, busy, onSet, onCancel }: { set: number; at: number; 
   );
 }
 
-function AppAlarm({ id, at, title, text, now }: Props) {
+function AppAlarm({ id, at, title, text, now, every }: Props) {
   const { t } = useT();
   const [set, setState] = useState(() => alarmAt(id));
   const [sound, setSound] = useState<AlarmSound>(() => alarmSound());
@@ -90,7 +93,7 @@ function AppAlarm({ id, at, title, text, now }: Props) {
         busy={false}
         onSet={() => {
           setError("");
-          if (!setAlarm(id, at, title, text)) setError(t("al.failed"));
+          if (!setAlarm(id, at, title, text, every)) setError(t("al.failed"));
           setState(alarmAt(id));
         }}
         onCancel={() => {
@@ -98,6 +101,7 @@ function AppAlarm({ id, at, title, text, now }: Props) {
           setState(alarmAt(id));
         }}
       />
+      {every && set > now.getTime() && canRepeat() && <p className="hint">{t("al.repeats")}</p>}
       {canPickSound() && (
         <>
           {/* Buttons, not a <select>: the app's bubble runs in a service, where Android can't open a dropdown's list. */}
@@ -127,7 +131,7 @@ function AppAlarm({ id, at, title, text, now }: Props) {
   );
 }
 
-function PushAlarm({ id, at, title, text, url, now }: Props) {
+function PushAlarm({ id, at, title, text, url, now, every }: Props) {
   const { t } = useT();
   const [set, setState] = useState(() => pushAlarmAt(id));
   const [busy, setBusy] = useState(false);
@@ -168,6 +172,7 @@ function PushAlarm({ id, at, title, text, url, now }: Props) {
         }}
       />
       <p className="hint">{t("al.pushHint")}</p>
+      {every ? <p className="hint">{t("al.pushOnce")}</p> : null}
       {!isIos() && (
         <p className="hint">
           {t("al.appTip")}{" "}
@@ -178,7 +183,7 @@ function PushAlarm({ id, at, title, text, url, now }: Props) {
       )}
       {error && <p className="error">{error}</p>}
       <p className="hint">
-        <button type="button" className="link-button" onClick={() => downloadCalendarEvent(at, title, text)}>
+        <button type="button" className="link-button" onClick={() => downloadCalendarEvent(at, title, text, every)}>
           {t("al.calendar")}
         </button>
       </p>
@@ -186,7 +191,7 @@ function PushAlarm({ id, at, title, text, url, now }: Props) {
   );
 }
 
-function NoAlarm({ at, title, text, reason }: Props & { reason: "oldApp" | "install" | "denied" | "unsupported" }) {
+function NoAlarm({ at, title, text, reason, every }: Props & { reason: "oldApp" | "install" | "denied" | "unsupported" }) {
   const { t } = useT();
   const key: MessageKey = reason === "oldApp" ? "al.oldApp" : reason === "install" ? "al.install" : reason === "denied" ? "al.denied" : "al.noApp";
   return (
@@ -202,7 +207,7 @@ function NoAlarm({ at, title, text, reason }: Props & { reason: "oldApp" | "inst
           </>
         )}
       </p>
-      <button type="button" className="secondary" onClick={() => downloadCalendarEvent(at, title, text)}>
+      <button type="button" className="secondary" onClick={() => downloadCalendarEvent(at, title, text, every)}>
         {t("al.calendar")}
       </button>
     </div>

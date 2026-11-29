@@ -8,11 +8,13 @@ export interface Word {
   bbox: { x0: number; y0: number; x1: number; y1: number };
 }
 
-export type ScreenKind = "bed" | "cart" | "progression" | "character" | "backpack" | "upgrade" | "unknown";
+export type ScreenKind = "bed" | "cart" | "progression" | "character" | "backpack" | "upgrade" | "skills" | "unknown";
 
 /** Which game screen this is, from its words. */
 export function classify(text: string): ScreenKind {
   const t = text.toLowerCase();
+  // The Skill screen (a loadout): its Technique / Charm / Shard tabs.
+  if (/\btechnique\b/.test(t) && /\bcharm\b/.test(t) && /\bshard\b/.test(t)) return "skills";
   if (/exp\s*\/?\s*hr/.test(t) || /base exp yield/.test(t)) return "bed";
   if (/season (gear|skill|relic|fantomon|character) level/.test(t)) return "progression";
   // A Cart item's Furniture Upgrade screen ("Base Wood Yield", "Wood/Hr", "Upgrade Cost").
