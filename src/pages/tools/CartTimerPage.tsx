@@ -6,13 +6,14 @@ import { usePersistentState } from "../../lib/storage";
 import { formatDuration, formatEta } from "../../lib/xp";
 import { CART_ITEMS, type CartItem } from "../../lib/screens/upgrade";
 import type { ScreenRead } from "../../lib/screens/read";
-import { cartWait, EMPTY_PLAN, shotTime, type CartPlan, type CostLine } from "../../lib/cartTimer";
+import { applyCartRead, CART_NAMES, cartWait, EMPTY_PLAN, shotTime, type CartPlan, type CostLine } from "../../lib/cartTimer";
 import { dataUrlFile, overlay, type OverlayShot } from "../../lib/overlay";
 import { AlarmControls } from "../../components/AlarmControls";
+import { KeepOnScreen } from "../../components/TimersBar";
 import type { ToolProps } from "./props";
 
 /** Game names, kept in English like the rest of the game's terms. */
-const NAMES: Record<CartItem, string> = { rola: "Rola", wood: "Wood", stone: "Stone", ore: "Ore", essence: "Essence", sand: "Sand", treats: "Treats" };
+const NAMES = CART_NAMES;
 
 type Status = { file: string; state: "reading" | "done" | "failed"; read?: ScreenRead; code?: string };
 
@@ -47,20 +48,7 @@ export function CartTimerPage({ now }: ToolProps) {
       try {
         const r = await readScreenshot(file, 1);
         done({ state: "done", read: r });
-        if (r.kind === "cart" && r.cart) {
-          const rates = Object.fromEntries(Object.entries(r.cart).filter(([k]) => k !== "gear").map(([k, v]) => [k, String(v)]));
-          setPlan((p) => ({ ...p, rates: { ...p.rates, ...rates } }));
-        }
-        if (r.kind === "upgrade" && r.upgrade) {
-          const u = r.upgrade;
-          setPlan((p) => ({
-            ...p,
-            item: u.item ?? p.item,
-            from: u.from !== undefined ? String(u.from) : p.from,
-            costs: u.costs.length ? u.costs.map((c) => ({ item: c.item, have: c.haveText, need: c.needText })) : p.costs,
-            at: at ?? shotTime(file),
-          }));
-        }
+        setPlan((p) => applyCartRead(p, r, at ?? shotTime(file)));
       } catch (e) {
         done({ state: "failed", code: (e as { code?: string })?.code ?? "READ" });
       }
@@ -286,6 +274,7 @@ export function CartTimerPage({ now }: ToolProps) {
         {wait.hours !== null && wait.hours > 30 && <p className="hint warn">{t("ct.cartFull")}</p>}
 
         {readyAt !== null && left !== null && left > 0 && <AlarmControls id="cart" url="/cart" at={readyAt} title={alarmTitle} text={alarmText} now={now} />}
+        {readyAt !== null && <KeepOnScreen />}
       </section>
     </div>
   );

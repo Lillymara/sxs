@@ -4,8 +4,8 @@
 //   "sxs-overlay-shot" event (app 0.2.0+);
 // - setAlarm / cancelAlarm / alarmAt set real phone alarms that ring even when the panel is closed
 //   (app 0.3.0+);
-// - setStrip(dp) shrinks the panel to a strip across the top of the screen, and hidePanel() tucks
-//   it away (app 0.4.0+).
+// - setStrip(dp) shrinks the panel to a strip across the top of the screen, setBar(dp) to a bar you
+//   can drag up and down, and hidePanel() tucks it away (app 0.4.0+).
 
 export type OverlayShot = { image?: string; error?: string };
 type Bridge = {
@@ -18,6 +18,7 @@ type Bridge = {
   setAlarmSound?: (sound: string) => boolean;
   playAlarmSound?: (sound: string) => void;
   setStrip?: (heightDp: number) => void;
+  setBar?: (heightDp: number) => void;
   hidePanel?: () => void;
 };
 
@@ -143,6 +144,18 @@ export function setStrip(heightPx: number) {
 export function hidePanel() {
   try {
     overlay()?.hidePanel?.();
+  } catch {
+    /* the app went away */
+  }
+}
+
+/** True when the app here can shrink its panel to a draggable bar (Timers bar). */
+export const canBar = () => typeof overlay()?.setBar === "function";
+
+/** Shrinks the panel to a draggable bar this many CSS px (= dp) tall; 0 restores the full panel. */
+export function setBar(heightPx: number) {
+  try {
+    overlay()?.setBar?.(Math.round(heightPx));
   } catch {
     /* the app went away */
   }

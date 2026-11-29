@@ -2158,3 +2158,26 @@ html.fa-on, html.fa-on body { overflow: hidden; }
 .fa-dot img, .fa-dot .art { width: 100%; height: 100%; display: block; object-fit: cover; font-size: 9px; }
 .fa-dot.done { opacity: 0.35; }
 .fa-dot.now { width: 30px; height: 30px; border: 2px solid var(--accent); }
+
+/* Timers bar (TimersBar.tsx): the whole page while the app's panel is a slim draggable bar. */
+.tb-keep { margin-top: 12px; }
+.tb-keep .hint { margin: 6px 0 0; }
+.tb {
+  position: fixed; inset: 0 0 auto; z-index: 100; display: flex; align-items: center; gap: 6px;
+  padding: 5px 6px 5px 8px; background: #101116; color: #ededed; font-family: var(--font); line-height: 1.25;
+}
+.tb-lines { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tb-line {
+  display: block; width: 100%; text-align: left; border: 0; background: none; color: inherit; padding: 2px 0;
+  font: inherit; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+}
+.tb-line b { color: var(--accent); }
+.tb-line small { color: #9a9aa3; font-size: 11px; }
+.tb-muted { color: #9a9aa3; }
+.tb-status { flex: 1; margin: 0; font-size: 13px; font-weight: 600; color: var(--accent); min-height: 40px; display: flex; align-items: center; }
+.tb-buttons { display: flex; gap: 5px; flex: none; }
+.tb-buttons button {
+  width: 34px; height: 34px; border: 0; border-radius: 9px; background: rgb(255 255 255 / 0.14); color: #fff;
+  font-size: 15px; cursor: pointer;
+}
+.tb-buttons button:disabled { opacity: 0.4; }

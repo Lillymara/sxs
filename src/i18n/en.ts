@@ -1623,6 +1623,25 @@ export const en = {
 
   "ch.2026-11-29.1": "Loadouts: Follow along in game. In SxS Overlay 0.4.0 the panel shrinks to a strip at the top of the screen and shows one slot at a time, so you can put a loadout together on the game's Skill screen without closing the panel.",
   "ch.2026-11-29.2": "SxS Overlay: dropdowns (season, server, language, alarm sound…) now open inside the app.",
+
+  "bar.start": "Keep timers on screen",
+  "bar.hint": "Shrinks the panel to a slim bar with your level-up and Cart upgrade countdowns. Drag ⠿ to move it; ↻ reads the game screen behind it to update them.",
+  "bar.update": "Update the SxS Overlay app to 0.4.0 to keep your timers on screen while you play.",
+  "bar.aria": "Timers",
+  "bar.level": "Lv. {n}",
+  "bar.reached": "Lv. {n} reached",
+  "bar.noLevel": "Level Timer: not set up",
+  "bar.cart": "{item} Lv. {lv}",
+  "bar.cartPlain": "Cart upgrade",
+  "bar.ready": "ready now",
+  "bar.noCart": "Cart timer: not set up",
+  "bar.refresh": "Read the game screen",
+  "bar.reading": "Reading the screen…",
+  "bar.updatedLevel": "Level Timer updated",
+  "bar.updatedCart": "Cart timer updated",
+  "bar.nothing": "Nothing for the timers on this screen",
+  "bar.failed": "Couldn't read the screen",
+  "ch.2026-11-29.3": "Level Timer and Cart Upgrade Timer: Keep timers on screen. In SxS Overlay 0.4.0 the panel shrinks to a slim bar with both countdowns; drag it wherever it's out of the way, and ↻ reads the game screen to update them.",
 };
 
 export type MessageKey = keyof typeof en;

@@ -1616,6 +1616,25 @@ const fr: Messages = {
 
   "ch.2026-11-29.1": "Loadouts : Suivre dans le jeu. Dans SxS Overlay 0.4.0, le panneau devient une bande en haut de l’écran et affiche un emplacement à la fois, pour monter un loadout sur l’écran Skill du jeu sans fermer le panneau.",
   "ch.2026-11-29.2": "SxS Overlay : les menus déroulants (saison, serveur, langue, son d’alarme…) s’ouvrent maintenant dans l’app.",
+
+  "bar.start": "Garder les minuteurs à l’écran",
+  "bar.hint": "Réduit le panneau à une fine barre avec tes comptes à rebours jusqu’au prochain niveau et à l’amélioration du Cart. Fais glisser ⠿ pour la déplacer ; ↻ lit l’écran du jeu derrière pour les mettre à jour.",
+  "bar.update": "Mets à jour l’app SxS Overlay en 0.4.0 pour garder tes minuteurs à l’écran pendant que tu joues.",
+  "bar.aria": "Minuteurs",
+  "bar.level": "Nv. {n}",
+  "bar.reached": "Nv. {n} atteint",
+  "bar.noLevel": "Level Timer : pas configuré",
+  "bar.cart": "{item} Nv. {lv}",
+  "bar.cartPlain": "Amélioration du Cart",
+  "bar.ready": "prêt",
+  "bar.noCart": "Cart timer : pas configuré",
+  "bar.refresh": "Lire l’écran du jeu",
+  "bar.reading": "Lecture de l’écran…",
+  "bar.updatedLevel": "Level Timer mis à jour",
+  "bar.updatedCart": "Cart timer mis à jour",
+  "bar.nothing": "Rien pour les minuteurs sur cet écran",
+  "bar.failed": "Impossible de lire l’écran",
+  "ch.2026-11-29.3": "Level Timer et Cart Upgrade Timer : garder les minuteurs à l’écran. Dans SxS Overlay 0.4.0, le panneau devient une fine barre avec les deux comptes à rebours ; place-la où elle ne gêne pas, et ↻ lit l’écran du jeu pour les mettre à jour.",
 };
 
 export default fr;

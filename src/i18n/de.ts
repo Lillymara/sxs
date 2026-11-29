@@ -1616,6 +1616,25 @@ const de: Messages = {
 
   "ch.2026-11-29.1": "Loadouts: Im Spiel nachbauen. In SxS Overlay 0.4.0 wird das Panel zu einem Streifen oben am Bildschirm und zeigt einen Platz nach dem anderen, damit du ein Loadout auf dem Skill-Bildschirm des Spiels nachbauen kannst, ohne das Panel zu schließen.",
   "ch.2026-11-29.2": "SxS Overlay: Auswahllisten (Season, Server, Sprache, Alarmton…) öffnen sich jetzt auch in der App.",
+
+  "bar.start": "Timer auf dem Bildschirm behalten",
+  "bar.hint": "Verkleinert das Panel zu einer schmalen Leiste mit deinen Countdowns bis zum Level-up und zum Cart-Upgrade. Zieh an ⠿, um sie zu verschieben; ↻ liest den Spielbildschirm dahinter und aktualisiert sie.",
+  "bar.update": "Aktualisiere die App SxS Overlay auf 0.4.0, um deine Timer beim Spielen auf dem Bildschirm zu behalten.",
+  "bar.aria": "Timer",
+  "bar.level": "Lv. {n}",
+  "bar.reached": "Lv. {n} erreicht",
+  "bar.noLevel": "Level Timer: nicht eingerichtet",
+  "bar.cart": "{item} Lv. {lv}",
+  "bar.cartPlain": "Cart-Upgrade",
+  "bar.ready": "jetzt bereit",
+  "bar.noCart": "Cart timer: nicht eingerichtet",
+  "bar.refresh": "Spielbildschirm lesen",
+  "bar.reading": "Lese den Bildschirm…",
+  "bar.updatedLevel": "Level Timer aktualisiert",
+  "bar.updatedCart": "Cart timer aktualisiert",
+  "bar.nothing": "Nichts für die Timer auf diesem Bildschirm",
+  "bar.failed": "Bildschirm konnte nicht gelesen werden",
+  "ch.2026-11-29.3": "Level Timer und Cart Upgrade Timer: Timer auf dem Bildschirm behalten. In SxS Overlay 0.4.0 wird das Panel zu einer schmalen Leiste mit beiden Countdowns; zieh sie dorthin, wo sie nicht stört, und ↻ liest den Spielbildschirm, um sie zu aktualisieren.",
 };
 
 export default de;

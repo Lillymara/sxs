@@ -2,6 +2,7 @@
 // the amounts on its Furniture Upgrade screen and the Cart's hourly rates.
 import { parseAmount } from "./xp";
 import type { CartItem } from "./screens/upgrade";
+import type { ScreenRead } from "./screens/read";
 
 /** One Upgrade Cost chip, as the game shows it ("5.3K" have, "6.54K" need). */
 export interface CostLine {
@@ -85,4 +86,36 @@ export function shotTime(file: { name: string; lastModified: number }, now = Dat
   if (named && named <= now + 60_000 && now - named < 7 * 86_400_000) return named;
   if (file.lastModified && file.lastModified <= now + 60_000 && now - file.lastModified < 2 * 86_400_000) return file.lastModified;
   return now;
+}
+
+/** Cart item names as the game writes them (they stay English in every language). */
+export const CART_NAMES: Record<CartItem, string> = { rola: "Rola", wood: "Wood", stone: "Stone", ore: "Ore", essence: "Essence", sand: "Sand", treats: "Treats" };
+
+/**
+ * What a read screen changes in the plan: the Cart's hourly rates, or an upgrade screen's item,
+ * level and costs (as of `at`). The plan unchanged when the screen is neither.
+ */
+export function applyCartRead(p: CartPlan, r: ScreenRead, at: number): CartPlan {
+  if (r.kind === "cart" && r.cart) {
+    const rates = Object.fromEntries(Object.entries(r.cart).filter(([k]) => k !== "gear").map(([k, v]) => [k, String(v)]));
+    return { ...p, rates: { ...p.rates, ...rates } };
+  }
+  if (r.kind === "upgrade" && r.upgrade) {
+    const u = r.upgrade;
+    return {
+      ...p,
+      item: u.item ?? p.item,
+      from: u.from !== undefined ? String(u.from) : p.from,
+      costs: u.costs.length ? u.costs.map((c) => ({ item: c.item, have: c.haveText, need: c.needText })) : p.costs,
+      at,
+    };
+  }
+  return p;
+}
+
+/** When the Cart upgrade is affordable (ms), or null when it can't be worked out yet. */
+export function cartReadyAt(plan: CartPlan, now: number): number | null {
+  if (!plan.costs.length) return null;
+  const h = cartWait(plan).hours;
+  return h === null ? null : (plan.at || now) + h * 3_600_000;
 }

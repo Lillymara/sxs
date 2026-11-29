@@ -1616,6 +1616,25 @@ const es: Messages = {
 
   "ch.2026-11-29.1": "Loadouts: Seguir en el juego. En SxS Overlay 0.4.0 el panel se reduce a una franja en la parte superior y muestra una casilla a la vez, para montar un loadout en la pantalla Skill del juego sin cerrar el panel.",
   "ch.2026-11-29.2": "SxS Overlay: los menús desplegables (temporada, servidor, idioma, sonido de alarma…) ya se abren dentro de la app.",
+
+  "bar.start": "Mantener los temporizadores en pantalla",
+  "bar.hint": "Reduce el panel a una barra fina con las cuentas atrás de subida de nivel y de mejora del Cart. Arrastra ⠿ para moverla; ↻ lee la pantalla del juego que hay detrás para actualizarlas.",
+  "bar.update": "Actualiza la app SxS Overlay a la 0.4.0 para tener tus temporizadores en pantalla mientras juegas.",
+  "bar.aria": "Temporizadores",
+  "bar.level": "Nv. {n}",
+  "bar.reached": "Nv. {n} alcanzado",
+  "bar.noLevel": "Level Timer: sin configurar",
+  "bar.cart": "{item} Nv. {lv}",
+  "bar.cartPlain": "Mejora del Cart",
+  "bar.ready": "listo ya",
+  "bar.noCart": "Cart timer: sin configurar",
+  "bar.refresh": "Leer la pantalla del juego",
+  "bar.reading": "Leyendo la pantalla…",
+  "bar.updatedLevel": "Level Timer actualizado",
+  "bar.updatedCart": "Cart timer actualizado",
+  "bar.nothing": "Nada para los temporizadores en esta pantalla",
+  "bar.failed": "No se pudo leer la pantalla",
+  "ch.2026-11-29.3": "Level Timer y Cart Upgrade Timer: mantener los temporizadores en pantalla. En SxS Overlay 0.4.0 el panel se reduce a una barra fina con ambas cuentas atrás; arrástrala donde no estorbe y ↻ lee la pantalla del juego para actualizarlas.",
 };
 
 export default es;

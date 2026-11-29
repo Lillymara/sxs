@@ -22,7 +22,9 @@ import { LanguagePicker } from "./components/LanguagePicker";
 import { useT } from "./i18n";
 import type { MessageKey } from "./i18n/en";
 import type { ToolProps } from "./pages/tools/props";
-import { LevelAlarm } from "./components/LevelAlarm";
+import { LevelAlarm, useLevelTimes } from "./components/LevelAlarm";
+import { TIMERS_BAR_EVENT, TimersBar } from "./components/TimersBar";
+import { mergeReads } from "./pages/planner/fromScreens";
 import { AppSelects } from "./components/AppSelects";
 import { formatLocale } from "./i18n/format";
 
@@ -177,6 +179,15 @@ export default function App() {
     return o.ok ? (o.result.goal?.hours ?? o.result.hoursToNext) : undefined;
   };
 
+  const levelTimes = useLevelTimes(outcome, hoursTo, JSON.stringify({ ...character, name: "" }));
+  // The timers bar (in the SxS Overlay app): asked for from the Level Timer or the Cart Upgrade Timer.
+  const [timersBar, setTimersBar] = useState(false);
+  useEffect(() => {
+    const open = () => setTimersBar(true);
+    window.addEventListener(TIMERS_BAR_EVENT, open);
+    return () => window.removeEventListener(TIMERS_BAR_EVENT, open);
+  }, []);
+
   const day1 = effectiveDay1(serverChoice);
   const server = day1 ? { ...seasonStatus(day1, now), name: serverChoice.name } : null;
   const seasonEndTime = server?.seasonEnds?.getTime();
@@ -230,6 +241,23 @@ export default function App() {
       <InstallApp />
     </>
   );
+
+  // While the bar is up, the page is just the bar: the app has shrunk its panel to fit it.
+  if (timersBar)
+    return (
+      <TimersBar
+        level={levelTimes}
+        now={now}
+        season={Number(character.season) || 1}
+        onLevelRead={(r) => {
+          const next = applyFound(mergeReads([r], Number(character.season) || 1), character, planner).character;
+          if (JSON.stringify(next) === JSON.stringify(character)) return false;
+          setCharacter(next);
+          return true;
+        }}
+        onExit={() => setTimersBar(false)}
+      />
+    );
 
   return (
     <div className="app">
@@ -299,7 +327,7 @@ page in SIMPLE_PAGES ? (
             onApply={(found) => setCharacter(applyFound(found, character, planner).character)}
           />
           <Results character={character} outcome={outcome} now={now} />
-          <LevelAlarm outcome={outcome} hoursTo={hoursTo} inputsKey={JSON.stringify({ ...character, name: "" })} now={now} />
+          <LevelAlarm times={levelTimes} now={now} />
           <CharacterForm
             character={character}
             onChange={setCharacter}

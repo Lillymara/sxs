@@ -1,0 +1,174 @@
+// Timers bar: in the SxS Overlay app, the panel shrinks to a slim bar with your level-up and Cart
+// upgrade countdowns, which you can drag up or down (by the app's ⠿ handle) to wherever it covers
+// nothing you need. ↻ reads the game screen behind it and updates whichever timer that screen feeds.
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useT } from "../i18n";
+import type { MessageKey } from "../i18n/en";
+import { CART_NAMES, cartReadyAt, EMPTY_PLAN, applyCartRead, type CartPlan } from "../lib/cartTimer";
+import { canBar, dataUrlFile, hidePanel, overlay, setBar, type OverlayShot } from "../lib/overlay";
+import { navigate } from "../lib/router";
+import type { ScreenRead } from "../lib/screens/read";
+import { usePersistentState } from "../lib/storage";
+import { formatDuration } from "../lib/xp";
+import { formatLocale } from "../i18n/format";
+import { levelTarget, type LevelTimes } from "./LevelAlarm";
+
+/** Asks App to show the bar (from the Level Timer or the Cart Upgrade Timer). */
+export const TIMERS_BAR_EVENT = "sxs-timers-bar";
+export const openTimersBar = () => window.dispatchEvent(new Event(TIMERS_BAR_EVENT));
+
+interface Props {
+  level: LevelTimes;
+  now: Date;
+  /** Season to read screens with. */
+  season: number;
+  /** Applies a read screen to the Level Timer; true when it changed anything. */
+  onLevelRead: (r: ScreenRead) => boolean;
+  onExit: () => void;
+}
+
+type Status = "" | "reading" | "updatedLevel" | "updatedCart" | "nothing" | "failed";
+
+/** The time it's due: just the clock today, with the weekday otherwise. */
+const clock = (ms: number, now: Date, locale: string | undefined) => {
+  const d = new Date(ms);
+  const today = d.toDateString() === now.toDateString();
+  return d.toLocaleString(locale, today ? { hour: "numeric", minute: "2-digit" } : { weekday: "short", hour: "numeric", minute: "2-digit" });
+};
+
+export function TimersBar({ level, now, season, onLevelRead, onExit }: Props) {
+  const { t } = useT();
+  const [plan, setPlan] = usePersistentState<CartPlan>("sxs.cartTimer", EMPTY_PLAN);
+  const [status, setStatus] = useState<Status>("");
+  const root = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const h = root.current?.offsetHeight;
+    if (h) setBar(h + 2);
+  }, []);
+  useEffect(() => {
+    document.documentElement.classList.add("fa-on");
+    return () => document.documentElement.classList.remove("fa-on");
+  }, []);
+
+  // ↻: the app answers with a picture of the game screen behind the bar.
+  const latest = useRef({ onLevelRead, season });
+  latest.current = { onLevelRead, season };
+  useEffect(() => {
+    const onShot = async (e: Event) => {
+      const shot = ((e as CustomEvent<OverlayShot>).detail ?? {}) as OverlayShot;
+      if (!shot.image) return setStatus("failed");
+      try {
+        const { readScreenshot } = await import("../lib/screens/read");
+        const r = await readScreenshot(dataUrlFile(shot.image, "game-screen"), latest.current.season);
+        if (r.kind === "cart" || r.kind === "upgrade") {
+          setPlan((p) => applyCartRead(p, r, Date.now()));
+          setStatus("updatedCart");
+        } else setStatus(latest.current.onLevelRead(r) ? "updatedLevel" : "nothing");
+      } catch {
+        setStatus("failed");
+      }
+    };
+    window.addEventListener("sxs-overlay-shot", onShot);
+    return () => window.removeEventListener("sxs-overlay-shot", onShot);
+  }, [setPlan]);
+  useEffect(() => {
+    if (!status || status === "reading") return;
+    const id = setTimeout(() => setStatus(""), 3000);
+    return () => clearTimeout(id);
+  }, [status]);
+
+  const leave = (close: boolean, href?: string) => {
+    if (close) hidePanel();
+    else setBar(0);
+    onExit();
+    if (href) navigate(href);
+  };
+
+  const ms = now.getTime();
+  const lv = levelTarget(level);
+  const cartAt = cartReadyAt(plan, ms);
+  const to = Number(plan.from) ? Number(plan.from) + 1 : 0;
+  const cartName = plan.item && to ? t("bar.cart", { item: CART_NAMES[plan.item], lv: to }) : t("bar.cartPlain");
+
+  const levelLine = !level.usable ? (
+    <span className="tb-muted">{t("bar.noLevel")}</span>
+  ) : lv.at > ms ? (
+    <>
+      <b>{t("bar.level", { n: lv.level })}</b> · {formatDuration((lv.at - ms) / 3_600_000)} <small>{clock(lv.at, now, formatLocale())}</small>
+    </>
+  ) : (
+    <b>{t("bar.reached", { n: lv.level })}</b>
+  );
+  const cartLine =
+    cartAt === null ? (
+      <span className="tb-muted">{t("bar.noCart")}</span>
+    ) : cartAt > ms ? (
+      <>
+        <b>{cartName}</b> · {formatDuration((cartAt - ms) / 3_600_000)} <small>{clock(cartAt, now, formatLocale())}</small>
+      </>
+    ) : (
+      <>
+        <b>{cartName}</b> · {t("bar.ready")}
+      </>
+    );
+
+  return (
+    <div className="tb" ref={root} role="region" aria-label={t("bar.aria")}>
+      {status ? (
+        <p className="tb-status" role="status">
+          {t(`bar.${status}` as MessageKey)}
+        </p>
+      ) : (
+        <div className="tb-lines">
+          <button type="button" className="tb-line" onClick={() => leave(false, "/timer")}>
+            <span aria-hidden>⏱</span> {levelLine}
+          </button>
+          <button type="button" className="tb-line" onClick={() => leave(false, "/cart")}>
+            <span aria-hidden>🛒</span> {cartLine}
+          </button>
+        </div>
+      )}
+      <div className="tb-buttons">
+        <button
+          type="button"
+          onClick={() => {
+            setStatus("reading");
+            overlay()?.capture();
+          }}
+          disabled={status === "reading"}
+          aria-label={t("bar.refresh")}
+          title={t("bar.refresh")}
+        >
+          ↻
+        </button>
+        <button type="button" onClick={() => leave(false)} aria-label={t("fa.expand")} title={t("fa.expand")}>
+          ⤢
+        </button>
+        <button type="button" onClick={() => leave(true)} aria-label={t("fa.close")} title={t("fa.close")}>
+          ✕
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** "Keep timers on screen", under the Level Timer's alarm and the Cart timer's result; only in the app. */
+export function KeepOnScreen() {
+  const { t } = useT();
+  if (!overlay()) return null;
+  return (
+    <div className="tb-keep">
+      {canBar() ? (
+        <>
+          <button type="button" className="secondary" onClick={openTimersBar}>
+            {t("bar.start")}
+          </button>
+          <p className="hint">{t("bar.hint")}</p>
+        </>
+      ) : (
+        <p className="hint">{t("bar.update")}</p>
+      )}
+    </div>
+  );
+}

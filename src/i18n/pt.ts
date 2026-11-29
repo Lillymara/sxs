@@ -1616,6 +1616,25 @@ const pt: Messages = {
 
   "ch.2026-11-29.1": "Loadouts: Acompanhar no jogo. No SxS Overlay 0.4.0 o painel vira uma faixa no topo da tela e mostra um espaço por vez, para montar um loadout na tela Skill do jogo sem fechar o painel.",
   "ch.2026-11-29.2": "SxS Overlay: os menus suspensos (temporada, servidor, idioma, som do alarme…) agora abrem dentro do app.",
+
+  "bar.start": "Manter os timers na tela",
+  "bar.hint": "Reduz o painel a uma barra fina com as contagens regressivas de subir de nível e de melhoria do Cart. Arraste ⠿ para movê-la; ↻ lê a tela do jogo atrás dela para atualizá-las.",
+  "bar.update": "Atualize o app SxS Overlay para a 0.4.0 para manter seus timers na tela enquanto joga.",
+  "bar.aria": "Timers",
+  "bar.level": "Nv. {n}",
+  "bar.reached": "Nv. {n} alcançado",
+  "bar.noLevel": "Level Timer: não configurado",
+  "bar.cart": "{item} Nv. {lv}",
+  "bar.cartPlain": "Melhoria do Cart",
+  "bar.ready": "pronto agora",
+  "bar.noCart": "Cart timer: não configurado",
+  "bar.refresh": "Ler a tela do jogo",
+  "bar.reading": "Lendo a tela…",
+  "bar.updatedLevel": "Level Timer atualizado",
+  "bar.updatedCart": "Cart timer atualizado",
+  "bar.nothing": "Nada para os timers nesta tela",
+  "bar.failed": "Não foi possível ler a tela",
+  "ch.2026-11-29.3": "Level Timer e Cart Upgrade Timer: manter os timers na tela. No SxS Overlay 0.4.0 o painel vira uma barra fina com as duas contagens; arraste-a para onde não atrapalhe, e ↻ lê a tela do jogo para atualizá-las.",
 };
 
 export default pt;

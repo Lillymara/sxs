@@ -6,15 +6,7 @@ import { formatDuration, formatEta } from "../lib/xp";
 import { usePersistentState } from "../lib/storage";
 import { useT } from "../i18n";
 import { AlarmControls } from "./AlarmControls";
-
-interface Props {
-  outcome: CalcOutcome | undefined;
-  /** Hours from now to reach a level, or undefined past the season's data. */
-  hoursTo: (level: number) => number | undefined;
-  /** Changes whenever the character's numbers do. */
-  inputsKey: string;
-  now: Date;
-}
+import { KeepOnScreen } from "./TimersBar";
 
 type Pick = "even" | "next";
 interface Saved {
@@ -25,8 +17,22 @@ interface Saved {
   pick: Pick;
 }
 
-export function LevelAlarm({ outcome, hoursTo, inputsKey, now }: Props) {
-  const { t } = useT();
+export interface LevelTimes {
+  /** False when there's no countdown to show (no numbers yet, or XP banked for the next level). */
+  usable: boolean;
+  /** The next level and the next even one (the same when the next is even). */
+  next: number;
+  even: number;
+  saved: Saved;
+  setPick: (p: Pick) => void;
+}
+
+/**
+ * When you'll reach your next level and your next even level, fixed when your numbers change, so the
+ * countdown runs down instead of sliding with the clock. Kept in App, so the Level Timer and the
+ * timers bar share one copy.
+ */
+export function useLevelTimes(outcome: CalcOutcome | undefined, hoursTo: (level: number) => number | undefined, inputsKey: string): LevelTimes {
   const [saved, setSaved] = usePersistentState<Saved>("sxs.levelAlarm", { key: "", next: 0, even: 0, pick: "even" });
   const r = outcome?.ok ? outcome.result : undefined;
   const usable = !!r && !r.banked && r.hoursToNext > 0;
@@ -45,7 +51,24 @@ export function LevelAlarm({ outcome, hoursTo, inputsKey, now }: Props) {
     }));
   }, [usable, inputsKey, saved.key, even, next, r, hoursTo, setSaved]);
 
-  if (!usable || saved.key !== inputsKey) return null;
+  return { usable: usable && saved.key === inputsKey, next, even, saved, setPick: (pick) => setSaved((s) => ({ ...s, pick })) };
+}
+
+/** The level and time the countdown is for: the even level when picked (and known), else the next. */
+export function levelTarget(lt: LevelTimes): { level: number; at: number } {
+  const pick: Pick = lt.saved.even ? lt.saved.pick : "next";
+  return pick === "even" ? { level: lt.even, at: lt.saved.even } : { level: lt.next, at: lt.saved.next };
+}
+
+interface Props {
+  times: LevelTimes;
+  now: Date;
+}
+
+export function LevelAlarm({ times, now }: Props) {
+  const { t } = useT();
+  const { usable, next, even, saved, setPick } = times;
+  if (!usable) return null;
   const pick: Pick = saved.even ? saved.pick : "next";
   const level = pick === "even" ? even : next;
   const at = pick === "even" ? saved.even : saved.next;
@@ -59,10 +82,10 @@ export function LevelAlarm({ outcome, hoursTo, inputsKey, now }: Props) {
       <h2 className="card-title">{t("la.head")}</h2>
       {even !== next && saved.even > 0 && (
         <div className="segmented" role="group" aria-label={t("la.head")}>
-          <button type="button" aria-pressed={pick === "even"} onClick={() => setSaved((s) => ({ ...s, pick: "even" }))}>
+          <button type="button" aria-pressed={pick === "even"} onClick={() => setPick("even")}>
             {t("la.pickEven", { n: even })}
           </button>
-          <button type="button" aria-pressed={pick === "next"} onClick={() => setSaved((s) => ({ ...s, pick: "next" }))}>
+          <button type="button" aria-pressed={pick === "next"} onClick={() => setPick("next")}>
             {t("la.pickNext", { n: next })}
           </button>
         </div>
@@ -72,6 +95,7 @@ export function LevelAlarm({ outcome, hoursTo, inputsKey, now }: Props) {
           <p className="la-when">{t("la.when", { n: level, time: formatDuration(left), eta: formatEta(left, now) })}</p>
           <p className="hint">{t(explore ? "la.hintExplore" : "la.hint")}</p>
           <AlarmControls id="level" url="/timer" at={at} title={title} text={text} now={now} />
+          <KeepOnScreen />
         </>
       ) : (
         <p className="la-when">{t("la.past", { n: level })}</p>
