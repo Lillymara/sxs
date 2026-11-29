@@ -12,6 +12,8 @@ export interface Character {
   percent: string;
   rate: string;
   goalLevel: string;
+  /** The goal was filled in for you (the next even level) and follows your level until you type one. */
+  goalAuto?: boolean;
   /** Count the free daily bed boost (2 hours of EXP) in the Level Timer. */
   bedBoost?: boolean;
   /** Whether today's bed boost is still unused (counts it now). Defaults to true. */
@@ -178,7 +180,7 @@ export function CharacterForm({ character, onChange, onReset, table, compact, re
             <input
               inputMode="numeric"
               value={character.goalLevel}
-              onChange={(e) => set("goalLevel", e.target.value)}
+              onChange={(e) => onChange({ ...character, goalLevel: e.target.value, goalAuto: false })}
               placeholder={t("char.goalPh")}
             />
             <small>{t("char.goalHint")}</small>

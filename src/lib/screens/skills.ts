@@ -8,6 +8,8 @@ export interface SkillsRead {
   charms: (number | null)[];
   /** Each slot's closest icons (4 techniques, then 4 charms), best first, to choose among by class. */
   options: { id: number; d: number }[][];
+  /** How many slots are plainly empty (a grey "+"). */
+  empty: number;
 }
 
 /**
@@ -80,6 +82,26 @@ function sample(img: Img, points: [number, number][], cx: number, cy: number, r:
   }
 }
 
+/**
+ * An empty slot is a plain pale grey circle with a "+": almost no colour and very even, where every
+ * skill icon (even a pale one) varies at least twice as much.
+ */
+function isEmpty(img: Img, points: [number, number][], cx: number, cy: number, r: number): boolean {
+  const g = new Float32Array(points.length * 3);
+  sample(img, points, cx, cy, r, g);
+  let sat = 0, sum = 0, sum2 = 0;
+  for (let k = 0; k < points.length; k++) {
+    const a = g[k * 3], b = g[k * 3 + 1], c = g[k * 3 + 2];
+    sat += Math.max(a, b, c) - Math.min(a, b, c);
+    const v = (a + b + c) / 3;
+    sum += v;
+    sum2 += v * v;
+  }
+  const n = points.length;
+  const sd = Math.sqrt(Math.max(0, sum2 / n - (sum / n) ** 2));
+  return sat / n < 30 && sd < 45;
+}
+
 /** The closest icons of the kind (how close: 0 = identical), each at its best icon size, best first. */
 function ranked(img: Img, icons: Awaited<ReturnType<typeof loadIcons>>, cx: number, cy: number, r: number, charm: boolean) {
   const g = new Float32Array(icons.points.length * 3);
@@ -122,9 +144,17 @@ export async function readSkillSlots(img: Img, tabY: number | undefined): Promis
         dy = sy * step;
       }
     }
+  let empty = 0;
   const options = [LEFT_X, RIGHT_X].flatMap((x) =>
-    ROWS.map((row) => ranked(img, icons, x * w + dx, anchor + row * w + dy, r, x === RIGHT_X).filter((o) => o.d <= MAX_DIST).slice(0, 8)),
+    ROWS.map((row) => {
+      const cx = x * w + dx, cy = anchor + row * w + dy;
+      if (isEmpty(img, icons.points, cx, cy, r * 0.6)) {
+        empty++;
+        return [];
+      }
+      return ranked(img, icons, cx, cy, r, x === RIGHT_X).filter((o) => o.d <= MAX_DIST).slice(0, 8);
+    }),
   );
   const top = (o: { id: number }[]) => o[0]?.id ?? null;
-  return { skills: options.slice(0, 4).map(top), charms: options.slice(4).map(top), options };
+  return { skills: options.slice(0, 4).map(top), charms: options.slice(4).map(top), options, empty };
 }

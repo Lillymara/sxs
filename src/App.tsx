@@ -180,7 +180,22 @@ export default function App() {
     return o.ok ? (o.result.goal?.hours ?? o.result.hoursToNext) : undefined;
   };
 
-  const levelTimes = useLevelTimes(outcome, hoursTo, JSON.stringify({ ...character, name: "" }));
+  // The countdown restarts when the numbers change, not when only the goal does.
+  const levelKey = JSON.stringify({ ...character, name: "", goalLevel: "", goalAuto: undefined });
+  const levelTimes = useLevelTimes(outcome, hoursTo, levelKey);
+
+  // The goal fills in as the next even level (when new areas usually open), and follows your level
+  // until you type a goal of your own; one you've already passed is replaced.
+  useEffect(() => {
+    const lv = Number(character.level);
+    if (!Number.isInteger(lv) || lv < 1 || !table) return;
+    const next = lv % 2 === 0 ? lv + 2 : lv + 1;
+    if (next > table.minLevel + table.expToNext.length) return;
+    const goal = Number(character.goalLevel);
+    const passed = character.goalLevel.trim() === "" || !(goal > lv);
+    if ((character.goalAuto || passed) && character.goalLevel !== String(next))
+      setCharacter((c) => ({ ...c, goalLevel: String(next), goalAuto: true }));
+  }, [character.level, character.goalLevel, character.goalAuto, table, setCharacter]);
   // The timers bar (in the SxS Overlay app): asked for from the Level Timer or the Cart Upgrade Timer.
   const [timersBar, setTimersBar] = useState(false);
   useEffect(() => {

@@ -7,7 +7,8 @@ import {
   cartRowCentres,
   cartValuesInOrder,
   classify,
-  levelFromNeed,
+  parseLevelShown,
+  pickLevel,
   parseBed,
   parseCartValue,
   parseCharacterXp,
@@ -32,6 +33,8 @@ export interface ScreenRead {
   season?: number;
   level?: number;
   xp?: string;
+  /** The level shown in big digits on the Character screen ("Level 109/110"), when it read. */
+  levelSeen?: number;
   /** EXP the level needs, kept so the level can be worked out once the season is known. */
   need?: string;
   rate?: number;
@@ -170,9 +173,15 @@ function masked(src: HTMLCanvasElement): HTMLCanvasElement {
  * The gear area of the Character screen (20–60% down), at the screenshot's own resolution with only
  * the light mint-green badge text kept: bright, and at least as green as it is red or blue.
  */
-async function gearBand(file: File): Promise<HTMLCanvasElement> {
+/**
+ * The Character screen's middle band, with only the gear badges' digits kept (black on white). The
+ * badge digits are pale green on most screens; `white` reads plain or warm white digits instead, as
+ * some phones and tablets draw them.
+ */
+async function gearBand(file: File, white = false): Promise<HTMLCanvasElement> {
   const bitmap = await bitmapOf(file);
-  const scale = Math.min(1, 2000 / bitmap.width);
+  // White digits read best at about 1500 px wide (full-size tablet shots add stray marks).
+  const scale = Math.min(1, (white ? 1500 : 2000) / bitmap.width);
   const top = Math.round(bitmap.height * 0.2), height = Math.round(bitmap.height * 0.4);
   const c = newCanvas();
   c.width = Math.round(bitmap.width * scale);
@@ -183,12 +192,41 @@ async function gearBand(file: File): Promise<HTMLCanvasElement> {
   bitmap.close();
   const img = ctx.getImageData(0, 0, c.width, c.height);
   const d = img.data;
+  const w = c.width, h = c.height;
+  // White digits: keep bright pixels only where the area around them is mostly dark (the badge's
+  // label), so the bright sky and clouds behind the character drop out.
+  let darkSum: Uint32Array | null = null;
+  const R = Math.max(4, Math.round(w * 0.006));
+  if (white) {
+    darkSum = new Uint32Array((w + 1) * (h + 1));
+    for (let y = 0; y < h; y++) {
+      let row = 0;
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        if ((d[i] + d[i + 1] + d[i + 2]) / 3 < 90) row++;
+        darkSum[(y + 1) * (w + 1) + x + 1] = darkSum[y * (w + 1) + x + 1] + row;
+      }
+    }
+  }
+  const darkAround = (x: number, y: number) => {
+    const x0 = Math.max(0, x - R), y0 = Math.max(0, y - R), x1 = Math.min(w, x + R + 1), y1 = Math.min(h, y + R + 1);
+    const n = darkSum![y1 * (w + 1) + x1] - darkSum![y0 * (w + 1) + x1] - darkSum![y1 * (w + 1) + x0] + darkSum![y0 * (w + 1) + x0];
+    return n / ((x1 - x0) * (y1 - y0));
+  };
+  const out = new Uint8ClampedArray(d.length);
   for (let i = 0; i < d.length; i += 4) {
     const r = d[i], g = d[i + 1], b = d[i + 2];
-    const v = (r + g + b) / 3 >= 160 && g - r >= 8 && g >= b ? 0 : 255;
-    d[i] = d[i + 1] = d[i + 2] = v;
-    d[i + 3] = 255;
+    const avg = (r + g + b) / 3;
+    let ink: boolean;
+    if (white) {
+      const p = i / 4;
+      ink = avg >= 170 && Math.max(r, g, b) - Math.min(r, g, b) <= 50 && darkAround(p % w, Math.floor(p / w)) >= 0.25;
+    } else ink = avg >= 160 && g - r >= 8 && g >= b;
+    const v = ink ? 0 : 255;
+    out[i] = out[i + 1] = out[i + 2] = v;
+    out[i + 3] = 255;
   }
+  d.set(out);
   ctx.putImageData(img, 0, 0);
   return c;
 }
@@ -274,6 +312,10 @@ async function readGear(file: File): Promise<number[] | undefined> {
   const badges = await recognize(await getDigitWorker("gearBadges"), band);
   const complete = parseGearBadges(badges.words);
   if (complete) return complete;
+  // White badge digits (some screens): read again keeping white text too.
+  const whiteBand = await gearBand(file, true);
+  const whiteRead = parseGearBadges((await recognize(await getDigitWorker("gearBadges"), whiteBand)).words, true);
+  if (whiteRead) return whiteRead;
 
   const worker = await getDigitWorker("gearSlot");
   // Badge centers in the uncropped Character screen, in the planner's top-to-bottom order.
@@ -309,6 +351,33 @@ async function readGear(file: File): Promise<number[] | undefined> {
     levels.push(Number(level[1]));
   }
   return levels;
+}
+
+/**
+ * The Character screen's "438K/1.53M" read up close: the word found on the scaled screen, cut from
+ * the full-size screenshot, enlarged on white and read with a digits-only reader.
+ */
+async function readXpClose(file: File, canvas: HTMLCanvasElement, words: Word[]): Promise<{ xp?: string; need?: string }> {
+  // The EXP figures carry K, M or B ("3.23M/3.54M"); the level beside it ("109/110") doesn't.
+  const word = words.find((w) => /\d[\d.,]*[KMB]?\s*\/\s*\d[\d.,]*[KMB]/i.test(w.text));
+  if (!word) return {};
+  const full = await fullCanvas(file);
+  const k = full.width / canvas.width;
+  const { x0, y0, x1, y1 } = word.bbox;
+  const padX = (y1 - y0) * 1.2, padY = (y1 - y0) * 0.5;
+  const sx = Math.max(0, (x0 - padX) * k), sy = Math.max(0, (y0 - padY) * k);
+  const sw = Math.min(full.width - sx, (x1 - x0 + padX * 2) * k), sh = Math.min(full.height - sy, (y1 - y0 + padY * 2) * k);
+  // Text about 60 px tall reads best.
+  const scale = Math.max(1, 60 / ((y1 - y0) * k));
+  const big = newCanvas();
+  big.width = Math.round(sw * scale);
+  big.height = Math.round(sh * scale);
+  const ctx = ctx2d(big);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(full, sx, sy, sw, sh, 0, 0, big.width, big.height);
+  const reader = await getDigitWorker("cost");
+  return parseCharacterXp((await reader.recognize(big)).data.text);
 }
 
 /** The screenshot at its own resolution (capped at 2000 px wide), for reading small text. */
@@ -550,7 +619,8 @@ async function readOne(file: File, seasonHint: number): Promise<ScreenRead> {
     const ctx = ctx2d(canvas);
     const slots = await readSkillSlots(ctx.getImageData(0, 0, canvas.width, canvas.height), tab ? (tab.bbox.y0 + tab.bbox.y1) / 2 : undefined);
     const found = [...slots.skills, ...slots.charms].filter(Boolean).length;
-    if (kind === "skills" || found >= 4) {
+    // Matched icons and plainly empty slots both say it's the Skill screen.
+    if (kind === "skills" || found >= 4 || found + slots.empty >= 6) {
       kind = "skills";
       skillSlots = slots;
     }
@@ -584,9 +654,14 @@ async function readOne(file: File, seasonHint: number): Promise<ScreenRead> {
 
   if (kind === "character") {
     // The plain pass reads these digits more faithfully than the cleaned one.
-    const xp = parseCharacterXp(plain.text).need ? parseCharacterXp(plain.text) : parseCharacterXp(sharp.text);
+    let xp = parseCharacterXp(plain.text).need ? parseCharacterXp(plain.text) : parseCharacterXp(sharp.text);
+    // The EXP line is small grey text: read it again on its own, enlarged, with digits only.
+    const close = await readXpClose(file, canvas, [...plain.words, ...sharp.words]);
+    if (close.need) xp = close;
     Object.assign(out, xp);
-    if (xp.need) out.level = levelFromNeed(seasonHint, xp.need);
+    out.levelSeen = parseLevelShown(plain.text) ?? parseLevelShown(sharp.text);
+    const level = pickLevel(seasonHint, xp.need, out.levelSeen);
+    if (level) out.level = level;
     out.gear = await readGear(file);
   }
 

@@ -2,7 +2,7 @@
 import type { Character } from "../../components/CharacterForm";
 import { getRule } from "../../data/seasons";
 import type { ScreenRead } from "../../lib/screens/read";
-import { levelFromNeed, type SeasonLevels } from "../../lib/screens/parse";
+import { pickLevel, type SeasonLevels } from "../../lib/screens/parse";
 import type { BagItem } from "../../lib/screens/backpack";
 import type { PlannerForm, SlotForm } from "./form";
 
@@ -48,8 +48,8 @@ export function mergeReads(reads: ScreenRead[], seasonHint: number): Found {
   for (const r of reads) {
     if (r.rate) found.rate = String(r.rate);
     if (r.xp) found.xp = r.xp;
-    if (r.need) {
-      const level = levelFromNeed(season, r.need) ?? r.level;
+    if (r.need || r.levelSeen) {
+      const level = pickLevel(season, r.need, r.levelSeen) ?? r.level;
       if (level) found.level = String(level);
     }
     if (r.gear) found.gearPieces = r.gear.join(", ");

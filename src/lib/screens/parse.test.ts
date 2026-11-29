@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { firstAmount } from "./backpack";
-import { cartValuesInOrder, cartRowCentres, parseGearBadges, classify, levelFromNeed, parseBed, parseCartValue, parseCharacterXp, parseProgression, parseSeason, type Word } from "./parse";
+import { cartValuesInOrder, cartRowCentres, parseGearBadges, classify, levelFromNeed, parseLevelShown, pickLevel, parseBed, parseCartValue, parseCharacterXp, parseProgression, parseSeason, type Word } from "./parse";
 
 const word = (text: string, x: number, y: number): Word => ({ text, bbox: { x0: x, y0: y, x1: x + 60, y1: y + 30 } });
 
@@ -87,5 +87,31 @@ describe("screenshot parsing", () => {
     // Rola is the first row, Treats the last.
     expect(Math.abs(rows.centres[0] - 1004)).toBeLessThan(30);
     expect(Math.abs(rows.centres[7] - 1876)).toBeLessThan(40);
+  });
+});
+
+describe("the level on the Character screen", () => {
+  it("reads the big level number and its cap", () => {
+    expect(parseLevelShown("Level 109/110 3.23M/3.54M")).toBe(109);
+    expect(parseLevelShown("Champion\nLevel 109 / 110")).toBe(109);
+    expect(parseLevelShown("109/110")).toBe(109);
+    // EXP figures and impossible pairs aren't levels.
+    expect(parseLevelShown("3.23M/3.54M")).toBeUndefined();
+    expect(parseLevelShown("Level 189/110")).toBeUndefined();
+  });
+  it("prefers the shown level, and the EXP figure when the number didn't read", () => {
+    expect(pickLevel(1, "1.53M", 116)).toBe(116);
+    expect(pickLevel(1, "1.53M", undefined)).toBe(116);
+    // The wrong season makes the EXP figure point elsewhere; the shown level still holds.
+    expect(pickLevel(2, "1.53M", 116)).toBe(116);
+  });
+});
+
+describe("white gear badges", () => {
+  const w = (text: string, y: number, x = 0): Word => ({ text, bbox: { x0: x, y0: y, x1: x + 40, y1: y + 20 } }) as Word;
+  it("accepts a + read as 4, or lost, only when reading loosely", () => {
+    const words = [w("+120", 10, 300), w("4", 12), w("+130", 30), w("4120", 60, 300), w("+122", 90), w("120", 100, 300)];
+    expect(parseGearBadges(words)).toBeUndefined();
+    expect(parseGearBadges(words, true)).toEqual([120, 130, 120, 122, 120]);
   });
 });

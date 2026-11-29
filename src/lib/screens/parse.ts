@@ -54,9 +54,17 @@ export function parseCharacterXp(text: string): { xp?: string; need?: string } {
  * reading the big stylized level number.
  */
 export function levelFromNeed(season: number, need: string, hint?: number): number | undefined {
+  const matches = levelsFromNeed(season, need);
+  if (!matches.length) return undefined;
+  if (matches.length === 1 || hint === undefined) return matches[0];
+  return matches.reduce((a, b) => (Math.abs(b - hint) < Math.abs(a - hint) ? b : a));
+}
+
+/** Every level of the season whose EXP to the next level shows as `need` (several can share a figure). */
+export function levelsFromNeed(season: number, need: string): number[] {
   const table = getSeason(season);
   const target = parseAmount(need);
-  if (!table || !Number.isFinite(target)) return undefined;
+  if (!table || !Number.isFinite(target)) return [];
   // The game cuts to three figures (1,486,091 shows as 1.48M); allow rounding too, just in case.
   const shown = (x: number, round: boolean) => {
     for (const u of [1e9, 1e6, 1e3]) {
@@ -78,9 +86,37 @@ export function levelFromNeed(season: number, need: string, hint?: number): numb
     if (matches.length) break;
     matches = [];
   }
-  if (!matches.length) return undefined;
-  if (matches.length === 1 || hint === undefined) return matches[0];
-  return matches.reduce((a, b) => (Math.abs(b - hint) < Math.abs(a - hint) ? b : a));
+  return matches;
+}
+
+/**
+ * The level the Character screen shows in big digits, "Level 109/110" (the second number is the
+ * level cap). Undefined when it doesn't read.
+ */
+export function parseLevelShown(text: string): number | undefined {
+  const labelled = text.match(/level\s*[:.]?\s*(\d{1,3})\s*\/\s*(\d{1,3})\b/i);
+  const bare = [...text.matchAll(/(?:^|\s)(\d{1,3})\s*\/\s*(\d{1,3})(?=\s|$)/g)];
+  for (const m of [labelled, ...bare]) {
+    if (!m) continue;
+    const a = Number(m[1]), b = Number(m[2]);
+    if (a >= 1 && b >= a && b - a <= 30) return a;
+  }
+  return undefined;
+}
+
+/**
+ * The player's level from both clues: the EXP the level needs (exact, but it depends on the season and
+ * a misread digit changes it) and the big level number (read on its own). When they agree, or the EXP
+ * figure fits several levels, the shown number decides; when they disagree, the shown number wins:
+ * it has already passed a check against the level cap beside it, while the EXP figure only points
+ * to another level when the season picked is wrong or a digit misread.
+ */
+export function pickLevel(season: number, need: string | undefined, shown: number | undefined): number | undefined {
+  const fromNeed = need ? levelsFromNeed(season, need) : [];
+  const table = getSeason(season);
+  const shownOk = shown !== undefined && (!table || (shown >= table.minLevel && shown <= table.minLevel + table.expToNext.length));
+  if (shownOk) return shown;
+  return fromNeed[0];
 }
 
 /** Season number from the progression screen title, "S1. Witching Hours" (often read as "$1."). */
@@ -221,11 +257,18 @@ export function cartBarsFromPixels(p: { width: number; height: number; data: Uin
  * Character screen: each gear piece's "+140" badge, read from the gear area. Only trusted when all
  * five pieces are found, so a partial read never fills in a wrong set.
  */
-export function parseGearBadges(words: Word[]): number[] | undefined {
+export function parseGearBadges(words: Word[], loose = false): number[] | undefined {
+  // Loose (white digits): the "+" sometimes reads as a 4 ("4120") or not at all ("120").
+  const value = (t: string): number | undefined => {
+    if (/^\+[1-9]\d{0,2}$/.test(t)) return Number(t.slice(1));
+    if (loose && /^4[1-9]\d{2}$/.test(t)) return Number(t.slice(1));
+    if (loose && /^[1-9]\d{2}$/.test(t)) return Number(t);
+    return undefined;
+  };
   const levels = words
-    .filter((w) => /^\+[1-9]\d{0,2}$/.test(w.text))
+    .filter((w) => value(w.text) !== undefined)
     .sort((a, b) => a.bbox.y0 - b.bbox.y0 || a.bbox.x0 - b.bbox.x0)
-    .map((w) => Number(w.text.slice(1)));
+    .map((w) => value(w.text)!);
   return levels.length === 5 ? levels : undefined;
 }
 
