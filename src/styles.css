@@ -2074,3 +2074,24 @@ img.brand-mark { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 6
   .topbar .color-chooser > button { padding: 6px; }
   .topbar .color-chooser .swatch { width: 22px; height: 22px; }
 }
+
+/* Cart Upgrade Timer */
+.lede-small { margin: 0 0 12px; font-size: 0.9rem; line-height: 1.5; }
+.ct-buttons { display: grid; gap: 10px; }
+.cart-timer .shot-status { margin-top: 12px; }
+.cart-timer .shot-status .shot-file { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.cart-timer .shot-status li > span:last-child { text-align: right; }
+.ct-costs { display: grid; gap: 10px; }
+.ct-cost { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); min-width: 0; }
+.ct-cost .field > span { padding-right: 22px; }
+.ct-remove { position: absolute; top: 8px; right: 10px; font-size: 1rem; color: var(--muted); }
+.ct-row-actions { margin: 10px 0 0; }
+.ct-at { margin-top: 16px; }
+.ct-lines { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 6px; font-size: 0.9rem; }
+.ct-alarm { display: grid; gap: 10px; margin-top: 16px; }
+.ct-alarm p { margin: 0; }
+@media (min-width: 720px) {
+  .ct-buttons { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .ct-cost { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-right: 36px; }
+  .ct-alarm .ct-buttons { grid-template-columns: repeat(auto-fit, minmax(160px, max-content)); }
+}

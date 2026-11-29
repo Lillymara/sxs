@@ -3,6 +3,7 @@
 import type { PSM, Worker } from "tesseract.js";
 import {
   CART_ROWS,
+  cartBarsFromPixels,
   cartRowCentres,
   cartValuesInOrder,
   classify,
@@ -19,6 +20,10 @@ import {
 } from "./parse";
 import { BAG_ITEMS, THUMB, findIcons, findPlate, firstAmount, firstPillNumber, identify, trimNumber, whiteInk, type BagItem, type Ink } from "./backpack";
 import { parseAmount } from "../xp";
+import { findChips, iconColour, nearestItem, parseCost, plateInk, upgradeItem, upgradeLevels, type CartItem } from "./upgrade";
+
+/** One Upgrade Cost chip: the material, and what you have and need, as numbers and as the game shows them. */
+export type UpgradeCost = { item: CartItem; have: number; need: number; haveText: string; needText: string };
 
 export interface ScreenRead {
   file: string;
@@ -37,6 +42,8 @@ export interface ScreenRead {
   bag?: Partial<Record<BagItem, number>>;
   /** Backpack top bar: Rola on hand. */
   rola?: number;
+  /** Furniture Upgrade: the Cart item, its level, and each Upgrade Cost chip. */
+  upgrade?: { item?: CartItem; from?: number; to?: number; costs: UpgradeCost[] };
 }
 
 /** Why a screenshot couldn't be read, as a short code the player can pass on. */
@@ -226,8 +233,9 @@ const DIGIT_MODES = {
   gearSlot: { tessedit_char_whitelist: "+0123456789", tessedit_pageseg_mode: SINGLE_LINE },
   count: { tessedit_char_whitelist: "0123456789.KMB", tessedit_pageseg_mode: SINGLE_LINE },
   topBar: { tessedit_char_whitelist: "0123456789.KMB+", tessedit_pageseg_mode: SINGLE_LINE },
+  cost: { tessedit_char_whitelist: "0123456789.KMB/", tessedit_pageseg_mode: SINGLE_LINE },
 };
-async function getDigitWorker(mode: keyof typeof DIGIT_MODES): Promise<Worker> {
+export async function getDigitWorker(mode: keyof typeof DIGIT_MODES): Promise<Worker> {
   rowWorkerPromise ??= import("tesseract.js").then(({ createWorker }) => createWorker("eng")).catch(loadFailed);
   rowWorkerPromise.catch(() => (rowWorkerPromise = null));
   const w = await rowWorkerPromise;
@@ -467,6 +475,46 @@ async function readTopRola(full: HTMLCanvasElement): Promise<number | undefined>
   return fallback;
 }
 
+/**
+ * Furniture Upgrade: find the Upgrade Cost chips, tell each material by its icon's colour, and read
+ * the "have/need" amounts on the plate under it.
+ */
+async function readCosts(full: HTMLCanvasElement): Promise<UpgradeCost[]> {
+  const work = newCanvas();
+  work.width = ICON_WORK;
+  work.height = Math.round((full.height * ICON_WORK) / full.width);
+  smoothDraw(work, full);
+  const s = full.width / work.width;
+  const reader = await getDigitWorker("cost");
+  const all = pixels(full);
+  const costs: UpgradeCost[] = [];
+  for (const chip of findChips(pixels(work))) {
+    const box = { x: chip.x * s, y: chip.y * s, w: chip.w * s, h: chip.h * s };
+    const item = nearestItem(iconColour(all, box));
+    // The plate is the chip's bottom quarter. Enlarge it on black, then keep the light text.
+    for (const share of [0.26, 0.22, 0.3]) {
+      const ph = box.h * share, pad = 12;
+      const big = newCanvas();
+      big.width = Math.round(box.w * 2) + pad * 2;
+      big.height = Math.round(ph * 2) + pad * 2;
+      const ctx = ctx2d(big);
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, big.width, big.height);
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(full, box.x, box.y + box.h - ph, box.w, ph, pad, pad, box.w * 2, ph * 2);
+      const img = ctx.getImageData(0, 0, big.width, big.height);
+      img.data.set(plateInk(img).data);
+      ctx.putImageData(img, 0, 0);
+      const cost = parseCost((await reader.recognize(big)).data.text);
+      if (cost) {
+        costs.push({ item, ...cost });
+        break;
+      }
+    }
+  }
+  return costs;
+}
+
 /** Reads one screenshot. `seasonHint` is used to turn EXP into a level when the screenshot set has no season screen. */
 export async function readScreenshot(file: File, seasonHint: number): Promise<ScreenRead> {
   try {
@@ -503,6 +551,16 @@ async function readOne(file: File, seasonHint: number): Promise<ScreenRead> {
   const out: ScreenRead = { file: file.name, kind };
   if (kind === "backpack" && full) Object.assign(out, await readBackpack(full));
 
+  if (kind === "upgrade") {
+    full ??= await fullCanvas(file);
+    out.upgrade = {
+      item: upgradeItem(plain.text) ?? upgradeItem(sharp.text),
+      ...upgradeLevels(plain.words),
+      costs: await readCosts(full),
+    };
+    if (out.upgrade.from === undefined) Object.assign(out.upgrade, upgradeLevels(sharp.words));
+  }
+
   if (kind === "bed") Object.assign(out, parseBed(plain.text).rate ? parseBed(plain.text) : parseBed(sharp.text));
 
   if (kind === "character") {
@@ -525,7 +583,10 @@ async function readOne(file: File, seasonHint: number): Promise<ScreenRead> {
     const words = [...sharp.words, ...plain.words];
     // All eight lines read cleanly from the whole panel: take them in order, no measuring needed.
     const inOrder = cartValuesInOrder(sharp.words) ?? cartValuesInOrder(plain.words) ?? cartValuesInOrder(words);
-    const rows = inOrder ? null : cartRowCentres(words);
+    const title = words.find((w) => /cart$/i.test(w.text));
+    const rows = inOrder
+      ? null
+      : (cartRowCentres(words) ?? (title ? cartBarsFromPixels(pixels(canvas), (title.bbox.y0 + title.bbox.y1) / 2) : null));
     if (inOrder) out.cart = inOrder;
     if (rows) {
       const rowWorker = await getDigitWorker("cartRow");

@@ -6,6 +6,7 @@ import { getRule } from "../../data/seasons";
 import { CART_KEYS, mergeReads, readGearPieces, type CartKey, type Found } from "./fromScreens";
 import { rich, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { dataUrlFile, overlay, type OverlayShot } from "../../lib/overlay";
 
 const CART_LABELS: Record<CartKey, string> = { rola: "Rola", ore: "Ore", essence: "Essence", sand: "Sand", treats: "Treats" };
 const TOOL_LABELS = { ore: "Iron Hammers", rola: "Gold Pickaxes", essence: "Worn Knuckles", sand: "Sand Shovels" } as const;
@@ -73,23 +74,6 @@ const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
  */
 export type ImportScope = "planner" | "timer";
 
-/**
- * The SxS Overlay Android app (the floating bubble over the game) adds this to the page. Its capture()
- * hides the panel, reads the game screen behind it, and answers with an "sxs-overlay-shot" event.
- */
-type OverlayBridge = { capture: () => void };
-type OverlayShot = { image?: string; error?: string };
-const overlay = () => (window as Window & { SxSOverlay?: OverlayBridge }).SxSOverlay;
-
-/** A data URL from the app as a File, so it goes through the same reader as a picked screenshot. */
-function dataUrlFile(url: string, name: string): File {
-  const [head, body = ""] = url.split(",");
-  const type = /^data:([^;,]+)/.exec(head)?.[1] ?? "image/jpeg";
-  const bin = atob(body);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new File([bytes], `${name}.${type === "image/png" ? "png" : "jpg"}`, { type, lastModified: Date.now() });
-}
 const TIMER_SCREENS = ["character", "bed"];
 
 export function ScreenshotImport({ season, onApply, scope = "planner" }: { season: number; onApply: (found: Found) => void; scope?: ImportScope }) {

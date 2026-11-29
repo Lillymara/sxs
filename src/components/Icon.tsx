@@ -15,6 +15,7 @@ export type IconName =
   | "spending"
   | "prep"
   | "dawnium"
+  | "cart"
   | "more"
   | "guide"
   | "changes"
@@ -122,6 +123,14 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <path d="M7 3h10M7 21h10" />
       <path d="M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9" />
+    </>
+  ),
+  cart: (
+    <>
+      <path d="M3 9h18l-2 7H5z" />
+      <path d="M8 9V5M16 9V5M2 12h2" />
+      <circle cx="7.5" cy="19" r="2" />
+      <circle cx="16.5" cy="19" r="2" />
     </>
   ),
   dawnium: (

@@ -25,6 +25,7 @@ const DAY = 86_400_000;
 const TILE_ART: Record<string, string> = {
   timer: "character",
   planner: "primostar",
+  cart: "rola",
   loadouts: "skill",
   fantomons: "fantomons/pet_1622.webp",
   companions: "companions/icon_10503.webp",

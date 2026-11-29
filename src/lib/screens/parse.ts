@@ -8,14 +8,17 @@ export interface Word {
   bbox: { x0: number; y0: number; x1: number; y1: number };
 }
 
-export type ScreenKind = "bed" | "cart" | "progression" | "character" | "backpack" | "unknown";
+export type ScreenKind = "bed" | "cart" | "progression" | "character" | "backpack" | "upgrade" | "unknown";
 
 /** Which game screen this is, from its words. */
 export function classify(text: string): ScreenKind {
   const t = text.toLowerCase();
   if (/exp\s*\/?\s*hr/.test(t) || /base exp yield/.test(t)) return "bed";
   if (/season (gear|skill|relic|fantomon|character) level/.test(t)) return "progression";
-  if (/cart/.test(t) && /\/h\b/.test(t)) return "cart";
+  // A Cart item's Furniture Upgrade screen ("Base Wood Yield", "Wood/Hr", "Upgrade Cost").
+  if (/base \w+ yield/.test(t) && /\/\s*hr\b/.test(t)) return "upgrade";
+  // "Quick Claim" and "Claim All" are on the Cart panel only; they still read when its rows don't.
+  if (/cart/.test(t) && (/\/h\b/.test(t) || /quick\s*claim|claim\s*all/.test(t))) return "cart";
   // The season's Gear tab also lists ATK/DEF/SPD bonuses, but isn't the Character screen.
   if (/gear rating|total bonus stats/.test(t)) return "unknown";
   if (/\batk\b/.test(t) && /\bdef\b/.test(t) && /\bspd\b/.test(t)) return "character";
@@ -181,6 +184,35 @@ export function cartRowCentres(words: Word[]): { centres: number[]; pitch: numbe
     return near ?? guess;
   });
   return { centres, pitch, valueX: Math.min(...xs) };
+}
+
+/**
+ * The Cart's rows from the picture when no "+N/h" reads at all: down the middle of the panel, each
+ * row is a coloured bar between thin white gaps. Takes the first eight bars of a similar height below
+ * the title. `p` is the reader's 1200 px wide copy; `titleY` is the "Cart" title's centre in it.
+ */
+export function cartBarsFromPixels(p: { width: number; height: number; data: Uint8ClampedArray }, titleY: number): { centres: number[]; pitch: number; valueX: number } | null {
+  const x = Math.round(p.width * 0.55);
+  const runs: { y0: number; y1: number }[] = [];
+  let start = -1;
+  for (let y = Math.round(titleY + p.width * 0.03); y < p.height; y++) {
+    const i = (y * p.width + x) * 4;
+    const r = p.data[i], g = p.data[i + 1], b = p.data[i + 2];
+    const panel = Math.min(r, g, b) >= 215 && Math.max(r, g, b) - Math.min(r, g, b) < 24;
+    if (!panel && start < 0) start = y;
+    if (panel && start >= 0) {
+      if (y - start >= p.width * 0.03) runs.push({ y0: start, y1: y });
+      start = -1;
+    }
+  }
+  if (runs.length < CART_ROWS.length) return null;
+  const bars = runs.slice(0, CART_ROWS.length);
+  const heights = bars.map((b) => b.y1 - b.y0).sort((a, b) => a - b);
+  const median = heights[heights.length >> 1];
+  if (heights[0] < median * 0.7 || heights[heights.length - 1] > median * 1.3) return null;
+  const centres = bars.map((b) => (b.y0 + b.y1) / 2);
+  const pitch = (centres[centres.length - 1] - centres[0]) / (centres.length - 1);
+  return { centres, pitch, valueX: Math.round(p.width * 0.26) };
 }
 
 /**
