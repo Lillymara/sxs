@@ -1618,6 +1618,7 @@ const de: Messages = {
   "ch.2026-11-29.2": "SxS Overlay: Auswahllisten (Season, Server, Sprache, Alarmton…) öffnen sich jetzt auch in der App.",
 
   "bar.start": "Timer auf dem Bildschirm behalten",
+  "bar.open": "Timer",
   "bar.hint": "Verkleinert das Panel zu einer schmalen Leiste mit deinen Countdowns bis zum Level-up und zum Cart-Upgrade. Zieh an ⠿, um sie zu verschieben; ↻ liest den Spielbildschirm dahinter und aktualisiert sie.",
   "bar.update": "Aktualisiere die App SxS Overlay auf 0.4.0, um deine Timer beim Spielen auf dem Bildschirm zu behalten.",
   "bar.aria": "Timer",

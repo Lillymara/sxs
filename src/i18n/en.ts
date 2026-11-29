@@ -1625,6 +1625,7 @@ export const en = {
   "ch.2026-11-29.2": "SxS Overlay: dropdowns (season, server, language, alarm sound…) now open inside the app.",
 
   "bar.start": "Keep timers on screen",
+  "bar.open": "Timers",
   "bar.hint": "Shrinks the panel to a slim bar with your level-up and Cart upgrade countdowns. Drag ⠿ to move it; ↻ reads the game screen behind it to update them.",
   "bar.update": "Update the SxS Overlay app to 0.4.0 to keep your timers on screen while you play.",
   "bar.aria": "Timers",

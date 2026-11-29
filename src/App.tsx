@@ -23,7 +23,7 @@ import { useT } from "./i18n";
 import type { MessageKey } from "./i18n/en";
 import type { ToolProps } from "./pages/tools/props";
 import { LevelAlarm, useLevelTimes } from "./components/LevelAlarm";
-import { TIMERS_BAR_EVENT, TimersBar } from "./components/TimersBar";
+import { TIMERS_BAR_EVENT, TimersBar, TimersBarButton } from "./components/TimersBar";
 import { mergeReads } from "./pages/planner/fromScreens";
 import { AppSelects } from "./components/AppSelects";
 import { AppUpdate } from "./components/AppUpdate";
@@ -284,6 +284,7 @@ export default function App() {
         <Brand />
         <div className="top-actions">
           <div className="top-actions-row">
+            <TimersBarButton />
             <ColorChooser />
             <LanguagePicker />
           </div>

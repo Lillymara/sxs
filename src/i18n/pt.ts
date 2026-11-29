@@ -1618,6 +1618,7 @@ const pt: Messages = {
   "ch.2026-11-29.2": "SxS Overlay: os menus suspensos (temporada, servidor, idioma, som do alarme…) agora abrem dentro do app.",
 
   "bar.start": "Manter os timers na tela",
+  "bar.open": "Timers",
   "bar.hint": "Reduz o painel a uma barra fina com as contagens regressivas de subir de nível e de melhoria do Cart. Arraste ⠿ para movê-la; ↻ lê a tela do jogo atrás dela para atualizá-las.",
   "bar.update": "Atualize o app SxS Overlay para a 0.4.0 para manter seus timers na tela enquanto joga.",
   "bar.aria": "Timers",

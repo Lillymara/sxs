@@ -1618,6 +1618,7 @@ const es: Messages = {
   "ch.2026-11-29.2": "SxS Overlay: los menús desplegables (temporada, servidor, idioma, sonido de alarma…) ya se abren dentro de la app.",
 
   "bar.start": "Mantener los temporizadores en pantalla",
+  "bar.open": "Temporizadores",
   "bar.hint": "Reduce el panel a una barra fina con las cuentas atrás de subida de nivel y de mejora del Cart. Arrastra ⠿ para moverla; ↻ lee la pantalla del juego que hay detrás para actualizarlas.",
   "bar.update": "Actualiza la app SxS Overlay a la 0.4.0 para tener tus temporizadores en pantalla mientras juegas.",
   "bar.aria": "Temporizadores",

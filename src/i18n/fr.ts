@@ -1618,6 +1618,7 @@ const fr: Messages = {
   "ch.2026-11-29.2": "SxS Overlay : les menus déroulants (saison, serveur, langue, son d’alarme…) s’ouvrent maintenant dans l’app.",
 
   "bar.start": "Garder les minuteurs à l’écran",
+  "bar.open": "Minuteurs",
   "bar.hint": "Réduit le panneau à une fine barre avec tes comptes à rebours jusqu’au prochain niveau et à l’amélioration du Cart. Fais glisser ⠿ pour la déplacer ; ↻ lit l’écran du jeu derrière pour les mettre à jour.",
   "bar.update": "Mets à jour l’app SxS Overlay en 0.4.0 pour garder tes minuteurs à l’écran pendant que tu joues.",
   "bar.aria": "Minuteurs",

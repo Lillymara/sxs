@@ -153,6 +153,17 @@ export function TimersBar({ level, now, season, onLevelRead, onExit }: Props) {
   );
 }
 
+/** In the app's top bar on every page: brings the timers bar back in one tap after closing it. */
+export function TimersBarButton() {
+  const { t } = useT();
+  if (!canBar()) return null;
+  return (
+    <button type="button" className="secondary tb-open" onClick={openTimersBar} title={t("bar.start")} aria-label={t("bar.start")}>
+      <span aria-hidden>⏱</span> {t("bar.open")}
+    </button>
+  );
+}
+
 /** "Keep timers on screen", under the Level Timer's alarm and the Cart timer's result; only in the app. */
 export function KeepOnScreen() {
   const { t } = useT();
