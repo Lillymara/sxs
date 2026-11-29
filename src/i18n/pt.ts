@@ -1595,6 +1595,27 @@ const pt: Messages = {
   "inst.ios": "No Safari, toque em <b>Compartilhar</b> (o quadrado com uma seta) e depois em <b>Adicionar à Tela de Início</b>.",
   "inst.other": "Abra o menu do navegador (⋮) e escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>. Depois ele abre como um app e funciona offline.",
   "ch.2026-11-28.7": "Alarmes no iPhone: adicione o site à Tela de Início e os alarmes do Cronômetro do Cart e de subir de nível chegam como notificações. Navegadores de Android e de computador também recebem, sem o app.",
+
+  "fa.start": "Acompanhar no jogo",
+  "fa.hint": "Reduz o painel a uma faixa no topo da tela e mostra um espaço por vez, para você preenchê-los na tela Skill do jogo sem fechar o painel.",
+  "fa.update": "Atualize o app SxS Overlay para a 0.4.0 para acompanhar este loadout no jogo, um espaço por vez.",
+  "fa.title": "Acompanhar",
+  "fa.back": "Voltar",
+  "fa.expand": "Painel completo",
+  "fa.close": "Fechar",
+  "fa.next": "Próximo",
+  "fa.done": "Pronto",
+  "fa.skill": "Technique {n} de {total} · coluna esquerda",
+  "fa.charm": "Charm {n} de {total} · coluna direita",
+  "fa.pet": "Fantomon · centro",
+  "fa.tabSkill": "Aba Technique",
+  "fa.tabCharm": "Aba Charm",
+  "fa.tabPet": "Toque em ⇆ ao lado do seu Fantomon",
+  "fa.allSet": "Tudo pronto!",
+  "fa.allSetText": "Todos os espaços estão preenchidos. ⤢ abre o painel completo de novo.",
+
+  "ch.2026-11-29.1": "Loadouts: Acompanhar no jogo. No SxS Overlay 0.4.0 o painel vira uma faixa no topo da tela e mostra um espaço por vez, para montar um loadout na tela Skill do jogo sem fechar o painel.",
+  "ch.2026-11-29.2": "SxS Overlay: os menus suspensos (temporada, servidor, idioma, som do alarme…) agora abrem dentro do app.",
 };
 
 export default pt;

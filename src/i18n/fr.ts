@@ -1595,6 +1595,27 @@ const fr: Messages = {
   "inst.ios": "Dans Safari, touche <b>Partager</b> (le carré avec une flèche), puis <b>Sur l'écran d'accueil</b>.",
   "inst.other": "Ouvre le menu du navigateur (⋮) et choisis <b>Installer l'application</b> ou <b>Ajouter à l'écran d'accueil</b>. Elle s'ouvre alors comme une app et marche hors ligne.",
   "ch.2026-11-28.7": "Alarmes sur iPhone : ajoute le site à ton écran d'accueil, et les alarmes du minuteur du Cart et de niveau arrivent en notifications. Les navigateurs Android et d'ordinateur les reçoivent aussi, sans l'app.",
+
+  "fa.start": "Suivre dans le jeu",
+  "fa.hint": "Réduit le panneau à une bande en haut de l’écran et affiche un emplacement à la fois, pour que tu les remplisses sur l’écran Skill du jeu sans fermer le panneau.",
+  "fa.update": "Mets à jour l’app SxS Overlay en 0.4.0 pour suivre ce loadout dans le jeu, emplacement par emplacement.",
+  "fa.title": "Suivre",
+  "fa.back": "Retour",
+  "fa.expand": "Panneau complet",
+  "fa.close": "Fermer",
+  "fa.next": "Suivant",
+  "fa.done": "Terminé",
+  "fa.skill": "Technique {n} sur {total} · colonne de gauche",
+  "fa.charm": "Charm {n} sur {total} · colonne de droite",
+  "fa.pet": "Fantomon · au centre",
+  "fa.tabSkill": "Onglet Technique",
+  "fa.tabCharm": "Onglet Charm",
+  "fa.tabPet": "Touche ⇆ à côté de ton Fantomon",
+  "fa.allSet": "C’est fait !",
+  "fa.allSetText": "Tous les emplacements sont remplis. ⤢ rouvre le panneau complet.",
+
+  "ch.2026-11-29.1": "Loadouts : Suivre dans le jeu. Dans SxS Overlay 0.4.0, le panneau devient une bande en haut de l’écran et affiche un emplacement à la fois, pour monter un loadout sur l’écran Skill du jeu sans fermer le panneau.",
+  "ch.2026-11-29.2": "SxS Overlay : les menus déroulants (saison, serveur, langue, son d’alarme…) s’ouvrent maintenant dans l’app.",
 };
 
 export default fr;

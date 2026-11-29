@@ -1595,6 +1595,27 @@ const es: Messages = {
   "inst.ios": "En Safari, toca <b>Compartir</b> (el cuadrado con una flecha) y luego <b>Añadir a pantalla de inicio</b>.",
   "inst.other": "Abre el menú del navegador (⋮) y elige <b>Instalar app</b> o <b>Añadir a pantalla de inicio</b>. Luego se abre como una app y funciona sin conexión.",
   "ch.2026-11-28.7": "Alarmas en iPhone: añade el sitio a tu pantalla de inicio y las alarmas del Temporizador del Cart y de subida de nivel llegarán como notificaciones. Los navegadores de Android y de ordenador también las reciben, sin la app.",
+
+  "fa.start": "Seguir en el juego",
+  "fa.hint": "Reduce el panel a una franja en la parte superior de la pantalla y muestra una casilla a la vez, para que las rellenes en la pantalla Skill del juego sin cerrar el panel.",
+  "fa.update": "Actualiza la app SxS Overlay a la 0.4.0 para seguir este loadout en el juego, casilla por casilla.",
+  "fa.title": "Seguir",
+  "fa.back": "Atrás",
+  "fa.expand": "Panel completo",
+  "fa.close": "Cerrar",
+  "fa.next": "Siguiente",
+  "fa.done": "Listo",
+  "fa.skill": "Technique {n} de {total} · columna izquierda",
+  "fa.charm": "Charm {n} de {total} · columna derecha",
+  "fa.pet": "Fantomon · centro",
+  "fa.tabSkill": "Pestaña Technique",
+  "fa.tabCharm": "Pestaña Charm",
+  "fa.tabPet": "Toca ⇆ junto a tu Fantomon",
+  "fa.allSet": "¡Todo listo!",
+  "fa.allSetText": "Todas las casillas están puestas. ⤢ vuelve a abrir el panel completo.",
+
+  "ch.2026-11-29.1": "Loadouts: Seguir en el juego. En SxS Overlay 0.4.0 el panel se reduce a una franja en la parte superior y muestra una casilla a la vez, para montar un loadout en la pantalla Skill del juego sin cerrar el panel.",
+  "ch.2026-11-29.2": "SxS Overlay: los menús desplegables (temporada, servidor, idioma, sonido de alarma…) ya se abren dentro de la app.",
 };
 
 export default es;

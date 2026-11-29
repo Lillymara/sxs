@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { ClassSelect } from "../../components/ClassSelect";
 import { GameArt } from "../../components/GameArt";
+import { FollowAlong, type FollowStep } from "./FollowAlong";
+import { canStrip, overlay } from "../../lib/overlay";
 import { Icon } from "../../components/Icon";
 import { GRADE_RANKS, gradeOfRank, rowText, type Explorer } from "../../lib/explorer";
 import { buildFantomons } from "../../lib/fantomonView";
@@ -47,6 +49,7 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
   const [toast, setToast] = useState("");
   const [opened, setOpened] = useState(false);
   const [nameNeeded, setNameNeeded] = useState(false);
+  const [following, setFollowing] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   /** Your level and combat rank: the fixed part of skill numbers grows with both. Kept per browser. */
   const [calc, setCalc] = usePersistentState<{ level: number; combatRank: string }>("sxs.loadoutCalc", { level: 120, combatRank: "Silver3" });
@@ -253,6 +256,21 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
     const ok = new Set(next.skills);
     // Keep whatever the new class can still use.
     edit({ cls: code, skills: draft.skills.map((x) => (x && ok.has(x) ? x : null)), charms: draft.charms.map((x) => (x && ok.has(x) ? x : null)) });
+  };
+
+  /** The loadout's slots in the order to fill them in the game: techniques, charms, then the Fantomon. */
+  const followSteps = (): FollowStep[] => {
+    const out: FollowStep[] = [];
+    draft.skills.forEach((id, i) => {
+      const s = skill(id);
+      if (s) out.push({ kind: "skill", slot: i + 1, name: s.name, art: `skills/skill_${s.id}.webp` });
+    });
+    draft.charms.forEach((id, i) => {
+      const s = skill(id);
+      if (s) out.push({ kind: "charm", slot: i + 1, name: s.name, art: `skills/skill_${s.id}.webp` });
+    });
+    if (pet) out.push({ kind: "pet", slot: 0, name: pet.name, art: pet.baby });
+    return out;
   };
 
   const link = shareUrl(draft);
@@ -582,6 +600,27 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
             {t("lo.new")}
           </button>
         </div>
+        {overlay() && !isEmpty(draft) && (
+          <div className="lo-follow">
+            {canStrip() ? (
+              <>
+                <button type="button" className="spin-button" onClick={() => setFollowing(true)}>
+                  {t("fa.start")}
+                </button>
+                <p className="hint">{t("fa.hint")}</p>
+              </>
+            ) : (
+              <p className="hint">{t("fa.update")}</p>
+            )}
+          </div>
+        )}
+        {following && (
+          <FollowAlong
+            title={draft.title.trim() || t("lo.defaultName", { cls: cls.name })}
+            steps={followSteps()}
+            onExit={() => setFollowing(false)}
+          />
+        )}
         {toast && (
           <p className="lo-toast" role="status">
             {toast}

@@ -1595,6 +1595,27 @@ const de: Messages = {
   "inst.ios": "Tippe in Safari auf <b>Teilen</b> (das Quadrat mit Pfeil), dann auf <b>Zum Home-Bildschirm</b>.",
   "inst.other": "Öffne das Menü deines Browsers (⋮) und wähle <b>App installieren</b> oder <b>Zum Startbildschirm hinzufügen</b>. Dann öffnet sie sich wie eine App und funktioniert offline.",
   "ch.2026-11-28.7": "Wecker auf dem iPhone: Füg die Seite zu deinem Home-Bildschirm hinzu, dann kommen die Wecker vom Cart-Timer und für Level-ups als Benachrichtigungen. Browser auf Android und am Computer bekommen sie auch, ohne die App.",
+
+  "fa.start": "Im Spiel nachbauen",
+  "fa.hint": "Verkleinert das Panel zu einem Streifen oben am Bildschirm und zeigt einen Platz nach dem anderen, damit du sie auf dem Skill-Bildschirm des Spiels belegen kannst, ohne das Panel zu schließen.",
+  "fa.update": "Aktualisiere die App SxS Overlay auf 0.4.0, um dieses Loadout im Spiel Platz für Platz nachzubauen.",
+  "fa.title": "Nachbauen",
+  "fa.back": "Zurück",
+  "fa.expand": "Ganzes Panel",
+  "fa.close": "Schließen",
+  "fa.next": "Weiter",
+  "fa.done": "Fertig",
+  "fa.skill": "Technique {n} von {total} · linke Spalte",
+  "fa.charm": "Charm {n} von {total} · rechte Spalte",
+  "fa.pet": "Fantomon · Mitte",
+  "fa.tabSkill": "Tab Technique",
+  "fa.tabCharm": "Tab Charm",
+  "fa.tabPet": "Tippe auf ⇆ neben deinem Fantomon",
+  "fa.allSet": "Alles erledigt!",
+  "fa.allSetText": "Alle Plätze sind belegt. ⤢ öffnet wieder das ganze Panel.",
+
+  "ch.2026-11-29.1": "Loadouts: Im Spiel nachbauen. In SxS Overlay 0.4.0 wird das Panel zu einem Streifen oben am Bildschirm und zeigt einen Platz nach dem anderen, damit du ein Loadout auf dem Skill-Bildschirm des Spiels nachbauen kannst, ohne das Panel zu schließen.",
+  "ch.2026-11-29.2": "SxS Overlay: Auswahllisten (Season, Server, Sprache, Alarmton…) öffnen sich jetzt auch in der App.",
 };
 
 export default de;

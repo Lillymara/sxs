@@ -1602,6 +1602,27 @@ export const en = {
   "inst.button": "📲 Install as an app",
   "inst.ios": "In Safari, tap <b>Share</b> (the square with an arrow), then <b>Add to Home Screen</b>.",
   "inst.other": "Open your browser's menu (⋮) and choose <b>Install app</b> or <b>Add to Home screen</b>. It then opens like an app and works offline.",
+
+  "fa.start": "Follow along in game",
+  "fa.hint": "Shrinks the panel to a strip at the top of the screen and shows one slot at a time, so you can fill them in on the game's Skill screen without closing the panel.",
+  "fa.update": "Update the SxS Overlay app to 0.4.0 to follow this loadout in game, one slot at a time.",
+  "fa.title": "Follow along",
+  "fa.back": "Back",
+  "fa.expand": "Full panel",
+  "fa.close": "Close",
+  "fa.next": "Next",
+  "fa.done": "Done",
+  "fa.skill": "Technique {n} of {total} · left column",
+  "fa.charm": "Charm {n} of {total} · right column",
+  "fa.pet": "Fantomon · middle",
+  "fa.tabSkill": "Technique tab",
+  "fa.tabCharm": "Charm tab",
+  "fa.tabPet": "Tap ⇆ beside your Fantomon",
+  "fa.allSet": "All set!",
+  "fa.allSetText": "Every slot is filled in. ⤢ opens the full panel again.",
+
+  "ch.2026-11-29.1": "Loadouts: Follow along in game. In SxS Overlay 0.4.0 the panel shrinks to a strip at the top of the screen and shows one slot at a time, so you can put a loadout together on the game's Skill screen without closing the panel.",
+  "ch.2026-11-29.2": "SxS Overlay: dropdowns (season, server, language, alarm sound…) now open inside the app.",
 };
 
 export type MessageKey = keyof typeof en;

@@ -3,7 +3,9 @@
 // - capture() hides the panel, reads the game screen behind it, and answers with an
 //   "sxs-overlay-shot" event (app 0.2.0+);
 // - setAlarm / cancelAlarm / alarmAt set real phone alarms that ring even when the panel is closed
-//   (app 0.3.0+).
+//   (app 0.3.0+);
+// - setStrip(dp) shrinks the panel to a strip across the top of the screen, and hidePanel() tucks
+//   it away (app 0.4.0+).
 
 export type OverlayShot = { image?: string; error?: string };
 type Bridge = {
@@ -15,6 +17,8 @@ type Bridge = {
   alarmSound?: () => string;
   setAlarmSound?: (sound: string) => boolean;
   playAlarmSound?: (sound: string) => void;
+  setStrip?: (heightDp: number) => void;
+  hidePanel?: () => void;
 };
 
 export const overlay = (): Bridge | undefined => (window as Window & { SxSOverlay?: Bridge }).SxSOverlay;
@@ -121,4 +125,25 @@ export function downloadCalendarEvent(at: number, title: string, text: string) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** True when the app here can shrink its panel to a strip (Follow along). */
+export const canStrip = () => typeof overlay()?.setStrip === "function";
+
+/** Shrinks the panel to a strip this many CSS px (= dp) tall; 0 restores the full panel. */
+export function setStrip(heightPx: number) {
+  try {
+    overlay()?.setStrip?.(Math.round(heightPx));
+  } catch {
+    /* the app went away */
+  }
+}
+
+/** Tucks the app's panel away, back to the bubble. */
+export function hidePanel() {
+  try {
+    overlay()?.hidePanel?.();
+  } catch {
+    /* the app went away */
+  }
 }

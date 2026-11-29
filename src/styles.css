@@ -2123,3 +2123,38 @@ img.brand-mark { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 6
 }
 .app-select-panel [role="option"][aria-selected="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
 .app-select-panel [role="option"]:disabled { opacity: 0.45; }
+
+/* Follow along (FollowAlong.tsx): the whole page while the app's panel is a strip. */
+html.fa-on, html.fa-on body { overflow: hidden; }
+.lo-follow { margin-top: 14px; }
+.lo-follow .hint { margin: 6px 0 0; }
+.fa {
+  position: fixed; inset: 0 0 auto; z-index: 100; background: #101116; color: #ededed;
+  font-family: var(--font); line-height: 1.2;
+}
+.fa-head { display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 10px; background: #1c1d24; font-size: 12px; }
+.fa-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #cfcfd6; }
+.fa-title b { color: var(--accent); }
+.fa-head button {
+  flex: none; border: 0; border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 12px;
+  background: rgb(255 255 255 / 0.14); color: #fff; cursor: pointer;
+}
+.fa-head button:disabled { opacity: 0.35; }
+.fa-main { display: flex; align-items: center; gap: 10px; padding: 7px 8px 4px; }
+.fa-big { width: 50px; height: 50px; flex: none; border-radius: 50%; border: 2px solid var(--accent); background: #000; object-fit: cover; }
+.fa-check { display: grid; place-items: center; font-size: 26px; font-weight: 800; color: var(--accent); }
+.fa-info { flex: 1; min-width: 0; }
+.fa-step { font-size: 11px; color: #9a9aa3; }
+.fa-name { font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fa-tab { font-size: 12px; font-weight: 600; color: var(--accent); }
+.fa-next {
+  flex: none; border: 0; border-radius: 10px; padding: 11px 12px; background: var(--accent); color: #000;
+  font: inherit; font-size: 14px; font-weight: 800; cursor: pointer;
+}
+.fa-prog { display: flex; align-items: center; gap: 4px; padding: 2px 8px 7px; overflow-x: auto; scrollbar-width: none; }
+.fa-dot-wrap { display: flex; align-items: center; gap: 4px; flex: none; }
+.fa-sep { width: 1px; height: 18px; background: #444; margin: 0 2px; }
+.fa-dot { padding: 0; border: 1px solid #444; border-radius: 50%; background: #000; width: 26px; height: 26px; overflow: hidden; cursor: pointer; }
+.fa-dot img, .fa-dot .art { width: 100%; height: 100%; display: block; object-fit: cover; font-size: 9px; }
+.fa-dot.done { opacity: 0.35; }
+.fa-dot.now { width: 30px; height: 30px; border: 2px solid var(--accent); }
