@@ -86,7 +86,7 @@ export const en = {
   "footer.discord": "Discord: news, bug reports and ideas",
   "footer.discordShort": "Discord",
   "footer.about":
-    "SxS Tools by LM Things (Lilly Mara's things). Unofficial fan tool, not affiliated with Boltray Games. Sword x Staff and all its art and icons belong to Boltray Games. Your inputs are saved only in this browser. Page visits are counted anonymously (no cookies, nothing personal).",
+    "SxS Tools by LM Things (Lilly Mara's things). Unofficial fan tool, not affiliated with Boltray Games. Sword x Staff and all its art and icons belong to Boltray Games. Your inputs are saved only in this browser. Page visits are counted anonymously (no cookies, nothing personal). Alarms sent as notifications keep their time and text on our push service until they ring.",
 
   "loading": "Loading…",
   "loadingCalendar": "Loading calendar…",
@@ -566,7 +566,7 @@ export const en = {
   "al.move": "Move it to {time}",
   "al.cancel": "Cancel alarm",
   "al.failed": "The app couldn't set the alarm. Check that SxS Overlay is allowed to send notifications.",
-  "al.noApp": "For a phone alarm, open this page in the <b>SxS Overlay</b> app (Android). It rings even when the panel is closed. On iPhone, or without the app, add it to your calendar instead.",
+  "al.noApp": "This browser can't show alarm notifications. On Android, the <b>SxS Overlay</b> app rings real alarms, even with its panel closed. Or add it to your calendar.",
   "al.oldApp": "Alarms need <b>SxS Overlay 0.3.0</b> or newer. Until you update, add it to your calendar instead.",
   "al.getApp": "Get SxS Overlay",
   "al.calendar": "📅 Add to calendar",
@@ -1515,6 +1515,7 @@ export const en = {
   "cv.results_other": "{n} possible results.",
   "cv.none": "No compatible pools for this pair.",
 
+  "ch.2026-11-28.7": "Alarms on iPhone: add the site to your Home Screen, and the Cart Upgrade Timer and level-up alarms arrive as notifications. Android and desktop browsers get them too, without the app.",
   "ch.2026-11-28.6": "Level Timer: a level-up alarm for your next level, or your next even level, when new areas usually open to explore. In SxS Overlay you can pick from 8 alarm sounds.",
   "ch.2026-11-28.4": "New: Cart Upgrade Timer. Read your Cart and the next item's upgrade screen to see when you'll have the materials, then set a phone alarm for it in the SxS Overlay app, or add it to your calendar.",
   "ch.2026-11-28.5": "Cart screenshots read more reliably: the rows are now found even when none of their +amount/h text reads at first.",
@@ -1589,6 +1590,18 @@ export const en = {
   "ch.2026-10-19.2": "World Map: corrected Lucky Wheel and blockade positions, and a Show-on-map filter.",
   "ch.2026-10-17.1": "The site opens: Level Timer, Season Planner, Server Calendar, Class Change, Fantomons, Companions and World Map.",
   "ch.open": "Open →",
+
+  "al.pushHint": "Arrives as a notification from SxS Tools, with your phone's notification sound. The alarm's time and text are kept on our push service until it rings, then deleted.",
+  "al.appTip": "On Android, the SxS Overlay app rings alarms with a choice of 8 sounds.",
+  "al.install": "To get alarms on iPhone, add this site to your Home Screen: in Safari tap <b>Share</b> (the square with an arrow), then <b>Add to Home Screen</b>. Open SxS Tools from there and set the alarm. Or add it to your calendar.",
+  "al.denied": "Notifications are blocked for this site. Allow them in your phone's or browser's settings to get alarms, or add it to your calendar.",
+  "al.push.denied": "Notifications weren't allowed, so the alarm isn't set. Allow them in your phone's or browser's settings and try again.",
+  "al.push.server": "The alarm couldn't be set just now. Check your connection and try again.",
+  "al.push.limit": "You have too many alarms set. Cancel one and try again.",
+  "al.push.unsupported": "This browser can't show alarm notifications. Add it to your calendar instead.",
+  "inst.button": "📲 Install as an app",
+  "inst.ios": "In Safari, tap <b>Share</b> (the square with an arrow), then <b>Add to Home Screen</b>.",
+  "inst.other": "Open your browser's menu (⋮) and choose <b>Install app</b> or <b>Add to Home screen</b>. It then opens like an app and works offline.",
 };
 
 export type MessageKey = keyof typeof en;

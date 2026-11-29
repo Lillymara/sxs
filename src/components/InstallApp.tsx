@@ -1,17 +1,16 @@
 // "Install app": adds the site to the home screen. Chrome-based browsers offer a prompt; iPhones and
 // iPads need Share → Add to Home Screen. Hidden once the site is running as an installed app.
 import { useEffect, useState } from "react";
+import { rich, useT } from "../i18n";
+import { isIos, standalone } from "../lib/push";
 
 interface InstallPrompt extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
-const standalone = () =>
-  window.matchMedia?.("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
-const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-
 export function InstallApp() {
+  const { t } = useT();
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
   const [installed, setInstalled] = useState(standalone);
   const [help, setHelp] = useState(false);
@@ -45,20 +44,11 @@ export function InstallApp() {
           } else setHelp((h) => !h);
         }}
       >
-        📲 Install as an app
+        {t("inst.button")}
       </button>
       {help && (
         <span className="install-help">
-          {isIos() ? (
-            <>
-              In Safari, tap <b>Share</b> (the square with an arrow), then <b>Add to Home Screen</b>.
-            </>
-          ) : (
-            <>
-              Open your browser's menu (⋮) and choose <b>Install app</b> or <b>Add to Home screen</b>. It then opens like an app and works
-              offline.
-            </>
-          )}
+          {rich(t(isIos() ? "inst.ios" : "inst.other"))}
         </span>
       )}
     </span>

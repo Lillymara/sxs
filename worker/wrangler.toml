@@ -1,0 +1,16 @@
+# SxS Tools push service: sends the site's alarms as web push notifications (iPhone Home Screen app,
+# Android and desktop browsers). Deploy steps are in README.md.
+name = "sxs-push"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = false
+
+routes = [{ pattern = "push.lmthings.com", custom_domain = true }]
+
+[[durable_objects.bindings]]
+name = "ALARMS"
+class_name = "Alarms"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Alarms"]

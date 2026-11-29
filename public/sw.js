@@ -54,3 +54,40 @@ self.addEventListener("fetch", (event) => {
     ),
   );
 });
+
+// Alarms sent by the push service (push.lmthings.com): show each one as a notification.
+self.addEventListener("push", (event) => {
+  let d = {};
+  try {
+    d = event.data ? event.data.json() : {};
+  } catch {
+    d = { body: event.data ? event.data.text() : "" };
+  }
+  event.waitUntil(
+    self.registration.showNotification(d.title || "SxS Tools", {
+      body: d.body || "",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      tag: d.tag || "sxs",
+      renotify: true,
+      data: { url: d.url || "/" },
+    }),
+  );
+});
+
+// Tapping one opens its page: in the site's open window if there is one, else a new one.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || "/", self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (windows) => {
+      for (const w of windows) {
+        if (new URL(w.url).origin !== self.location.origin) continue;
+        await w.focus();
+        if (w.url !== url && "navigate" in w) await w.navigate(url).catch(() => undefined);
+        return;
+      }
+      await self.clients.openWindow(url);
+    }),
+  );
+});

@@ -73,7 +73,7 @@ const fr: Messages = {
   "footer.guide": "Guide du planificateur",
   "footer.discord": "Discord : actus, signalement de bugs et idées",
   "footer.about":
-    "SxS Tools par LM Things (les trucs de Lilly Mara). Outil de fan non officiel, sans lien avec Boltray Games. Sword x Staff ainsi que tous ses visuels et icônes appartiennent à Boltray Games. Tes saisies sont enregistrées uniquement dans ce navigateur. Les visites sont comptées de façon anonyme (pas de cookies, rien de personnel).",
+    "SxS Tools par LM Things (les trucs de Lilly Mara). Outil de fan non officiel, sans lien avec Boltray Games. Sword x Staff ainsi que tous ses visuels et icônes appartiennent à Boltray Games. Tes saisies sont enregistrées uniquement dans ce navigateur. Les visites sont comptées de façon anonyme (pas de cookies, rien de personnel). Les alarmes envoyées en notification gardent leur heure et leur texte sur notre service de notifications jusqu'à ce qu'elles sonnent.",
 
   "loading": "Chargement…",
   "loadingCalendar": "Chargement du calendrier…",
@@ -1552,7 +1552,7 @@ const fr: Messages = {
   "al.move": "La déplacer à {time}",
   "al.cancel": "Annuler l'alarme",
   "al.failed": "L'app n'a pas pu régler l'alarme. Vérifie que SxS Overlay a le droit d'envoyer des notifications.",
-  "al.noApp": "Pour une alarme sur ton téléphone, ouvre cette page dans l'app <b>SxS Overlay</b> (Android). Elle sonne même quand le panneau est fermé. Sur iPhone, ou sans l'app, ajoute-la à ton agenda.",
+  "al.noApp": "Ce navigateur ne peut pas afficher de notifications d'alarme. Sur Android, l'app <b>SxS Overlay</b> sonne de vraies alarmes, même panneau fermé. Ou ajoute-la à ton agenda.",
   "al.oldApp": "Les alarmes demandent <b>SxS Overlay 0.3.0</b> ou plus récent. En attendant la mise à jour, ajoute-la à ton agenda.",
   "al.getApp": "Obtenir SxS Overlay",
   "al.calendar": "📅 Ajouter à l'agenda",
@@ -1582,6 +1582,19 @@ const fr: Messages = {
   "la.textExplore": "Tu devrais être Nv {n} maintenant : c'est l'heure d'explorer de nouvelles zones !",
 
   "ch.2026-11-28.6": "Minuteur de niveau : une alarme pour ton prochain niveau, ou ton prochain niveau pair, quand de nouvelles zones s'ouvrent en général à l'exploration. Dans SxS Overlay, tu peux choisir parmi 8 sons d'alarme.",
+
+  "al.pushHint": "Arrive en notification de SxS Tools, avec le son de notification de ton téléphone. L'heure et le texte de l'alarme sont gardés sur notre service de notifications jusqu'à ce qu'elle sonne, puis supprimés.",
+  "al.appTip": "Sur Android, l'app SxS Overlay sonne avec 8 sons au choix.",
+  "al.install": "Pour avoir des alarmes sur iPhone, ajoute ce site à ton écran d'accueil : dans Safari, touche <b>Partager</b> (le carré avec une flèche), puis <b>Sur l'écran d'accueil</b>. Ouvre SxS Tools depuis là et mets l'alarme. Ou ajoute-la à ton agenda.",
+  "al.denied": "Les notifications sont bloquées pour ce site. Autorise-les dans les réglages du téléphone ou du navigateur pour avoir des alarmes, ou ajoute-la à ton agenda.",
+  "al.push.denied": "Les notifications n'ont pas été autorisées, donc l'alarme n'est pas réglée. Autorise-les dans les réglages du téléphone ou du navigateur et réessaie.",
+  "al.push.server": "Impossible de régler l'alarme pour l'instant. Vérifie ta connexion et réessaie.",
+  "al.push.limit": "Tu as trop d'alarmes réglées. Annules-en une et réessaie.",
+  "al.push.unsupported": "Ce navigateur ne peut pas afficher de notifications d'alarme. Ajoute-la plutôt à ton agenda.",
+  "inst.button": "📲 Installer comme une app",
+  "inst.ios": "Dans Safari, touche <b>Partager</b> (le carré avec une flèche), puis <b>Sur l'écran d'accueil</b>.",
+  "inst.other": "Ouvre le menu du navigateur (⋮) et choisis <b>Installer l'application</b> ou <b>Ajouter à l'écran d'accueil</b>. Elle s'ouvre alors comme une app et marche hors ligne.",
+  "ch.2026-11-28.7": "Alarmes sur iPhone : ajoute le site à ton écran d'accueil, et les alarmes du minuteur du Cart et de niveau arrivent en notifications. Les navigateurs Android et d'ordinateur les reçoivent aussi, sans l'app.",
 };
 
 export default fr;

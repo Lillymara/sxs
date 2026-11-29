@@ -71,7 +71,7 @@ export function LevelAlarm({ outcome, hoursTo, inputsKey, now }: Props) {
         <>
           <p className="la-when">{t("la.when", { n: level, time: formatDuration(left), eta: formatEta(left, now) })}</p>
           <p className="hint">{t(explore ? "la.hintExplore" : "la.hint")}</p>
-          <AlarmControls id="level" at={at} title={title} text={text} now={now} />
+          <AlarmControls id="level" url="/timer" at={at} title={title} text={text} now={now} />
         </>
       ) : (
         <p className="la-when">{t("la.past", { n: level })}</p>

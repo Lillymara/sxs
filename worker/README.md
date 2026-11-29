@@ -1,0 +1,37 @@
+# SxS Tools push service
+
+Sends the site's alarms (Cart Upgrade Timer, level-up alarm) as web push notifications, so they reach
+iPhones (with the site added to the Home Screen), Android phones and desktop browsers. It runs on
+Cloudflare Workers at `push.lmthings.com`, with one Durable Object holding the alarms and waking
+exactly when the next one is due.
+
+It stores only what an alarm needs: the browser's push address and keys, the alarm's time, title,
+text and page. Each alarm is deleted as soon as it has been sent (or cancelled), and every alarm for a
+browser that has turned notifications off is deleted on the first failed send.
+
+## Deploy (once)
+
+From this folder:
+
+```bash
+npm install
+npx wrangler login
+npx wrangler deploy
+node scripts/vapid.mjs | npx wrangler secret put VAPID_JWK
+```
+
+- `wrangler login` opens Cloudflare in your browser; sign in with the account that manages `lmthings.com`.
+- `wrangler deploy` creates the `sxs-push` Worker and the `push.lmthings.com` address (Cloudflare adds
+  the DNS record and certificate itself; the first time can take a few minutes).
+- The last line makes the push signing key and stores it as a secret straight away; it's never saved
+  in a file. The site reads the matching public key from `https://push.lmthings.com/key`.
+
+Check it: `https://push.lmthings.com/key` should show `{"key":"B…"}`.
+
+Running `vapid.mjs` again makes a new key, which means everyone's alarms stop working until they set
+them again, so only do it if the key leaks.
+
+## Change it
+
+`npm run check` type-checks and bundles without deploying. The encryption is tested against
+RFC 8291's worked example from the site's tests (`npm test` in the repo root).

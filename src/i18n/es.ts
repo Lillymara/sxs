@@ -73,7 +73,7 @@ const es: Messages = {
   "footer.guide": "Guía del planificador",
   "footer.discord": "Discord: noticias, reportes de errores e ideas",
   "footer.about":
-    "SxS Tools de LM Things (las cosas de Lilly Mara). Herramienta no oficial hecha por fans, sin relación con Boltray Games. Sword x Staff y todo su arte e iconos pertenecen a Boltray Games. Tus datos se guardan solo en este navegador. Las visitas se cuentan de forma anónima (sin cookies, nada personal).",
+    "SxS Tools de LM Things (las cosas de Lilly Mara). Herramienta no oficial hecha por fans, sin relación con Boltray Games. Sword x Staff y todo su arte e iconos pertenecen a Boltray Games. Tus datos se guardan solo en este navegador. Las visitas se cuentan de forma anónima (sin cookies, nada personal). Las alarmas enviadas como notificaciones guardan su hora y texto en nuestro servicio de notificaciones hasta que suenan.",
 
   "loading": "Cargando…",
   "loadingCalendar": "Cargando calendario…",
@@ -1552,7 +1552,7 @@ const es: Messages = {
   "al.move": "Moverla a {time}",
   "al.cancel": "Cancelar alarma",
   "al.failed": "La app no pudo poner la alarma. Comprueba que SxS Overlay puede enviar notificaciones.",
-  "al.noApp": "Para una alarma en el móvil, abre esta página en la app <b>SxS Overlay</b> (Android). Suena aunque el panel esté cerrado. En iPhone, o sin la app, añádela a tu calendario.",
+  "al.noApp": "Este navegador no puede mostrar notificaciones de alarma. En Android, la app <b>SxS Overlay</b> hace sonar alarmas de verdad, aunque su panel esté cerrado. O añádela a tu calendario.",
   "al.oldApp": "Las alarmas necesitan <b>SxS Overlay 0.3.0</b> o posterior. Hasta que actualices, añádela a tu calendario.",
   "al.getApp": "Conseguir SxS Overlay",
   "al.calendar": "📅 Añadir al calendario",
@@ -1582,6 +1582,19 @@ const es: Messages = {
   "la.textExplore": "Ya deberías ser Nv. {n}: ¡hora de explorar zonas nuevas!",
 
   "ch.2026-11-28.6": "Temporizador de nivel: una alarma de subida de nivel para tu siguiente nivel, o tu siguiente nivel par, cuando suelen abrirse zonas nuevas para explorar. En SxS Overlay puedes elegir entre 8 sonidos de alarma.",
+
+  "al.pushHint": "Llega como notificación de SxS Tools, con el sonido de notificación de tu móvil. La hora y el texto de la alarma se guardan en nuestro servicio de notificaciones hasta que suena, y luego se borran.",
+  "al.appTip": "En Android, la app SxS Overlay hace sonar las alarmas con 8 sonidos a elegir.",
+  "al.install": "Para tener alarmas en iPhone, añade este sitio a tu pantalla de inicio: en Safari toca <b>Compartir</b> (el cuadrado con una flecha) y luego <b>Añadir a pantalla de inicio</b>. Abre SxS Tools desde ahí y pon la alarma. O añádela a tu calendario.",
+  "al.denied": "Las notificaciones están bloqueadas para este sitio. Permítelas en los ajustes del móvil o del navegador para tener alarmas, o añádela a tu calendario.",
+  "al.push.denied": "No se permitieron las notificaciones, así que la alarma no está puesta. Permítelas en los ajustes del móvil o del navegador y vuelve a intentarlo.",
+  "al.push.server": "No se pudo poner la alarma ahora. Revisa tu conexión y vuelve a intentarlo.",
+  "al.push.limit": "Tienes demasiadas alarmas puestas. Cancela una y vuelve a intentarlo.",
+  "al.push.unsupported": "Este navegador no puede mostrar notificaciones de alarma. Añádela a tu calendario.",
+  "inst.button": "📲 Instalar como app",
+  "inst.ios": "En Safari, toca <b>Compartir</b> (el cuadrado con una flecha) y luego <b>Añadir a pantalla de inicio</b>.",
+  "inst.other": "Abre el menú del navegador (⋮) y elige <b>Instalar app</b> o <b>Añadir a pantalla de inicio</b>. Luego se abre como una app y funciona sin conexión.",
+  "ch.2026-11-28.7": "Alarmas en iPhone: añade el sitio a tu pantalla de inicio y las alarmas del Temporizador del Cart y de subida de nivel llegarán como notificaciones. Los navegadores de Android y de ordenador también las reciben, sin la app.",
 };
 
 export default es;

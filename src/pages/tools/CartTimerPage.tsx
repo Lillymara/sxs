@@ -285,7 +285,7 @@ export function CartTimerPage({ now }: ToolProps) {
         {wait.hours !== null && wait.hours > 0 && <p className="hint">{t("ct.rounding")}</p>}
         {wait.hours !== null && wait.hours > 30 && <p className="hint warn">{t("ct.cartFull")}</p>}
 
-        {readyAt !== null && left !== null && left > 0 && <AlarmControls id="cart" at={readyAt} title={alarmTitle} text={alarmText} now={now} />}
+        {readyAt !== null && left !== null && left > 0 && <AlarmControls id="cart" url="/cart" at={readyAt} title={alarmTitle} text={alarmText} now={now} />}
       </section>
     </div>
   );
