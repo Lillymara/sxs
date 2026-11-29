@@ -7,13 +7,12 @@ import { formatDuration, formatEta } from "../../lib/xp";
 import { CART_ITEMS, type CartItem } from "../../lib/screens/upgrade";
 import type { ScreenRead } from "../../lib/screens/read";
 import { cartWait, EMPTY_PLAN, shotTime, type CartPlan, type CostLine } from "../../lib/cartTimer";
-import { alarmAt, canAlarm, cancelAlarm, dataUrlFile, downloadCalendarEvent, overlay, setAlarm, type OverlayShot } from "../../lib/overlay";
+import { dataUrlFile, overlay, type OverlayShot } from "../../lib/overlay";
+import { AlarmControls } from "../../components/AlarmControls";
 import type { ToolProps } from "./props";
 
 /** Game names, kept in English like the rest of the game's terms. */
 const NAMES: Record<CartItem, string> = { rola: "Rola", wood: "Wood", stone: "Stone", ore: "Ore", essence: "Essence", sand: "Sand", treats: "Treats" };
-const ALARM = "cart";
-const APP_LINK = "https://github.com/Lillymara/sxs-overlay/releases/latest";
 
 type Status = { file: string; state: "reading" | "done" | "failed"; read?: ScreenRead; code?: string };
 
@@ -31,10 +30,6 @@ export function CartTimerPage({ now }: ToolProps) {
   const [grabbing, setGrabbing] = useState(false);
   const [error, setError] = useState("");
   const inOverlay = !!overlay();
-  const alarms = canAlarm();
-  const [alarm, setAlarmState] = useState(() => alarmAt(ALARM));
-  // The app is the one that knows: refresh whenever the clock ticks (it may have rung meanwhile).
-  useEffect(() => setAlarmState(alarmAt(ALARM)), [now]);
 
   const busy = statuses.some((s) => s.state === "reading");
   const fmt = (n: number) => Math.round(n).toLocaleString(locale);
@@ -103,14 +98,6 @@ export function CartTimerPage({ now }: ToolProps) {
   const to = Number(plan.from) ? Number(plan.from) + 1 : 0;
   const alarmTitle = t("ct.alarmTitle");
   const alarmText = plan.item && to ? t("ct.alarmText", { item: NAMES[plan.item], lv: to }) : t("ct.alarmTextPlain");
-  const clock = (ms: number) => formatEta(0, new Date(ms), true);
-
-  const onSetAlarm = () => {
-    if (readyAt === null) return;
-    setError("");
-    if (!setAlarm(ALARM, readyAt, alarmTitle, alarmText)) setError(t("ct.alarmFailed"));
-    setAlarmState(alarmAt(ALARM));
-  };
 
   return (
     <div className="tool cart-timer">
@@ -298,50 +285,7 @@ export function CartTimerPage({ now }: ToolProps) {
         {wait.hours !== null && wait.hours > 0 && <p className="hint">{t("ct.rounding")}</p>}
         {wait.hours !== null && wait.hours > 30 && <p className="hint warn">{t("ct.cartFull")}</p>}
 
-        {readyAt !== null && left !== null && left > 0 && (
-          <div className="ct-alarm">
-            {alarms ? (
-              alarm > now.getTime() ? (
-                <>
-                  <p className="ok-text">{t("ct.alarmSet", { time: clock(alarm) })}</p>
-                  <div className="ct-buttons">
-                    {Math.abs(alarm - readyAt) >= 60_000 && (
-                      <button type="button" className="secondary" onClick={onSetAlarm}>
-                        {t("ct.moveAlarm", { time: clock(readyAt) })}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="secondary"
-                      onClick={() => {
-                        cancelAlarm(ALARM);
-                        setAlarmState(alarmAt(ALARM));
-                      }}
-                    >
-                      {t("ct.cancelAlarm")}
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <button type="button" className="secondary" onClick={onSetAlarm}>
-                  {t("ct.setAlarm", { time: clock(readyAt) })}
-                </button>
-              )
-            ) : (
-              <>
-                <p className="hint">
-                  {rich(t(inOverlay ? "ct.oldApp" : "ct.noApp"))}{" "}
-                  <a href={APP_LINK} target="_blank" rel="noreferrer">
-                    {t("ct.getApp")}
-                  </a>
-                </p>
-                <button type="button" className="secondary" onClick={() => downloadCalendarEvent(readyAt, alarmTitle, alarmText)}>
-                  {t("ct.calendar")}
-                </button>
-              </>
-            )}
-          </div>
-        )}
+        {readyAt !== null && left !== null && left > 0 && <AlarmControls id="cart" at={readyAt} title={alarmTitle} text={alarmText} now={now} />}
       </section>
     </div>
   );

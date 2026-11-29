@@ -12,6 +12,9 @@ type Bridge = {
   setAlarm?: (id: string, at: number, title: string, text: string) => boolean;
   cancelAlarm?: (id: string) => void;
   alarmAt?: (id: string) => number;
+  alarmSound?: () => string;
+  setAlarmSound?: (sound: string) => boolean;
+  playAlarmSound?: (sound: string) => void;
 };
 
 export const overlay = (): Bridge | undefined => (window as Window & { SxSOverlay?: Bridge }).SxSOverlay;
@@ -52,6 +55,37 @@ export function alarmAt(id: string): number {
     return Number(overlay()?.alarmAt?.(id)) || 0;
   } catch {
     return 0;
+  }
+}
+
+/** The sounds the app can ring with: six of its own, then the phone's notification and alarm sounds. */
+export const ALARM_SOUNDS = ["chime", "bell", "marimba", "fanfare", "beeps", "sparkle", "phone", "alarm"] as const;
+export type AlarmSound = (typeof ALARM_SOUNDS)[number];
+
+export const canPickSound = () => typeof overlay()?.setAlarmSound === "function";
+
+export function alarmSound(): AlarmSound {
+  try {
+    const s = overlay()?.alarmSound?.();
+    return (ALARM_SOUNDS as readonly string[]).includes(s ?? "") ? (s as AlarmSound) : "chime";
+  } catch {
+    return "chime";
+  }
+}
+
+export function setAlarmSound(sound: AlarmSound) {
+  try {
+    overlay()?.setAlarmSound?.(sound);
+  } catch {
+    /* the app went away */
+  }
+}
+
+export function playAlarmSound(sound: AlarmSound) {
+  try {
+    overlay()?.playAlarmSound?.(sound);
+  } catch {
+    /* the app went away */
   }
 }
 

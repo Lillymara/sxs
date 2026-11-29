@@ -22,6 +22,7 @@ import { LanguagePicker } from "./components/LanguagePicker";
 import { useT } from "./i18n";
 import type { MessageKey } from "./i18n/en";
 import type { ToolProps } from "./pages/tools/props";
+import { LevelAlarm } from "./components/LevelAlarm";
 import { formatLocale } from "./i18n/format";
 
 // The calendar carries the full server roster, so it loads only when opened.
@@ -168,6 +169,13 @@ export default function App() {
       })
     : undefined;
 
+  /** Hours from now to reach `target`, for the level-up alarm. */
+  const hoursTo = (target: number) => {
+    if (!ready) return undefined;
+    const o = calculate({ table, level, currentXp, xpPerHour: num(character.rate), boosts, goalLevel: target });
+    return o.ok ? (o.result.goal?.hours ?? o.result.hoursToNext) : undefined;
+  };
+
   const day1 = effectiveDay1(serverChoice);
   const server = day1 ? { ...seasonStatus(day1, now), name: serverChoice.name } : null;
   const seasonEndTime = server?.seasonEnds?.getTime();
@@ -289,6 +297,7 @@ page in SIMPLE_PAGES ? (
             onApply={(found) => setCharacter(applyFound(found, character, planner).character)}
           />
           <Results character={character} outcome={outcome} now={now} />
+          <LevelAlarm outcome={outcome} hoursTo={hoursTo} inputsKey={JSON.stringify({ ...character, name: "" })} now={now} />
           <CharacterForm
             character={character}
             onChange={setCharacter}

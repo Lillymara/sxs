@@ -2095,3 +2095,9 @@ img.brand-mark { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 6
   .ct-cost { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-right: 36px; }
   .ct-alarm .ct-buttons { grid-template-columns: repeat(auto-fit, minmax(160px, max-content)); }
 }
+.al-sound { display: flex; align-items: end; gap: 8px; }
+.al-sound .field { flex: 1; }
+.al-sound .fill-btn { padding: 10px 14px; font-size: 0.9rem; }
+.la-when { margin: 12px 0 0; font-weight: 700; }
+.card > .segmented { display: flex; }
+.card > .segmented button { flex: 1; padding: 8px 6px; }
