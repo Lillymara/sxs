@@ -52,8 +52,10 @@ function loadIcons() {
 }
 
 /**
- * Where the slots are, in units of the screen's width, measured from the "Technique" tab's middle:
- * the game scales its layout with the screen's width. Left column, right column, then each row.
+ * Where the slots are, in layout units, measured from the "Technique" tab's middle. The game scales
+ * its layout with the screen's width, but no wider than a 9:16 screen's (tablets and wide phones
+ * keep the phone-sized layout). Left column from the left edge (after any black bar), right column
+ * from the right edge, then each row.
  */
 const LEFT_X = 0.13, RIGHT_X = 0.872;
 const ROWS = [-0.7367, -0.5775, -0.4171, -0.2557];
@@ -102,6 +104,19 @@ function isEmpty(img: Img, points: [number, number][], cx: number, cy: number, r
   return sat / n < 30 && sd < 45;
 }
 
+/** How wide the black bar down the left edge is at row y (some wide phones leave one), or 0. */
+function blackBar(img: Img, y: number): number {
+  const { data, width, height } = img;
+  const row = Math.min(height - 1, Math.max(0, y)) * width;
+  let x = 0;
+  while (x < width / 4) {
+    const i = (row + x) * 4;
+    if (Math.max(data[i], data[i + 1], data[i + 2]) > 24) break;
+    x++;
+  }
+  return x;
+}
+
 /** The closest icons of the kind (how close: 0 = identical), each at its best icon size, best first. */
 function ranked(img: Img, icons: Awaited<ReturnType<typeof loadIcons>>, cx: number, cy: number, r: number, charm: boolean) {
   const g = new Float32Array(icons.points.length * 3);
@@ -129,15 +144,17 @@ const best = (...a: Parameters<typeof ranked>) => ranked(...a)[0] ?? { id: 0, d:
  */
 export async function readSkillSlots(img: Img, tabY: number | undefined): Promise<SkillsRead> {
   const icons = await loadIcons();
-  const w = img.width;
+  const w = Math.min(img.width, (img.height * 9) / 16);
   const anchor = tabY ?? img.height * 0.5565;
+  const left = blackBar(img, Math.round(anchor)) + LEFT_X * w;
+  const right = img.width - (1 - RIGHT_X) * w;
   const r = RADIUS * w;
   // Phones differ a little: nudge the whole grid to where the first technique matches best.
   let dx = 0, dy = 0, bestD = Infinity;
   const step = 0.006 * w;
   for (let sy = tabY === undefined ? -12 : -5; sy <= (tabY === undefined ? 12 : 5); sy++)
     for (let sx = -3; sx <= 3; sx++) {
-      const m = best(img, icons, LEFT_X * w + sx * step, anchor + ROWS[0] * w + sy * step, r, false);
+      const m = best(img, icons, left + sx * step, anchor + ROWS[0] * w + sy * step, r, false);
       if (m.d < bestD) {
         bestD = m.d;
         dx = sx * step;
@@ -145,14 +162,14 @@ export async function readSkillSlots(img: Img, tabY: number | undefined): Promis
       }
     }
   let empty = 0;
-  const options = [LEFT_X, RIGHT_X].flatMap((x) =>
+  const options = [left, right].flatMap((x) =>
     ROWS.map((row) => {
-      const cx = x * w + dx, cy = anchor + row * w + dy;
+      const cx = x + dx, cy = anchor + row * w + dy;
       if (isEmpty(img, icons.points, cx, cy, r * 0.6)) {
         empty++;
         return [];
       }
-      return ranked(img, icons, cx, cy, r, x === RIGHT_X).filter((o) => o.d <= MAX_DIST).slice(0, 8);
+      return ranked(img, icons, cx, cy, r, x === right).filter((o) => o.d <= MAX_DIST).slice(0, 8);
     }),
   );
   const top = (o: { id: number }[]) => o[0]?.id ?? null;
