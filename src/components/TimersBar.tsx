@@ -113,8 +113,17 @@ export function TimersBar({ level, now, season, onLevelRead, onExit }: Props) {
       </>
     );
 
+  // The app's face: asleep while the countdowns run, eyes open when one is due (or while reading).
+  const awake = (level.usable && lv.at <= ms) || (cartAt !== null && cartAt <= ms) || status === "reading";
+
   return (
     <div className="tb" ref={root} role="region" aria-label={t("bar.aria")}>
+      <img
+        className={`tb-face${awake ? " awake" : ""}`}
+        src={`${import.meta.env.BASE_URL}art/ui/face-${awake ? "awake" : "sleep"}.png`}
+        alt=""
+        aria-hidden
+      />
       {status ? (
         <p className="tb-status" role="status">
           {t(`bar.${status}` as MessageKey)}
