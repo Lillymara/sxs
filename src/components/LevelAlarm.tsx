@@ -35,21 +35,24 @@ export interface LevelTimes {
 export function useLevelTimes(outcome: CalcOutcome | undefined, hoursTo: (level: number) => number | undefined, inputsKey: string): LevelTimes {
   const [saved, setSaved] = usePersistentState<Saved>("sxs.levelAlarm", { key: "", next: 0, even: 0, pick: "even" });
   const r = outcome?.ok ? outcome.result : undefined;
-  const usable = !!r && !r.banked && r.hoursToNext > 0;
   const next = r?.nextLevel ?? 0;
   const even = next % 2 === 0 ? next : next + 1;
+  const evenHours = !r ? undefined : even === next ? r.hoursToNext : hoursTo(even);
+  // Usable while either level is still ahead: EXP waiting in the Bed can make the next one ready now.
+  const usable = !!r && !r.banked && (r.hoursToNext > 0 || (evenHours ?? 0) > 0);
 
   useEffect(() => {
     if (!usable || saved.key === inputsKey) return;
     const base = Date.now();
-    const evenHours = even === next ? r!.hoursToNext : hoursTo(even);
     setSaved((s) => ({
       ...s,
       key: inputsKey,
       next: base + r!.hoursToNext * 3_600_000,
       even: evenHours === undefined ? 0 : base + evenHours * 3_600_000,
+      // The next level is ready now: count down to the even one.
+      pick: r!.hoursToNext > 0 ? s.pick : "even",
     }));
-  }, [usable, inputsKey, saved.key, even, next, r, hoursTo, setSaved]);
+  }, [usable, inputsKey, saved.key, evenHours, r, setSaved]);
 
   return { usable: usable && saved.key === inputsKey, next, even, saved, setPick: (pick) => setSaved((s) => ({ ...s, pick })) };
 }
@@ -80,7 +83,7 @@ export function LevelAlarm({ times, now }: Props) {
   return (
     <section className="card">
       <h2 className="card-title">{t("la.head")}</h2>
-      {even !== next && saved.even > 0 && (
+      {even !== next && saved.even > 0 && saved.next > now.getTime() && (
         <div className="segmented" role="group" aria-label={t("la.head")}>
           <button type="button" aria-pressed={pick === "even"} onClick={() => setPick("even")}>
             {t("la.pickEven", { n: even })}

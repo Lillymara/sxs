@@ -32,11 +32,14 @@ const midX = (w: Word) => (w.bbox.x0 + w.bbox.x1) / 2;
 /** Common misreads in game fonts: S read as $ or 5, O as 0, l/I as 1. */
 const digits = (s: string) => s.replace(/[oO]/g, "0").replace(/[lI|]/g, "1").replace(/[^\d]/g, "");
 
-/** Bed: EXP per hour. */
-export function parseBed(text: string): { rate?: number } {
+/** Bed: EXP per hour, and the EXP waiting to be claimed (Yield Progress, like "5.73M/13.1M"). */
+export function parseBed(text: string): { rate?: number; bedXp?: string } {
   const m = text.match(/EXP\s*\/?\s*Hr\s*[:|]?\s*([\d,.\s]{3,})/i);
   const rate = m ? Number(digits(m[1].trim().split(/\s+/)[0])) : NaN;
-  return Number.isFinite(rate) && rate > 0 ? { rate } : {};
+  const out: { rate?: number; bedXp?: string } = Number.isFinite(rate) && rate > 0 ? { rate } : {};
+  const y = text.match(/Yield\s*Progress\W*?(\d[\d.,]*\s*[KMB]?)\s*\/\s*\d[\d.,]*\s*[KMB]?/i);
+  if (y) out.bedXp = y[1].replace(/\s/g, "").replace(/,(?=\d{1,2}[KMB]?$)/i, ".");
+  return out;
 }
 
 /** Character screen: EXP into the level and EXP the level needs, e.g. "438K/1.53M". */
@@ -258,9 +261,11 @@ export function cartBarsFromPixels(p: { width: number; height: number; data: Uin
  * five pieces are found, so a partial read never fills in a wrong set.
  */
 export function parseGearBadges(words: Word[], loose = false): number[] | undefined {
-  // Loose (white digits): the "+" sometimes reads as a 4 ("4120") or not at all ("120").
+  // Loose (white digits): the "+" sometimes reads as a 4 ("4120") or not at all ("120"), and the
+  // badge's corner mark as a fourth digit ("+1201"): gear levels have at most three.
   const value = (t: string): number | undefined => {
     if (/^\+[1-9]\d{0,2}$/.test(t)) return Number(t.slice(1));
+    if (loose && /^\+[1-9]\d{3}$/.test(t)) return Number(t.slice(1, 4));
     if (loose && /^4[1-9]\d{2}$/.test(t)) return Number(t.slice(1));
     if (loose && /^[1-9]\d{2}$/.test(t)) return Number(t);
     return undefined;

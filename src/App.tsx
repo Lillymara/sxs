@@ -141,6 +141,9 @@ export default function App() {
   // Boosts: the daily bed boost and Temporal Crystals are each 2 hours of EXP.
   const crystals = Math.max(0, Math.floor(num(character.crystals ?? "") || 0));
   const bedHours = character.bedBoost ? 2 : 0;
+  // EXP waiting in the Bed: yours as soon as you claim it, so it counts as hours of EXP right now.
+  const rateNow = num(character.rate);
+  const bedXpHours = rateNow > 0 ? Math.max(0, num(character.bedXp ?? "") || 0) / rateNow : 0;
   const nextReset = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), RESET_UTC_HOUR));
   if (nextReset <= now) nextReset.setUTCDate(nextReset.getUTCDate() + 1);
   // The reset shown in the saved server's time zone (or the device's).
@@ -152,9 +155,9 @@ export default function App() {
     }
   })();
   const boosts =
-    bedHours || crystals
+    bedHours || crystals || bedXpHours
       ? {
-          nowHours: (character.bedToday !== false ? bedHours : 0) + crystals * 2,
+          nowHours: (character.bedToday !== false ? bedHours : 0) + crystals * 2 + bedXpHours,
           dailyHours: bedHours,
           hoursUntilReset: (nextReset.getTime() - now.getTime()) / 3_600_000,
         }

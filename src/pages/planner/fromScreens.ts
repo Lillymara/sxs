@@ -15,6 +15,8 @@ export interface Found {
   level?: string;
   xp?: string;
   rate?: string;
+  /** Bed: EXP waiting to be claimed. */
+  bedXp?: string;
   cart: Partial<Record<CartKey, string>>;
   levels: Partial<Record<Exclude<keyof SeasonLevels, "character">, string>>;
   /** Each gear piece's level from the Character screen, like "140, 137, 135, 135, 135". */
@@ -47,6 +49,7 @@ export function mergeReads(reads: ScreenRead[], seasonHint: number): Found {
   if (seasonRead) found.season = String(seasonRead);
   for (const r of reads) {
     if (r.rate) found.rate = String(r.rate);
+    if (r.bedXp) found.bedXp = r.bedXp;
     if (r.xp) found.xp = r.xp;
     if (r.need || r.levelSeen) {
       const level = pickLevel(season, r.need, r.levelSeen) ?? r.level;
@@ -104,6 +107,7 @@ export function applyFound(found: Found, character: Character, form: PlannerForm
     c.currentXp = found.xp;
   }
   if (found.rate) c.rate = found.rate;
+  if (found.bedXp !== undefined) c.bedXp = found.bedXp;
 
   const f: PlannerForm = { ...form, income: { ...form.income } };
   for (const k of CART_KEYS) {

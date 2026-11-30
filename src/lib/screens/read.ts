@@ -38,6 +38,8 @@ export interface ScreenRead {
   /** EXP the level needs, kept so the level can be worked out once the season is known. */
   need?: string;
   rate?: number;
+  /** Bed: EXP waiting to be claimed (Yield Progress), like "5.73M". */
+  bedXp?: string;
   cart?: Partial<Record<(typeof CART_ROWS)[number], number>>;
   /** Character screen: each gear piece's level, when all five badges read. */
   gear?: number[];
@@ -380,6 +382,35 @@ async function readXpClose(file: File, canvas: HTMLCanvasElement, words: Word[])
   return parseCharacterXp((await reader.recognize(big)).data.text);
 }
 
+/**
+ * The big "Level 110/120" on the Character screen, read again on its own when the whole screen's
+ * pass splits its digits ("Level 1 1 0, 20"): the digits sit just right of the word "Level", about
+ * twice its height, on the same baseline.
+ */
+async function readLevelClose(file: File, canvas: HTMLCanvasElement, words: Word[]): Promise<number | undefined> {
+  const word = words.find((w) => /^level$/i.test(w.text.trim()));
+  if (!word) return undefined;
+  const full = await fullCanvas(file);
+  const k = full.width / canvas.width;
+  const { x0, y0, x1, y1 } = word.bbox;
+  const h = y1 - y0;
+  const sx = Math.max(0, (x1 + h * 0.1) * k), sy = Math.max(0, (y1 - h * 2.8) * k);
+  const sw = Math.min(full.width - sx, (x1 - x0) * 3.6 * k), sh = Math.min(full.height - sy, h * 3.3 * k);
+  if (sw <= 0 || sh <= 0) return undefined;
+  // The digits are about twice the word's height; about 60 px tall reads best.
+  const scale = Math.min(4, Math.max(0.25, 60 / (h * 2 * k)));
+  const big = newCanvas();
+  big.width = Math.round(sw * scale);
+  big.height = Math.round(sh * scale);
+  const ctx = ctx2d(big);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(full, sx, sy, sw, sh, 0, 0, big.width, big.height);
+  const reader = await getDigitWorker("cost");
+  const text = (await reader.recognize(big)).data.text.replace(/\s+/g, "");
+  return parseLevelShown(text.replace(/^(\d{1,3})\/?(\d{1,3})$/, "$1/$2").replace(/\//, " / ").trim());
+}
+
 /** The screenshot at its own resolution (capped at 2000 px wide), for reading small text. */
 async function fullCanvas(file: File): Promise<HTMLCanvasElement> {
   const bitmap = await bitmapOf(file);
@@ -650,7 +681,12 @@ async function readOne(file: File, seasonHint: number): Promise<ScreenRead> {
     if (out.upgrade.from === undefined) Object.assign(out.upgrade, upgradeLevels(sharp.words));
   }
 
-  if (kind === "bed") Object.assign(out, parseBed(plain.text).rate ? parseBed(plain.text) : parseBed(sharp.text));
+  if (kind === "bed") {
+    const a = parseBed(plain.text), b = parseBed(sharp.text);
+    const rate = a.rate ?? b.rate, bedXp = a.bedXp ?? b.bedXp;
+    if (rate) out.rate = rate;
+    if (bedXp) out.bedXp = bedXp;
+  }
 
   if (kind === "character") {
     // The plain pass reads these digits more faithfully than the cleaned one.
@@ -659,7 +695,7 @@ async function readOne(file: File, seasonHint: number): Promise<ScreenRead> {
     const close = await readXpClose(file, canvas, [...plain.words, ...sharp.words]);
     if (close.need) xp = close;
     Object.assign(out, xp);
-    out.levelSeen = parseLevelShown(plain.text) ?? parseLevelShown(sharp.text);
+    out.levelSeen = parseLevelShown(plain.text) ?? parseLevelShown(sharp.text) ?? (await readLevelClose(file, canvas, plain.words));
     const level = pickLevel(seasonHint, xp.need, out.levelSeen);
     if (level) out.level = level;
     out.gear = await readGear(file);

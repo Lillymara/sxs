@@ -17,6 +17,8 @@ describe("screenshot parsing", () => {
 
   it("reads the Bed's EXP per hour", () => {
     expect(parseBed("Production Bonus 15.8% | EXP/Hr 76567 | EXP Reserve 2.75M")).toEqual({ rate: 76567 });
+    expect(parseBed("EXP/Hr 365460 | EXP Reserve 13.1M | Yield Progress\n5.73M/13.1M ©")).toEqual({ rate: 365460, bedXp: "5.73M" });
+    expect(parseBed("EXP/Hr 337707 | Yield Progress | 98.4K/12.1M")).toEqual({ rate: 337707, bedXp: "98.4K" });
   });
 
   it("reads character EXP and works out the level from what it needs", () => {
@@ -113,5 +115,10 @@ describe("white gear badges", () => {
     const words = [w("+120", 10, 300), w("4", 12), w("+130", 30), w("4120", 60, 300), w("+122", 90), w("120", 100, 300)];
     expect(parseGearBadges(words)).toBeUndefined();
     expect(parseGearBadges(words, true)).toEqual([120, 130, 120, 122, 120]);
+  });
+  it("drops a fourth digit read from the badge's corner mark", () => {
+    const words = [w("+120", 10, 300), w("+130", 30), w("+120", 60, 300), w("+126", 90), w("+1201", 100, 300)];
+    expect(parseGearBadges(words)).toBeUndefined();
+    expect(parseGearBadges(words, true)).toEqual([120, 130, 120, 126, 120]);
   });
 });

@@ -20,6 +20,8 @@ export interface Character {
   bedToday?: boolean;
   /** Temporal Crystals to use now, 2 hours of EXP each. */
   crystals?: string;
+  /** EXP waiting in the Bed to be claimed (its Yield Progress), counted now. */
+  bedXp?: string;
 }
 
 interface Props {
@@ -167,6 +169,20 @@ export function CharacterForm({ character, onChange, onReset, table, compact, re
                 aria-label={t("char.crystals")}
                 value={character.crystals ?? ""}
                 onChange={(e) => set("crystals", e.target.value)}
+                placeholder="0"
+              />
+            </label>
+            <label className="boost-row crystals">
+              <span className="boost-icon" aria-hidden>🛏️</span>
+              <span>
+                {t("char.bedXp")}
+                <small>{t("char.bedXpHint")}</small>
+              </span>
+              <input
+                inputMode="text"
+                aria-label={t("char.bedXp")}
+                value={character.bedXp ?? ""}
+                onChange={(e) => set("bedXp", e.target.value)}
                 placeholder="0"
               />
             </label>

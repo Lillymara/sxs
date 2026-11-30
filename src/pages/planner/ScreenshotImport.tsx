@@ -251,6 +251,7 @@ export function ScreenshotImport({ season, onApply, scope = "planner" }: { seaso
       level: clean(found.level),
       xp: clean(found.xp),
       rate: clean(found.rate),
+      bedXp: clean(found.bedXp),
       gearPieces: clean(found.gearPieces),
       refinedOre: clean(found.refinedOre),
       have: Object.fromEntries(Object.entries(found.have ?? {}).filter(([, v]) => clean(v))),
@@ -288,8 +289,8 @@ export function ScreenshotImport({ season, onApply, scope = "planner" }: { seaso
   })();
   const count = found
     ? timer
-      ? [found.season, found.level, found.xp, found.rate].filter((v) => v !== undefined).length
-      : [found.season, found.level, found.xp, found.rate, found.gearPieces, ...Object.values(found.cart), ...Object.values(found.levels), ...Object.values(found.have ?? {}), found.refinedOre, ...Object.values(found.tools ?? {})].filter((v) => v !== undefined).length
+      ? [found.season, found.level, found.xp, found.rate, found.bedXp].filter((v) => v !== undefined).length
+      : [found.season, found.level, found.xp, found.rate, found.bedXp, found.gearPieces, ...Object.values(found.cart), ...Object.values(found.levels), ...Object.values(found.have ?? {}), found.refinedOre, ...Object.values(found.tools ?? {})].filter((v) => v !== undefined).length
     : 0;
 
   return (
@@ -468,6 +469,7 @@ export function ScreenshotImport({ season, onApply, scope = "planner" }: { seaso
                 {field(t("si.f.level"), found.level, (v) => setFound({ ...found, level: v }))}
                 {field(t("si.f.xp"), found.xp, (v) => setFound({ ...found, xp: v }))}
                 {field(t("si.f.rate"), found.rate, (v) => setFound({ ...found, rate: v }))}
+                {field(t("si.f.bedXp"), found.bedXp, (v) => setFound({ ...found, bedXp: v }))}
                 {!timer && (
                   <>
                 {CART_KEYS.map((k) => field(t("si.f.cartHr", { name: CART_LABELS[k] }), found.cart[k], (v) => setFound({ ...found, cart: { ...found.cart, [k]: v } })))}
