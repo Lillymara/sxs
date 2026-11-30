@@ -27,6 +27,8 @@ import {
   type SavedLoadout,
 } from "../../lib/loadout";
 import { usePersistentState } from "../../lib/storage";
+import type { SyncDoc } from "../../lib/loadoutMerge";
+import { LoadoutSync, useLoadoutSync } from "./LoadoutSync";
 import { GlossaryText, Loading, useExplorer } from "./shared";
 import { rich, useT } from "../../i18n";
 import { formatLocale } from "../../i18n/format";
@@ -45,7 +47,9 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
   const classes = D.professions;
   const pets = useMemo(() => buildFantomons(explorer), [explorer]);
   const [draft, setDraft] = usePersistentState<Loadout>("sxs.loadoutDraft", emptyLoadout(classes[0].code));
-  const [saved, setSaved] = usePersistentState<{ items: SavedLoadout[] }>("sxs.loadouts", { items: [] });
+  // `deleted` remembers when each loadout was deleted, so the deletion syncs to your other devices.
+  const [saved, setSaved] = usePersistentState<SyncDoc<SavedLoadout>>("sxs.loadouts", { items: [], deleted: {} });
+  const sync = useLoadoutSync(saved, setSaved);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [slot, setSlot] = useState<Slot>({ kind: "skills", i: 0 });
   const [query, setQuery] = useState("");
@@ -349,7 +353,7 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
     }
     const id = editingId ?? Date.now().toString(36);
     const item: SavedLoadout = { ...draft, id, savedAt: Date.now() };
-    setSaved((s) => ({ items: [item, ...s.items.filter((x) => x.id !== id)] }));
+    setSaved((s) => ({ ...s, items: [item, ...s.items.filter((x) => x.id !== id)] }));
     setEditingId(id);
     setOpened(false);
     setToast(editingId ? t("lo.saved") : t("lo.savedMy"));
@@ -415,12 +419,12 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
   const rename = (s: SavedLoadout) => {
     const name = window.prompt(t("lo.namePrompt"), s.title)?.trim().slice(0, TITLE_MAX);
     if (!name) return;
-    setSaved((x) => ({ items: x.items.map((it) => (it.id === s.id ? { ...it, title: name } : it)) }));
+    setSaved((x) => ({ ...x, items: x.items.map((it) => (it.id === s.id ? { ...it, title: name, editedAt: Date.now() } : it)) }));
     if (editingId === s.id) edit({ title: name });
   };
   const remove = (id: string) => {
     if (!window.confirm(t("lo.deleteConfirm"))) return;
-    setSaved((s) => ({ items: s.items.filter((x) => x.id !== id) }));
+    setSaved((s) => ({ items: s.items.filter((x) => x.id !== id), deleted: { ...s.deleted, [id]: Date.now() } }));
     if (editingId === id) setEditingId(null);
   };
 
@@ -856,6 +860,7 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
           <p className="hint">{t("lo.myEmpty")}</p>
         )}
       </section>
+      <LoadoutSync sync={sync} onToast={setToast} />
     </div>
   );
 }

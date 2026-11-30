@@ -3,9 +3,11 @@
 // alarm's time and words, and deletes them once the alarm has rung.
 import { DurableObject } from "cloudflare:workers";
 import { b64u, keysFromJwk, send, type ServerKeys, type Subscription } from "./webpush";
+import { CODE_CHARS, CODE_LENGTH, mergeDocs, normalizeCode, type SyncDoc } from "../../src/lib/loadoutMerge";
 
 interface Env {
   ALARMS: DurableObjectNamespace<Alarms>;
+  SYNCS: DurableObjectNamespace<Syncs>;
   /** The VAPID private key as a JWK (x, y and d), set with `wrangler secret put VAPID_JWK`. */
   VAPID_JWK: string;
 }
@@ -89,6 +91,76 @@ export class Alarms extends DurableObject<Env> {
   }
 }
 
+// ---- Loadout sync ----
+// "My loadouts" shared between a player's devices under a sync code. Stores only the loadouts (and
+// which were deleted when), keyed by the code; a code unused for a year is deleted.
+
+const SYNC_MAX_BYTES = 400_000;
+const SYNC_MAX_ITEMS = 300;
+const SYNC_MAX_DELETED = 1000;
+const SYNC_IDLE = 365 * 24 * 3_600_000;
+
+/** A sync document from a request, keeping only well-formed loadouts; null when it isn't one. */
+function cleanDoc(d: unknown): SyncDoc | null {
+  const doc = d as SyncDoc;
+  if (!doc || !Array.isArray(doc.items) || doc.items.length > SYNC_MAX_ITEMS) return null;
+  const items = doc.items.filter(
+    (x) =>
+      !!x && typeof x === "object" && typeof x.id === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(x.id) && Number.isFinite(x.savedAt) &&
+      (x.editedAt === undefined || Number.isFinite(x.editedAt)),
+  );
+  const deleted: Record<string, number> = {};
+  const entries = Object.entries(doc.deleted && typeof doc.deleted === "object" ? doc.deleted : {}).slice(0, SYNC_MAX_DELETED);
+  for (const [id, at] of entries) if (/^[A-Za-z0-9_-]{1,40}$/.test(id) && Number.isFinite(at)) deleted[id] = at;
+  return { items, deleted };
+}
+
+function newCode(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(CODE_LENGTH * 2));
+  let code = "";
+  // Rejection sampling, so every character is equally likely.
+  for (const b of bytes) if (b < 240 && code.length < CODE_LENGTH) code += CODE_CHARS[b % CODE_CHARS.length];
+  return code.length === CODE_LENGTH ? code : newCode();
+}
+
+/** Every sync code's loadouts, in one SQLite-backed Durable Object. */
+export class Syncs extends DurableObject<Env> {
+  private sql: SqlStorage;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec("CREATE TABLE IF NOT EXISTS docs (code TEXT PRIMARY KEY, doc TEXT NOT NULL, updated INTEGER NOT NULL)");
+  }
+
+  /** A new code holding this device's loadouts. */
+  async create(doc: SyncDoc): Promise<{ code: string; doc: SyncDoc }> {
+    let code = newCode();
+    while (this.sql.exec("SELECT 1 FROM docs WHERE code = ?", code).toArray().length) code = newCode();
+    const merged = mergeDocs(doc, { items: [], deleted: {} });
+    this.sql.exec("INSERT INTO docs (code, doc, updated) VALUES (?, ?, ?)", code, JSON.stringify(merged), Date.now());
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + 24 * 3_600_000);
+    return { code, doc: merged };
+  }
+
+  /** Merges a device's loadouts into the code's and returns the result; null for an unknown code. */
+  async merge(code: string, doc: SyncDoc): Promise<SyncDoc | null> {
+    const rows = this.sql.exec("SELECT doc FROM docs WHERE code = ?", code).toArray();
+    if (!rows.length) return null;
+    const merged = mergeDocs(JSON.parse(rows[0].doc as string) as SyncDoc, doc);
+    const text = JSON.stringify(merged);
+    if (text.length > SYNC_MAX_BYTES || merged.items.length > SYNC_MAX_ITEMS) return null;
+    this.sql.exec("UPDATE docs SET doc = ?, updated = ? WHERE code = ?", text, Date.now(), code);
+    return merged;
+  }
+
+  /** Once a day: forget codes nobody has used for a year. */
+  async alarm(): Promise<void> {
+    this.sql.exec("DELETE FROM docs WHERE updated < ?", Date.now() - SYNC_IDLE);
+    await this.ctx.storage.setAlarm(Date.now() + 24 * 3_600_000);
+  }
+}
+
 const json = (body: unknown, status: number, origin: string | null) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...cors(origin) } });
 
@@ -132,6 +204,28 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
     const url = new URL(req.url);
     const store = env.ALARMS.get(env.ALARMS.idFromName("all"));
+
+    // Loadout sync: POST /sync makes a code; PUT /sync/CODE merges this device's loadouts into it.
+    const sm = url.pathname.match(/^\/sync(?:\/([^/]+))?$/);
+    if (sm && (req.method === "POST" || req.method === "PUT")) {
+      const text = await req.text();
+      if (text.length > SYNC_MAX_BYTES) return json({ error: "too big" }, 413, origin);
+      let doc: SyncDoc | null = null;
+      try {
+        doc = cleanDoc(JSON.parse(text));
+      } catch {
+        doc = null;
+      }
+      if (!doc) return json({ error: "bad request" }, 400, origin);
+      const syncs = env.SYNCS.get(env.SYNCS.idFromName("all"));
+      if (req.method === "POST" && !sm[1]) return json(await syncs.create(doc), 200, origin);
+      const code = normalizeCode(sm[1] ?? "");
+      if (req.method === "PUT" && code) {
+        const merged = await syncs.merge(code, doc);
+        return merged ? json({ doc: merged }, 200, origin) : json({ error: "unknown code" }, 404, origin);
+      }
+      return json({ error: "bad request" }, 400, origin);
+    }
 
     if (req.method === "GET" && url.pathname === "/key") {
       if (!env.VAPID_JWK) return json({ error: "not set up" }, 503, origin);

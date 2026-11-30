@@ -22,6 +22,8 @@ export interface Loadout {
 export interface SavedLoadout extends Loadout {
   id: string;
   savedAt: number;
+  /** When it was last renamed, so syncing keeps the newest name. */
+  editedAt?: number;
 }
 
 export const emptyLoadout = (cls = "Zhanshi"): Loadout => ({

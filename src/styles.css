@@ -2212,3 +2212,12 @@ html.fa-on, html.fa-on body { overflow: hidden; }
 
 /* "⏱ Timers" in the top bar (only in the SxS Overlay app): reopens the timers bar. */
 .tb-open { padding: 4px 10px; min-height: 32px; font-size: 0.85rem; white-space: nowrap; }
+
+/* Sync between devices (LoadoutSync.tsx) */
+.lo-sync .lo-btn { margin-top: 4px; }
+.lo-sync-code { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 6px; }
+.lo-sync-code span { color: var(--muted); font-size: 0.88rem; }
+.lo-sync-code b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.15rem; letter-spacing: 0.06em; }
+.lo-sync-enter { display: flex; gap: 8px; margin-top: 14px; }
+.lo-sync-enter input { flex: 1; min-width: 0; text-transform: uppercase; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.06em; }
+.lo-sync-enter + .hint { display: block; margin-top: 4px; }

@@ -5,7 +5,14 @@ iPhones (with the site added to the Home Screen), Android phones and desktop bro
 Cloudflare Workers at `push.lmthings.com`, with one Durable Object holding the alarms and waking
 exactly when the next one is due.
 
-It stores only what an alarm needs: the browser's push address and keys, the alarm's time, title,
+It also keeps **loadout sync codes**: "Sync between devices" on the Loadouts page keeps My loadouts the
+same on a player's devices (the SxS Overlay app and a browser, say). `POST /sync` makes a code holding
+that device's loadouts; `PUT /sync/CODE` merges a device's loadouts into the code's and returns the
+result (the merge rules are in `src/lib/loadoutMerge.ts` in the site, shared with this Worker). It
+stores only the loadouts and when deleted ones were deleted, under the code; there's no account, and
+a code nobody has used for a year is deleted.
+
+For alarms, it stores only what an alarm needs: the browser's push address and keys, the alarm's time, title,
 text and page. Each alarm is deleted as soon as it has been sent (or cancelled), and every alarm for a
 browser that has turned notifications off is deleted on the first failed send.
 
