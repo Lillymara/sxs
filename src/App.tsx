@@ -36,6 +36,7 @@ const FantomonsPage = lazy(() => import("./pages/tools/FantomonsPage").then((m) 
 const CompanionsPage = lazy(() => import("./pages/tools/CompanionsPage").then((m) => ({ default: m.CompanionsPage })));
 const SpendingPage = lazy(() => import("./pages/tools/SpendingPage").then((m) => ({ default: m.SpendingPage })));
 const LoadoutsPage = lazy(() => import("./pages/tools/LoadoutsPage").then((m) => ({ default: m.LoadoutsPage })));
+const BuildsPage = lazy(() => import("./pages/tools/BuildsPage").then((m) => ({ default: m.BuildsPage })));
 const DawniumPage = lazy(() => import("./pages/tools/DawniumPage").then((m) => ({ default: m.DawniumPage })));
 const PlannerGuidePage = lazy(() => import("./pages/tools/PlannerGuidePage").then((m) => ({ default: m.PlannerGuidePage })));
 const PrepPage = lazy(() => import("./pages/tools/PrepPage").then((m) => ({ default: m.PrepPage })));
@@ -52,6 +53,7 @@ const SIMPLE_PAGES = {
   spending: SpendingPage,
   dawnium: DawniumPage,
   loadouts: LoadoutsPage,
+  builds: BuildsPage,
   cart: CartTimerPage,
   guide: PlannerGuidePage,
   prep: PrepPage,
@@ -79,6 +81,7 @@ const PAGES: { id: Page; group: Group; label: string; icon: IconName; blurb: str
   { id: "calendar", group: "Plan", label: "Server Calendar", icon: "calendar", blurb: "Your server's seasons, dungeons and events", title: "Server Calendar", lede: "Your server's day, season dates, dungeon releases, weekly events and their rewards." },
   { id: "cart", group: "Plan", label: "Cart Upgrade Timer", icon: "cart", blurb: "When you can upgrade your next Cart item", title: "Cart Upgrade Timer", lede: "Read your Cart and the next item's upgrade screen to see when you'll have the materials, and set an alarm for it." },
   { id: "loadouts", group: "Plan", label: "Loadouts", icon: "loadouts", blurb: "Build, save and share skill loadouts", title: "Loadouts", lede: "Pick your skills, charms and Fantomon, then share the build with a link. No sign-up: the link is the loadout.", wide: true },
+  { id: "builds", group: "Plan", label: "Community Builds", icon: "builds", blurb: "Loadouts other players have shared", title: "Community Builds", lede: "Loadouts published by players. Like the ones that work, open one to try it, or save it to My loadouts.", wide: true },
   { id: "conversion", group: "Plan", label: "Class Change", icon: "conversion", blurb: "What your skills become in a new class", title: "Skills Conversion", lede: "See what each of your skills can turn into when you change class.", wide: true, hidden: true },
   { id: "fantomons", group: "Info", label: "Fantomons", icon: "fantomons", blurb: "Stats, forms and abilities", title: "Fantomons", lede: "Every Fantomon's stats, baby and adult forms, and abilities at any grade and level.", wide: true },
   { id: "companions", group: "Info", label: "Companions", icon: "companions", blurb: "Bonuses, gifts and best classes", title: "Companions", lede: "Companion stat bonuses by friendship level, favorite gifts, unlocks and the classes they suit.", wide: true },

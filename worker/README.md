@@ -42,3 +42,13 @@ them again, so only do it if the key leaks.
 
 `npm run check` type-checks and bundles without deploying. The encryption is tested against
 RFC 8291's worked example from the site's tests (`npm test` in the repo root).
+
+## Community Builds
+
+Loadouts players publish (`/gallery`) live in the `Gallery` Durable Object. Names, notes and author
+names are checked for links and slurs (`src/lib/publicText.ts`); three reports from different
+networks hide a post. To review reports, set a long random key once:
+
+    npx wrangler secret put GALLERY_ADMIN
+
+then open https://sxs.lmthings.com/builds?review, enter the key, and Keep or Delete each reported build.

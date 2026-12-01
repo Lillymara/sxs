@@ -4,10 +4,15 @@
 import { DurableObject } from "cloudflare:workers";
 import { b64u, keysFromJwk, send, type ServerKeys, type Subscription } from "./webpush";
 import { CODE_CHARS, CODE_LENGTH, mergeDocs, normalizeCode, type SyncDoc } from "../../src/lib/loadoutMerge";
+import { decodeShort, encodeShort } from "../../src/lib/loadout";
+import { AUTHOR_MAX, textProblem } from "../../src/lib/publicText";
 
 interface Env {
   ALARMS: DurableObjectNamespace<Alarms>;
   SYNCS: DurableObjectNamespace<Syncs>;
+  GALLERY: DurableObjectNamespace<Gallery>;
+  /** The key for reviewing reported loadouts, set with `wrangler secret put GALLERY_ADMIN`. */
+  GALLERY_ADMIN?: string;
   /** The VAPID private key as a JWK (x, y and d), set with `wrangler secret put VAPID_JWK`. */
   VAPID_JWK: string;
 }
@@ -161,12 +166,162 @@ export class Syncs extends DurableObject<Env> {
   }
 }
 
+
+// ---- Community builds ----
+// Loadouts players publish for everyone to see. Each is stored as its short link code (the build,
+// name and notes), with an optional author name, its likes, and a secret token that only the
+// publishing device holds, to change or take it down. Three reports hide a post until it's reviewed.
+
+const PAGE = 20;
+const POSTS_PER_DAY = 10;
+const HIDE_AT = 3;
+const DAY = 24 * 3_600_000;
+
+export interface Post {
+  id: string;
+  code: string;
+  cls: string;
+  author: string;
+  likes: number;
+  created: number;
+  liked?: boolean;
+  reports?: number;
+}
+
+const newId = (): string => {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  let id = "";
+  for (const b of bytes) if (b < 240 && id.length < 8) id += CODE_CHARS[b % CODE_CHARS.length];
+  return id.length === 8 ? id : newId();
+};
+
+async function sha256(text: string): Promise<string> {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+  return [...d].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Every published loadout, in one SQLite-backed Durable Object. */
+export class Gallery extends DurableObject<Env> {
+  private sql: SqlStorage;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec(
+      "CREATE TABLE IF NOT EXISTS posts (id TEXT PRIMARY KEY, code TEXT NOT NULL, cls TEXT NOT NULL, author TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL, likes INTEGER NOT NULL DEFAULT 0, reports INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, token TEXT NOT NULL, ip TEXT NOT NULL)",
+    );
+    this.sql.exec("CREATE INDEX IF NOT EXISTS posts_likes ON posts (hidden, likes DESC, created DESC)");
+    this.sql.exec("CREATE INDEX IF NOT EXISTS posts_new ON posts (hidden, created DESC)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS likes (post TEXT NOT NULL, voter TEXT NOT NULL, PRIMARY KEY (post, voter))");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS reports (post TEXT NOT NULL, ip TEXT NOT NULL, PRIMARY KEY (post, ip))");
+  }
+
+  async publish(code: string, cls: string, author: string, ip: string): Promise<{ id: string; token: string } | { error: string }> {
+    const today = this.sql.exec("SELECT COUNT(*) AS n FROM posts WHERE ip = ? AND created > ?", ip, Date.now() - DAY).one().n as number;
+    if (today >= POSTS_PER_DAY) return { error: "limit" };
+    const same = this.sql.exec("SELECT id FROM posts WHERE code = ?", code).toArray();
+    if (same.length) return { error: "duplicate" };
+    let id = newId();
+    while (this.sql.exec("SELECT 1 FROM posts WHERE id = ?", id).toArray().length) id = newId();
+    const token = b64u.encode(crypto.getRandomValues(new Uint8Array(24)));
+    const now = Date.now();
+    this.sql.exec(
+      "INSERT INTO posts (id, code, cls, author, created, updated, token, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      id, code, cls, author, now, now, await sha256(token), ip,
+    );
+    return { id, token };
+  }
+
+  /** Changes a post (only with its token); its likes stay. */
+  async update(id: string, token: string, code: string, cls: string, author: string): Promise<boolean> {
+    const n = this.sql.exec(
+      "UPDATE posts SET code = ?, cls = ?, author = ?, updated = ? WHERE id = ? AND token = ?",
+      code, cls, author, Date.now(), id, await sha256(token),
+    ).rowsWritten;
+    return n > 0;
+  }
+
+  /** Takes a post down: with its token, or as the reviewer (`token` null). */
+  async remove(id: string, token: string | null): Promise<boolean> {
+    const n = token === null
+      ? this.sql.exec("DELETE FROM posts WHERE id = ?", id).rowsWritten
+      : this.sql.exec("DELETE FROM posts WHERE id = ? AND token = ?", id, await sha256(token)).rowsWritten;
+    if (n) {
+      this.sql.exec("DELETE FROM likes WHERE post = ?", id);
+      this.sql.exec("DELETE FROM reports WHERE post = ?", id);
+    }
+    return n > 0;
+  }
+
+  async list(sort: "likes" | "new", classes: string[], offset: number, voter: string): Promise<{ posts: Post[]; more: boolean }> {
+    const where = classes.length ? `AND cls IN (${classes.map(() => "?").join(",")})` : "";
+    const order = sort === "new" ? "created DESC" : "likes DESC, created DESC";
+    const rows = this.sql.exec(
+      `SELECT id, code, cls, author, likes, created FROM posts WHERE hidden = 0 ${where} ORDER BY ${order} LIMIT ? OFFSET ?`,
+      ...classes, PAGE + 1, offset,
+    ).toArray() as unknown as Post[];
+    const posts = rows.slice(0, PAGE);
+    if (voter && posts.length) {
+      const liked = new Set(
+        this.sql.exec(`SELECT post FROM likes WHERE voter = ? AND post IN (${posts.map(() => "?").join(",")})`, voter, ...posts.map((p) => p.id))
+          .toArray().map((r) => r.post as string),
+      );
+      for (const p of posts) p.liked = liked.has(p.id);
+    }
+    return { posts, more: rows.length > PAGE };
+  }
+
+  /** Likes or unlikes a post (once per device); the post's like count after. */
+  async like(id: string, voter: string, on: boolean): Promise<number | null> {
+    if (!this.sql.exec("SELECT 1 FROM posts WHERE id = ?", id).toArray().length) return null;
+    const changed = on
+      ? this.sql.exec("INSERT OR IGNORE INTO likes (post, voter) VALUES (?, ?)", id, voter).rowsWritten
+      : this.sql.exec("DELETE FROM likes WHERE post = ? AND voter = ?", id, voter).rowsWritten;
+    if (changed) this.sql.exec(`UPDATE posts SET likes = MAX(0, likes ${on ? "+" : "-"} 1) WHERE id = ?`, id);
+    return this.sql.exec("SELECT likes FROM posts WHERE id = ?", id).one().likes as number;
+  }
+
+  /** One report per network; enough of them hide the post until it's reviewed. */
+  async report(id: string, ip: string): Promise<boolean> {
+    if (!this.sql.exec("SELECT 1 FROM posts WHERE id = ?", id).toArray().length) return false;
+    if (this.sql.exec("INSERT OR IGNORE INTO reports (post, ip) VALUES (?, ?)", id, ip).rowsWritten)
+      this.sql.exec("UPDATE posts SET reports = reports + 1, hidden = CASE WHEN reports + 1 >= ? THEN 1 ELSE hidden END WHERE id = ?", HIDE_AT, id);
+    return true;
+  }
+
+  /** Posts waiting for review: hidden ones first, then any with a report. */
+  async reported(): Promise<Post[]> {
+    return this.sql.exec("SELECT id, code, cls, author, likes, created, reports FROM posts WHERE reports > 0 ORDER BY hidden DESC, reports DESC LIMIT 100")
+      .toArray() as unknown as Post[];
+  }
+
+  /** The reviewer keeps a reported post: it shows again and its reports are cleared. */
+  async keep(id: string): Promise<boolean> {
+    this.sql.exec("DELETE FROM reports WHERE post = ?", id);
+    return this.sql.exec("UPDATE posts SET reports = 0, hidden = 0 WHERE id = ?", id).rowsWritten > 0;
+  }
+}
+
+/** A published loadout's code and class, cleaned, or what's wrong with it. */
+function checkPost(code: unknown, author: unknown): { code: string; cls: string; author: string } | { error: string } {
+  const l = typeof code === "string" && code.length < 2000 ? decodeShort(code) : null;
+  if (!l) return { error: "bad request" };
+  if (![...l.skills, ...l.charms].some(Boolean)) return { error: "empty" };
+  const name = typeof author === "string" ? author.replace(/\s+/g, " ").trim().slice(0, AUTHOR_MAX) : "";
+  l.title = l.title.trim();
+  if (!l.title) return { error: "untitled" };
+  if ([l.title, l.notes, name].some((x) => textProblem(x))) return { error: "words" };
+  return { code: encodeShort(l), cls: l.cls, author: name };
+}
+
+const validVoter = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{16,40}$/.test(v);
+
 const json = (body: unknown, status: number, origin: string | null) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...cors(origin) } });
 
 function cors(origin: string | null): Record<string, string> {
   return origin && ORIGINS.includes(origin)
-    ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "86400", Vary: "Origin" }
+    ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE", "Access-Control-Allow-Headers": "Content-Type, Authorization", "Access-Control-Max-Age": "86400", Vary: "Origin" }
     : {};
 }
 
@@ -223,6 +378,66 @@ export default {
       if (req.method === "PUT" && code) {
         const merged = await syncs.merge(code, doc);
         return merged ? json({ doc: merged }, 200, origin) : json({ error: "unknown code" }, 404, origin);
+      }
+      return json({ error: "bad request" }, 400, origin);
+    }
+
+    // Community builds.
+    const gm = url.pathname.match(/^\/gallery(?:\/([A-Z0-9]{8}))?(?:\/(like|report))?$/);
+    const am = url.pathname.match(/^\/gallery-review(?:\/([A-Z0-9]{8}))?$/);
+    if (gm || am) {
+      const gallery = env.GALLERY.get(env.GALLERY.idFromName("all"));
+      const ip = await sha256(`sxs:${req.headers.get("CF-Connecting-IP") ?? "local"}`);
+      if (gm && req.method === "GET" && !gm[1]) {
+        const sort = url.searchParams.get("sort") === "new" ? "new" : "likes";
+        const classes = (url.searchParams.get("cls") ?? "").split(",").filter((c) => /^[A-Za-z0-9]{2,30}$/.test(c)).slice(0, 40);
+        const offset = Math.min(10_000, Math.max(0, Number(url.searchParams.get("offset")) || 0));
+        const voter = url.searchParams.get("voter");
+        return json(await gallery.list(sort, classes, offset, validVoter(voter) ? voter : ""), 200, origin);
+      }
+      let body: Record<string, unknown> = {};
+      try {
+        const text = await req.text();
+        if (text.length > 4000) return json({ error: "too big" }, 413, origin);
+        body = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+      } catch {
+        return json({ error: "bad request" }, 400, origin);
+      }
+      if (am) {
+        const key = req.headers.get("Authorization")?.replace(/^Bearer /, "") ?? "";
+        if (!env.GALLERY_ADMIN || key.length < 16 || (await sha256(key)) !== (await sha256(env.GALLERY_ADMIN))) return json({ error: "not allowed" }, 403, origin);
+        if (req.method === "GET" && !am[1]) return json({ posts: await gallery.reported() }, 200, origin);
+        if (req.method === "POST" && am[1]) {
+          const ok = body.keep === true ? await gallery.keep(am[1]) : await gallery.remove(am[1], null);
+          return json({ ok }, ok ? 200 : 404, origin);
+        }
+        return json({ error: "bad request" }, 400, origin);
+      }
+      const id = gm![1];
+      const action = gm![2];
+      if (!id && req.method === "POST") {
+        const p = checkPost(body.code, body.author);
+        if ("error" in p) return json(p, p.error === "bad request" ? 400 : 422, origin);
+        const r = await gallery.publish(p.code, p.cls, p.author, ip);
+        return json(r, "error" in r ? (r.error === "limit" ? 429 : 409) : 200, origin);
+      }
+      if (id && !action && req.method === "PUT") {
+        const p = checkPost(body.code, body.author);
+        if ("error" in p) return json(p, p.error === "bad request" ? 400 : 422, origin);
+        const ok = typeof body.token === "string" && (await gallery.update(id, body.token, p.code, p.cls, p.author));
+        return json({ ok }, ok ? 200 : 404, origin);
+      }
+      if (id && !action && req.method === "DELETE") {
+        const ok = typeof body.token === "string" && (await gallery.remove(id, body.token));
+        return json({ ok }, ok ? 200 : 404, origin);
+      }
+      if (id && action === "like" && req.method === "POST" && validVoter(body.voter)) {
+        const likes = await gallery.like(id, body.voter, body.on !== false);
+        return likes === null ? json({ error: "not found" }, 404, origin) : json({ likes }, 200, origin);
+      }
+      if (id && action === "report" && req.method === "POST") {
+        const ok = await gallery.report(id, ip);
+        return json({ ok }, ok ? 200 : 404, origin);
       }
       return json({ error: "bad request" }, 400, origin);
     }

@@ -1,5 +1,6 @@
 // Loadouts: pick a class, 4 skills in cast order, 4 charms and a Fantomon, then share the build as a link.
-// Nothing is stored on a server; the link carries the whole build (src/lib/loadout.ts).
+// The link carries the whole build (src/lib/loadout.ts); My loadouts can sync between devices and be
+// published to Community Builds (src/lib/gallery.ts).
 import { useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { ClassSelect } from "../../components/ClassSelect";
 import { GameArt } from "../../components/GameArt";
@@ -21,6 +22,7 @@ import {
   decodeLoadout,
   decodeShort,
   emptyLoadout,
+  encodeShort,
   isEmpty,
   shareUrl,
   type Loadout,
@@ -30,6 +32,8 @@ import { usePersistentState } from "../../lib/storage";
 import { lineOf } from "../../lib/classLines";
 import type { SyncDoc } from "../../lib/loadoutMerge";
 import { LoadoutSync, useLoadoutSync } from "./LoadoutSync";
+import { publish as publishPost, unpublish, updatePost } from "../../lib/gallery";
+import { AUTHOR_MAX, textProblem } from "../../lib/publicText";
 import { GlossaryText, Loading, useExplorer } from "./shared";
 import { rich, useT } from "../../i18n";
 import { formatLocale } from "../../i18n/format";
@@ -356,8 +360,12 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
       return;
     }
     const id = editingId ?? Date.now().toString(36);
-    const item: SavedLoadout = { ...draft, id, savedAt: Date.now() };
-    setSaved((s) => ({ ...s, items: [item, ...s.items.filter((x) => x.id !== id)] }));
+    setSaved((s) => {
+      // A published loadout stays published (Update in My loadouts sends the changes).
+      const post = s.items.find((x) => x.id === id)?.post;
+      const item: SavedLoadout = { ...draft, id, savedAt: Date.now(), ...(post ? { post } : {}) };
+      return { ...s, items: [item, ...s.items.filter((x) => x.id !== id)] };
+    });
     setEditingId(id);
     setOpened(false);
     setToast(editingId ? t("lo.saved") : t("lo.savedMy"));
@@ -427,9 +435,80 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
     if (editingId === s.id) edit({ title: name });
   };
   const remove = (id: string) => {
-    if (!window.confirm(t("lo.deleteConfirm"))) return;
+    const post = saved.items.find((x) => x.id === id)?.post;
+    if (!window.confirm(t(post ? "cb.deleteConfirm" : "lo.deleteConfirm"))) return;
+    if (post) void unpublish(post);
     setSaved((s) => ({ items: s.items.filter((x) => x.id !== id), deleted: { ...s.deleted, [id]: Date.now() } }));
     if (editingId === id) setEditingId(null);
+  };
+
+  // Publishing to Community Builds.
+  const [publishing, setPublishing] = useState<string | null>(null);
+  const [author, setAuthor] = usePersistentState<{ name: string }>("sxs.author", { name: "" });
+  const [pubError, setPubError] = useState("");
+  const [pubBusy, setPubBusy] = useState(false);
+  const setPost = (id: string, post: SavedLoadout["post"]) =>
+    setSaved((x) => ({ ...x, items: x.items.map((it) => (it.id === id ? { ...it, post, editedAt: Date.now() } : it)) }));
+  const pubErrorText = (e: string) =>
+    t(e === "words" || e === "link" ? "cb.err.words" : e === "limit" ? "cb.err.limit" : e === "duplicate" ? "cb.err.duplicate" : e === "empty" ? "cb.err.empty" : e === "untitled" ? "cb.err.untitled" : "cb.offline");
+  const sendPost = async (s: SavedLoadout) => {
+    const problem = [s.title, s.notes, author.name].map(textProblem).find(Boolean);
+    if (problem) return setPubError(pubErrorText(problem));
+    if (!s.title.trim()) return setPubError(pubErrorText("untitled"));
+    setPubBusy(true);
+    setPubError("");
+    const code = encodeShort(s);
+    const r = s.post ? await updatePost(s.post, code, author.name) : await publishPost(code, author.name);
+    setPubBusy(false);
+    if (!r.ok) return setPubError(pubErrorText(r.error));
+    setPost(s.id, r.ref);
+    setPublishing(null);
+    setToast(t(s.post ? "cb.updated" : "cb.published"));
+  };
+  const takeDown = async (s: SavedLoadout) => {
+    if (!s.post || !window.confirm(t("cb.unpublishConfirm"))) return;
+    setPubBusy(true);
+    const ok = await unpublish(s.post);
+    setPubBusy(false);
+    if (!ok) return setPubError(t("cb.offline"));
+    setPost(s.id, undefined);
+    setPublishing(null);
+    setToast(t("cb.unpublished"));
+  };
+  const publishPanel = (s: SavedLoadout) => {
+    const changed = !!s.post && s.post.code !== encodeShort(s);
+    return (
+      <div className="lo-publish">
+        {s.post ? (
+          <p className="hint">{changed ? t("cb.changed") : t("cb.isPublished")}</p>
+        ) : (
+          <p className="hint">{t("cb.publishHint")}</p>
+        )}
+        <label className="lo-publish-name">
+          <span>{t("cb.author")}</span>
+          <input value={author.name} maxLength={AUTHOR_MAX} onChange={(e) => setAuthor({ name: e.target.value })} placeholder={t("cb.authorPh")} autoComplete="off" />
+        </label>
+        <div className="lo-publish-actions">
+          {(!s.post || changed || author.name.trim() !== (s.post.author ?? "").trim()) && (
+            <button type="button" className="spin-button" onClick={() => sendPost(s)} disabled={pubBusy}>
+              {t(s.post ? "cb.update" : "cb.publish")}
+            </button>
+          )}
+          {s.post && (
+            <button type="button" className="lo-btn" onClick={() => takeDown(s)} disabled={pubBusy}>
+              {t("cb.unpublish")}
+            </button>
+          )}
+          <a className="link-button" href="/builds">
+            {t("cb.see")}
+          </a>
+          <button type="button" className="link-button" onClick={() => setPublishing(null)}>
+            {t("cb.cancel")}
+          </button>
+        </div>
+        {pubError && <p className="error">{pubError}</p>}
+      </div>
+    );
   };
 
   /** Grade, stars and the numbers they give, for the skill in the open slot. */
@@ -595,12 +674,24 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
                   >
                     {t("lo.copyLink")}
                   </button>
+                  <button
+                    type="button"
+                    className={`lo-btn small${s.post ? " published" : ""}`}
+                    onClick={() => {
+                      setPubError("");
+                      setPublishing(publishing === s.id ? null : s.id);
+                    }}
+                    aria-expanded={publishing === s.id}
+                  >
+                    {s.post ? t("cb.publishedBtn") : t("cb.publish")}
+                  </button>
                   <button type="button" className="lo-btn small" onClick={() => rename(s)}>
                     {t("lo.rename")}
                   </button>
                   <button type="button" className="link-button" onClick={() => remove(s.id)}>
                     {t("lo.delete")}
                   </button>
+                  {publishing === s.id && publishPanel(s)}
                 </li>
     );
   };
@@ -883,7 +974,12 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
       </div>
 
       <section className="card lo-saved-card">
-        <h2 className="subhead">{t("lo.my")}</h2>
+        <div className="lo-saved-head">
+          <h2 className="subhead">{t("lo.my")}</h2>
+          <a className="lo-btn small" href="/builds">
+            {t("page.builds.label")} →
+          </a>
+        </div>
         {saved.items.length ? (
           <>
             {saved.items.length > 1 && (

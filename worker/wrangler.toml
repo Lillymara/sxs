@@ -16,6 +16,10 @@ class_name = "Alarms"
 name = "SYNCS"
 class_name = "Syncs"
 
+[[durable_objects.bindings]]
+name = "GALLERY"
+class_name = "Gallery"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Alarms"]
@@ -23,3 +27,7 @@ new_sqlite_classes = ["Alarms"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["Syncs"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Gallery"]

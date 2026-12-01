@@ -23,6 +23,7 @@ export type IconName =
   | "star"
   | "chat"
   | "loadouts"
+  | "builds"
   | "share"
   | "globe";
 
@@ -40,6 +41,14 @@ const PATHS: Record<IconName, ReactNode> = {
       <rect x="13.5" y="3.5" width="7" height="7" rx="2" />
       <rect x="3.5" y="13.5" width="7" height="7" rx="2" />
       <path d="M17 13.5v7M13.5 17h7" />
+    </>
+  ),
+  builds: (
+    <>
+      <rect x="3.5" y="3.5" width="7" height="7" rx="2" />
+      <rect x="13.5" y="3.5" width="7" height="7" rx="2" />
+      <rect x="3.5" y="13.5" width="7" height="7" rx="2" />
+      <path d="M17 20.5s-3.5-2.1-3.5-4.4a1.8 1.8 0 0 1 3.5-.6 1.8 1.8 0 0 1 3.5.6c0 2.3-3.5 4.4-3.5 4.4z" />
     </>
   ),
   share: (
