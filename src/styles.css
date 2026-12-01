@@ -1876,6 +1876,9 @@ img.brand-mark { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 6
 .lo-grid button.on { background: var(--accent-soft); border-color: var(--accent); }
 .lo-grid.pets button img { border-radius: 14px; width: 64px; height: 64px; }
 
+.lo-sort { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; color: var(--muted); font-size: 0.85rem; }
+.lo-saved-group + .lo-saved-group { margin-top: 14px; }
+.lo-saved-group .lo-group-label { margin: 0 0 6px; }
 .lo-saved { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .lo-saved li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); }
 .lo-saved li.on { border-color: var(--accent); }

@@ -27,6 +27,7 @@ import {
   type SavedLoadout,
 } from "../../lib/loadout";
 import { usePersistentState } from "../../lib/storage";
+import { lineOf } from "../../lib/classLines";
 import type { SyncDoc } from "../../lib/loadoutMerge";
 import { LoadoutSync, useLoadoutSync } from "./LoadoutSync";
 import { GlossaryText, Loading, useExplorer } from "./shared";
@@ -60,6 +61,9 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
   const [reading, setReading] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   /** Your level and combat rank: the fixed part of skill numbers grows with both. Kept per browser. */
+  const [sortPref, setSortPref] = usePersistentState<{ by: "newest" | "class" | "tier" }>("sxs.loadoutSort", { by: "newest" });
+  const sortBy = sortPref.by;
+  const setSortBy = (by: typeof sortBy) => setSortPref({ by });
   const [calc, setCalc] = usePersistentState<{ level: number; combatRank: string }>("sxs.loadoutCalc", { level: 120, combatRank: "Silver3" });
 
   // A shared link (?b=…) opens straight into the builder.
@@ -559,6 +563,74 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
     );
   };
 
+  const savedRow = (s: SavedLoadout) => {
+    const c = classes.find((x) => x.code === s.cls);
+    return (
+                <li key={s.id} className={s.id === editingId ? "on" : undefined}>
+                  <button type="button" className="lo-saved-open" onClick={() => openSaved(s)}>
+                    {c && <GameArt path={`classes/${c.badge}.webp`} name={c.name} alt="" className="lo-badge small" />}
+                    <span className="lo-saved-text">
+                      <b>{s.title.trim() || t("lo.defaultName", { cls: c?.name ?? s.cls })}</b>
+                      <small>
+                        {c?.name ?? s.cls} · {new Date(s.savedAt).toLocaleDateString(formatLocale(), { month: "short", day: "numeric" })}
+                      </small>
+                    </span>
+                    <span className="lo-mini">
+                      {[...s.skills, ...s.charms].map((id, i) =>
+                        id ? <GameArt key={i} path={`skills/skill_${id}.webp`} name="" alt="" /> : <i key={i} />,
+                      )}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="lo-btn small"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(shareUrl(s));
+                        setToast(t("lo.linkCopied"));
+                      } catch {
+                        /* blocked */
+                      }
+                    }}
+                  >
+                    {t("lo.copyLink")}
+                  </button>
+                  <button type="button" className="lo-btn small" onClick={() => rename(s)}>
+                    {t("lo.rename")}
+                  </button>
+                  <button type="button" className="link-button" onClick={() => remove(s.id)}>
+                    {t("lo.delete")}
+                  </button>
+                </li>
+    );
+  };
+  /** My loadouts as chosen: newest first, or grouped by class (in line order) or by tier (highest first). */
+  const savedGroups = useMemo(() => {
+    if (sortBy === "newest") return [{ key: "all", label: "", items: saved.items }];
+    const info = (s: SavedLoadout) => classes.find((x) => x.code === s.cls);
+    const groups = new Map<string, { key: string; label: string; order: number[]; items: SavedLoadout[] }>();
+    for (const s of saved.items) {
+      const c = info(s);
+      const line = c ? lineOf(c) : null;
+      const g =
+        sortBy === "class"
+          ? { key: s.cls, label: c?.name ?? s.cls, order: [line?.order ?? 99, c?.rank ?? 99] }
+          : { key: String(c?.rank ?? 0), label: c ? t("lo.tierN", { n: c.rank }) : s.cls, order: [-(c?.rank ?? 0)] };
+      const have = groups.get(g.key) ?? { ...g, items: [] };
+      have.items.push(s);
+      groups.set(g.key, have);
+    }
+    const cmp = (a: number[], b: number[]) => a.reduce((d, x, i) => d || x - b[i], 0);
+    const lineRank = (s: SavedLoadout) => {
+      const c = info(s);
+      return c ? lineOf(c).order : 99;
+    };
+    const list = [...groups.values()].sort((a, b) => cmp(a.order, b.order));
+    // Within a tier, keep each line together (newest first inside it, as saved).
+    if (sortBy === "tier") for (const g of list) g.items = [...g.items].sort((a, b) => lineRank(a) - lineRank(b) || b.savedAt - a.savedAt);
+    return list;
+  }, [sortBy, saved.items, classes, t]);
+
   return (
     <div className="tool loadouts">
       {opened && (
@@ -813,49 +885,26 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
       <section className="card lo-saved-card">
         <h2 className="subhead">{t("lo.my")}</h2>
         {saved.items.length ? (
-          <ul className="lo-saved">
-            {saved.items.map((s) => {
-              const c = classes.find((x) => x.code === s.cls);
-              return (
-                <li key={s.id} className={s.id === editingId ? "on" : undefined}>
-                  <button type="button" className="lo-saved-open" onClick={() => openSaved(s)}>
-                    {c && <GameArt path={`classes/${c.badge}.webp`} name={c.name} alt="" className="lo-badge small" />}
-                    <span className="lo-saved-text">
-                      <b>{s.title.trim() || t("lo.defaultName", { cls: c?.name ?? s.cls })}</b>
-                      <small>
-                        {c?.name ?? s.cls} · {new Date(s.savedAt).toLocaleDateString(formatLocale(), { month: "short", day: "numeric" })}
-                      </small>
-                    </span>
-                    <span className="lo-mini">
-                      {[...s.skills, ...s.charms].map((id, i) =>
-                        id ? <GameArt key={i} path={`skills/skill_${id}.webp`} name="" alt="" /> : <i key={i} />,
-                      )}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className="lo-btn small"
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(shareUrl(s));
-                        setToast(t("lo.linkCopied"));
-                      } catch {
-                        /* blocked */
-                      }
-                    }}
-                  >
-                    {t("lo.copyLink")}
-                  </button>
-                  <button type="button" className="lo-btn small" onClick={() => rename(s)}>
-                    {t("lo.rename")}
-                  </button>
-                  <button type="button" className="link-button" onClick={() => remove(s.id)}>
-                    {t("lo.delete")}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <>
+            {saved.items.length > 1 && (
+              <div className="lo-sort">
+                <span>{t("lo.sortBy")}</span>
+                <div className="segmented" role="group" aria-label={t("lo.sortBy")}>
+                  {(["newest", "class", "tier"] as const).map((k) => (
+                    <button key={k} type="button" aria-pressed={sortBy === k} onClick={() => setSortBy(k)}>
+                      {t(`lo.sort.${k}`)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {savedGroups.map((g) => (
+              <div key={g.key} className="lo-saved-group">
+                {g.label && <p className="lo-group-label">{g.label}</p>}
+                <ul className="lo-saved">{g.items.map(savedRow)}</ul>
+              </div>
+            ))}
+          </>
         ) : (
           <p className="hint">{t("lo.myEmpty")}</p>
         )}
