@@ -5,7 +5,9 @@
 // - setAlarm / cancelAlarm / alarmAt set real phone alarms that ring even when the panel is closed
 //   (app 0.3.0+);
 // - setStrip(dp) shrinks the panel to a strip across the top of the screen, setBar(dp) to a bar you
-//   can drag up and down, and hidePanel() tucks it away (app 0.4.0+).
+//   can drag up and down, and hidePanel() tucks it away (app 0.4.0+);
+// - alarmProblems() says what would keep alarms from being heard, openAlarmSettings(which) opens the
+//   settings screen that fixes it, and testAlarm() rings one in 10 seconds (app 0.4.3+).
 
 export type OverlayShot = { image?: string; error?: string };
 type Bridge = {
@@ -21,6 +23,9 @@ type Bridge = {
   setStrip?: (heightDp: number) => void;
   setBar?: (heightDp: number) => void;
   hidePanel?: () => void;
+  alarmProblems?: () => string;
+  openAlarmSettings?: (which: string) => void;
+  testAlarm?: () => boolean;
 };
 
 export const overlay = (): Bridge | undefined => (window as Window & { SxSOverlay?: Bridge }).SxSOverlay;
@@ -168,5 +173,37 @@ export function setBar(heightPx: number) {
     overlay()?.setBar?.(Math.round(heightPx));
   } catch {
     /* the app went away */
+  }
+}
+
+/** What would keep the app's alarms from being seen or heard. */
+export type AlarmProblem = "notifications" | "channel" | "dnd" | "silent" | "volume" | "exact";
+const PROBLEMS: AlarmProblem[] = ["notifications", "channel", "dnd", "silent", "volume", "exact"];
+
+export const canCheckAlarms = () => typeof overlay()?.alarmProblems === "function";
+
+export function alarmProblems(): AlarmProblem[] {
+  try {
+    const list = String(overlay()?.alarmProblems?.() ?? "").split(",");
+    return PROBLEMS.filter((p) => list.includes(p));
+  } catch {
+    return [];
+  }
+}
+
+export function openAlarmSettings(which: AlarmProblem) {
+  try {
+    overlay()?.openAlarmSettings?.(which);
+  } catch {
+    /* the app went away */
+  }
+}
+
+/** Rings a test alarm in 10 seconds; false when the app couldn't set it. */
+export function testAlarm(): boolean {
+  try {
+    return !!overlay()?.testAlarm?.();
+  } catch {
+    return false;
   }
 }

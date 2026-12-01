@@ -2268,3 +2268,10 @@ html.fa-on, html.fa-on body { overflow: hidden; }
 .lo-sync-enter { display: flex; gap: 8px; margin-top: 14px; }
 .lo-sync-enter input { flex: 1; min-width: 0; text-transform: uppercase; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.06em; }
 .lo-sync-enter + .hint { display: block; margin-top: 4px; }
+
+/* Alarm checks (SxS Overlay 0.4.3+) */
+.al-problem { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid #e11d48; background: color-mix(in srgb, #e11d48 10%, transparent); }
+.al-problem.minor { border-color: var(--line); background: var(--surface-2); }
+.al-problem p { margin: 0; flex: 1 1 220px; font-size: 0.9rem; }
+.al-test { margin-top: 8px; }
+.al-test .hint { margin: 4px 0 0; }

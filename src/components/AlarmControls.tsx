@@ -10,8 +10,13 @@ import { formatEta } from "../lib/xp";
 import {
   ALARM_SOUNDS,
   alarmAt,
+  alarmProblems,
   alarmSound,
   canAlarm,
+  canCheckAlarms,
+  openAlarmSettings,
+  testAlarm,
+  type AlarmProblem,
   canPickSound,
   canRepeat,
   cancelAlarm,
@@ -84,6 +89,15 @@ function AppAlarm({ id, at, title, text, now, every }: Props) {
   const [error, setError] = useState("");
   // The app is the one that knows: refresh whenever the clock ticks (it may have rung meanwhile).
   useEffect(() => setState(alarmAt(id)), [id, now]);
+  // Anything that would keep the alarm from being heard, checked again as settings may change.
+  const [problems, setProblems] = useState<AlarmProblem[]>(() => alarmProblems());
+  useEffect(() => setProblems(alarmProblems()), [now, sound]);
+  const [testing, setTesting] = useState(0);
+  useEffect(() => {
+    if (!testing) return;
+    const t = setTimeout(() => setTesting(0), 15_000);
+    return () => clearTimeout(t);
+  }, [testing]);
 
   return (
     <div className="ct-alarm">
@@ -102,6 +116,30 @@ function AppAlarm({ id, at, title, text, now, every }: Props) {
         }}
       />
       {every && set > now.getTime() && canRepeat() && <p className="hint">{t("al.repeats")}</p>}
+      {problems.map((p) => (
+        <div key={p} className={p === "exact" ? "al-problem minor" : "al-problem"} role="alert">
+          <p>{t(`al.problem.${p}` as MessageKey)}</p>
+          <button type="button" className="secondary" onClick={() => openAlarmSettings(p)}>
+            {t("al.fix")}
+          </button>
+        </div>
+      ))}
+      {canCheckAlarms() && (
+        <div className="al-test">
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => {
+              if (testAlarm()) setTesting(Date.now());
+              else setError(t("al.failed"));
+            }}
+            disabled={!!testing}
+          >
+            {testing ? t("al.testing") : t("al.test")}
+          </button>
+          {testing > 0 && <p className="hint">{t("al.testHint")}</p>}
+        </div>
+      )}
       {canPickSound() && (
         <>
           {/* Buttons, not a <select>: the app's bubble runs in a service, where Android can't open a dropdown's list. */}
