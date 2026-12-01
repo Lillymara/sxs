@@ -68,9 +68,10 @@ async function call<T>(path: string, method: string, body?: unknown, headers: Re
 
 const auth = (key: string) => ({ Authorization: `Bearer ${key}` });
 
-export function listPosts(sort: "likes" | "new", classes: string[], offset: number) {
+export function listPosts(sort: "likes" | "week" | "new", classes: string[], skills: number[], offset: number) {
   const q = new URLSearchParams({ sort, offset: String(offset), voter: voterId() });
   if (classes.length) q.set("cls", classes.join(","));
+  if (skills.length) q.set("skill", skills.join(","));
   return call<{ posts: Post[]; more: boolean }>(`/gallery?${q}`, "GET");
 }
 

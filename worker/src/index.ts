@@ -13,6 +13,8 @@ interface Env {
   GALLERY: DurableObjectNamespace<Gallery>;
   /** The key for reviewing reported loadouts, set with `wrangler secret put GALLERY_ADMIN`. */
   GALLERY_ADMIN?: string;
+  /** A Discord webhook URL told when a build is hidden by reports, set with `wrangler secret put REPORT_WEBHOOK`. */
+  REPORT_WEBHOOK?: string;
   /** The VAPID private key as a JWK (x, y and d), set with `wrangler secret put VAPID_JWK`. */
   VAPID_JWK: string;
 }
@@ -214,6 +216,15 @@ export class Gallery extends DurableObject<Env> {
     this.sql.exec("CREATE INDEX IF NOT EXISTS posts_new ON posts (hidden, created DESC)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS likes (post TEXT NOT NULL, voter TEXT NOT NULL, PRIMARY KEY (post, voter))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS reports (post TEXT NOT NULL, ip TEXT NOT NULL, PRIMARY KEY (post, ip))");
+    // Added later: when each like was given (for "this week"), and each post's skills (to search by skill).
+    const cols = (table: string) => this.sql.exec(`PRAGMA table_info(${table})`).toArray().map((r) => r.name as string);
+    if (!cols("likes").includes("at")) this.sql.exec("ALTER TABLE likes ADD COLUMN at INTEGER NOT NULL DEFAULT 0");
+    if (!cols("posts").includes("skills")) {
+      this.sql.exec("ALTER TABLE posts ADD COLUMN skills TEXT NOT NULL DEFAULT ''");
+      for (const r of this.sql.exec("SELECT id, code FROM posts").toArray())
+        this.sql.exec("UPDATE posts SET skills = ? WHERE id = ?", skillList(r.code as string), r.id as string);
+    }
+    this.sql.exec("CREATE INDEX IF NOT EXISTS likes_at ON likes (at)");
   }
 
   /** `unlimited`: the reviewer (with the review key) may publish any number a day. */
@@ -227,8 +238,8 @@ export class Gallery extends DurableObject<Env> {
     const token = b64u.encode(crypto.getRandomValues(new Uint8Array(24)));
     const now = Date.now();
     this.sql.exec(
-      "INSERT INTO posts (id, code, cls, author, created, updated, token, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-      id, code, cls, author, now, now, await sha256(token), ip,
+      "INSERT INTO posts (id, code, cls, author, created, updated, token, ip, skills) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      id, code, cls, author, now, now, await sha256(token), ip, skillList(code),
     );
     return { id, token };
   }
@@ -236,8 +247,8 @@ export class Gallery extends DurableObject<Env> {
   /** Changes a post (only with its token); its likes stay. */
   async update(id: string, token: string, code: string, cls: string, author: string): Promise<boolean> {
     const n = this.sql.exec(
-      "UPDATE posts SET code = ?, cls = ?, author = ?, updated = ? WHERE id = ? AND token = ?",
-      code, cls, author, Date.now(), id, await sha256(token),
+      "UPDATE posts SET code = ?, cls = ?, author = ?, skills = ?, updated = ? WHERE id = ? AND token = ?",
+      code, cls, author, skillList(code), Date.now(), id, await sha256(token),
     ).rowsWritten;
     return n > 0;
   }
@@ -254,12 +265,18 @@ export class Gallery extends DurableObject<Env> {
     return n > 0;
   }
 
-  async list(sort: "likes" | "new", classes: string[], offset: number, voter: string): Promise<{ posts: Post[]; more: boolean }> {
-    const where = classes.length ? `AND cls IN (${classes.map(() => "?").join(",")})` : "";
-    const order = sort === "new" ? "created DESC" : "likes DESC, created DESC";
+  /** `skills`: posts using any of these (one skill can have several ids). */
+  async list(sort: "likes" | "week" | "new", classes: string[], skills: number[], offset: number, voter: string): Promise<{ posts: Post[]; more: boolean }> {
+    const where =
+      (classes.length ? ` AND cls IN (${classes.map(() => "?").join(",")})` : "") +
+      (skills.length ? ` AND (${skills.map(() => "skills LIKE ?").join(" OR ")})` : "");
+    const args: (string | number)[] = [...classes, ...skills.map((id) => `%,${id},%`)];
+    const week = "(SELECT COUNT(*) FROM likes WHERE likes.post = posts.id AND likes.at > ?)";
+    const order = sort === "new" ? "created DESC" : sort === "week" ? `${week} DESC, likes DESC, created DESC` : "likes DESC, created DESC";
+    if (sort === "week") args.push(Date.now() - 7 * DAY);
     const rows = this.sql.exec(
-      `SELECT id, code, cls, author, likes, created FROM posts WHERE hidden = 0 ${where} ORDER BY ${order} LIMIT ? OFFSET ?`,
-      ...classes, PAGE + 1, offset,
+      `SELECT id, code, cls, author, likes, created FROM posts WHERE hidden = 0${where} ORDER BY ${order} LIMIT ? OFFSET ?`,
+      ...args, PAGE + 1, offset,
     ).toArray() as unknown as Post[];
     const posts = rows.slice(0, PAGE);
     if (voter && posts.length) {
@@ -276,18 +293,21 @@ export class Gallery extends DurableObject<Env> {
   async like(id: string, voter: string, on: boolean): Promise<number | null> {
     if (!this.sql.exec("SELECT 1 FROM posts WHERE id = ?", id).toArray().length) return null;
     const changed = on
-      ? this.sql.exec("INSERT OR IGNORE INTO likes (post, voter) VALUES (?, ?)", id, voter).rowsWritten
+      ? this.sql.exec("INSERT OR IGNORE INTO likes (post, voter, at) VALUES (?, ?, ?)", id, voter, Date.now()).rowsWritten
       : this.sql.exec("DELETE FROM likes WHERE post = ? AND voter = ?", id, voter).rowsWritten;
     if (changed) this.sql.exec(`UPDATE posts SET likes = MAX(0, likes ${on ? "+" : "-"} 1) WHERE id = ?`, id);
     return this.sql.exec("SELECT likes FROM posts WHERE id = ?", id).one().likes as number;
   }
 
   /** One report per network; enough of them hide the post until it's reviewed. */
-  async report(id: string, ip: string): Promise<boolean> {
-    if (!this.sql.exec("SELECT 1 FROM posts WHERE id = ?", id).toArray().length) return false;
+  /** Null for an unknown post; else the post when this report just hid it (to tell the reviewer), or false. */
+  async report(id: string, ip: string): Promise<Post | false | null> {
+    const before = this.sql.exec("SELECT hidden FROM posts WHERE id = ?", id).toArray();
+    if (!before.length) return null;
     if (this.sql.exec("INSERT OR IGNORE INTO reports (post, ip) VALUES (?, ?)", id, ip).rowsWritten)
       this.sql.exec("UPDATE posts SET reports = reports + 1, hidden = CASE WHEN reports + 1 >= ? THEN 1 ELSE hidden END WHERE id = ?", HIDE_AT, id);
-    return true;
+    const after = this.sql.exec("SELECT id, code, cls, author, likes, created, reports, hidden FROM posts WHERE id = ?", id).one();
+    return !before[0].hidden && after.hidden ? (after as unknown as Post) : false;
   }
 
   /** Posts waiting for review: hidden ones first, then any with a report. */
@@ -313,6 +333,32 @@ function checkPost(code: unknown, author: unknown): { code: string; cls: string;
   if (!l.title) return { error: "untitled" };
   if ([l.title, l.notes, name].some((x) => textProblem(x))) return { error: "words" };
   return { code: encodeShort(l), cls: l.cls, author: name };
+}
+
+/** A post's skills and charms as ",id,id,", to search by skill. */
+function skillList(code: string): string {
+  const l = decodeShort(code);
+  const ids = l ? [...l.skills, ...l.charms].filter(Boolean) : [];
+  return ids.length ? `,${ids.join(",")},` : "";
+}
+
+/** Tells the reviewer (a Discord channel's webhook) that reports have hidden a build. */
+async function alertHidden(env: Env, post: Post): Promise<void> {
+  const hook = env.REPORT_WEBHOOK;
+  if (!hook || !/^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\//.test(hook)) return;
+  const l = decodeShort(post.code);
+  const quote = (s: string) => s.replace(/[`*_~|>@]/g, "").slice(0, 300);
+  const lines = [
+    `🚩 A community build was hidden after ${post.reports} reports.`,
+    `**${quote(l?.title ?? "?")}** · ${post.cls}${post.author ? ` · by ${quote(post.author)}` : ""}`,
+    l?.notes.trim() ? `> ${quote(l.notes.trim()).replace(/\n+/g, "\n> ")}` : "",
+    "Review it (Keep or Delete): <https://sxs.lmthings.com/builds?review>",
+  ].filter(Boolean);
+  try {
+    await fetch(hook, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: lines.join("\n"), allowed_mentions: { parse: [] } }) });
+  } catch {
+    /* the review page still lists it */
+  }
 }
 
 const validVoter = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{16,40}$/.test(v);
@@ -355,7 +401,7 @@ const serverKeys = (env: Env) => {
 };
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const origin = req.headers.get("Origin");
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
     const url = new URL(req.url);
@@ -390,11 +436,13 @@ export default {
       const gallery = env.GALLERY.get(env.GALLERY.idFromName("all"));
       const ip = await sha256(`sxs:${req.headers.get("CF-Connecting-IP") ?? "local"}`);
       if (gm && req.method === "GET" && !gm[1]) {
-        const sort = url.searchParams.get("sort") === "new" ? "new" : "likes";
+        const s = url.searchParams.get("sort");
+        const sort = s === "new" || s === "week" ? s : "likes";
+        const skills = (url.searchParams.get("skill") ?? "").split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0 && n < 100_000).slice(0, 12);
         const classes = (url.searchParams.get("cls") ?? "").split(",").filter((c) => /^[A-Za-z0-9]{2,30}$/.test(c)).slice(0, 40);
         const offset = Math.min(10_000, Math.max(0, Number(url.searchParams.get("offset")) || 0));
         const voter = url.searchParams.get("voter");
-        return json(await gallery.list(sort, classes, offset, validVoter(voter) ? voter : ""), 200, origin);
+        return json(await gallery.list(sort, classes, skills, offset, validVoter(voter) ? voter : ""), 200, origin);
       }
       let body: Record<string, unknown> = {};
       try {
@@ -438,8 +486,9 @@ export default {
         return likes === null ? json({ error: "not found" }, 404, origin) : json({ likes }, 200, origin);
       }
       if (id && action === "report" && req.method === "POST") {
-        const ok = await gallery.report(id, ip);
-        return json({ ok }, ok ? 200 : 404, origin);
+        const r = await gallery.report(id, ip);
+        if (r) ctx.waitUntil(alertHidden(env, r));
+        return json({ ok: r !== null }, r !== null ? 200 : 404, origin);
       }
       return json({ error: "bad request" }, 400, origin);
     }

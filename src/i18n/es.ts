@@ -847,6 +847,16 @@ const es: Messages = {
   "cb.err.duplicate": "Esta build exacta ya está publicada.",
   "cb.err.empty": "Añade al menos una técnica o un amuleto primero.",
   "cb.err.untitled": "Ponle un nombre a la build primero.",
+  "cb.sortWeek": "Esta semana",
+  "cb.skillPh": "Buscar por habilidad",
+  "cb.using": "Con {skill}",
+  "cb.clearSkill": "Mostrar todas las habilidades",
+  "cb.findSkill": "Builds con {skill}",
+  "lo.sort.folder": "Carpeta",
+  "lo.folder": "Carpeta",
+  "lo.folderPrompt": "Carpeta para esta build (déjalo vacío para ninguna):",
+  "lo.folderPromptHave": "Carpeta para esta build (déjalo vacío para ninguna). Las tuyas: {names}",
+  "lo.noFolder": "Sin carpeta",
   "lo.copyLink": "Copiar enlace",
   "lo.rename": "Renombrar",
   "lo.delete": "Borrar",
@@ -1742,6 +1752,10 @@ const es: Messages = {
   "ch.2026-11-29.4": "Loadouts: rellena un loadout desde la pantalla Skill del juego, con una captura o (en SxS Overlay) la propia pantalla. El ↻ de Seguir comprueba el juego y salta las casillas que ya coinciden.",
   "ch.2026-11-29.5": "Calendario: recordatorios antes de cada reinicio diario (repetidos en SxS Overlay 0.4.0), al empezar la próxima temporada o al desbloquearse el próximo evento.",
   "ch.2026-11-29.6": "SxS Overlay: un aviso cuando hay una versión nueva de la app, un punto en la burbuja cuando ha sonado una alarma, y la barra de temporizadores parpadea al terminar una cuenta atrás.",
+  "ch.2026-11-30.1": "Builds de la comunidad: publica tus builds para todos, dale me gusta a las que funcionan y ordena por más gustadas, esta semana o recientes. Filtra por nivel, clase o habilidad (toca el icono de una habilidad para ver todas las builds que la usan). En SxS Overlay, Seguir en el juego empieza directamente desde una build.",
+  "ch.2026-11-30.2": "Builds: Sincronizar entre dispositivos. Un código de sincronización mantiene Mis builds iguales en SxS Overlay y tu navegador, sin cuenta.",
+  "ch.2026-11-30.3": "Mis builds: guárdalas en carpetas y ordénalas por carpeta, clase o nivel.",
+  "ch.2026-11-30.4": "Temporizador de nivel: cuenta la EXP que espera en la Cama, y un botón Temporizadores en la barra superior vuelve a abrir la barra de temporizadores desde cualquier página.",
 };
 
 export default es;

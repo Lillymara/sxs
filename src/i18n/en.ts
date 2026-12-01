@@ -940,6 +940,16 @@ export const en = {
   "cb.err.duplicate": "This exact build is already published.",
   "cb.err.empty": "Add at least one technique or charm first.",
   "cb.err.untitled": "Give the loadout a name first.",
+  "cb.sortWeek": "This week",
+  "cb.skillPh": "Search by skill",
+  "cb.using": "Using {skill}",
+  "cb.clearSkill": "Show all skills",
+  "cb.findSkill": "Builds using {skill}",
+  "lo.sort.folder": "Folder",
+  "lo.folder": "Folder",
+  "lo.folderPrompt": "Folder for this loadout (leave empty for none):",
+  "lo.folderPromptHave": "Folder for this loadout (leave empty for none). Yours: {names}",
+  "lo.noFolder": "No folder",
   "lo.copyLink": "Copy link",
   "lo.rename": "Rename",
   "lo.delete": "Delete",
@@ -1749,6 +1759,10 @@ export const en = {
   "ch.2026-11-29.4": "Loadouts: fill a loadout from the game's Skill screen, from a screenshot or (in SxS Overlay) the screen itself. Follow along's ↻ checks the game and skips the slots that already match.",
   "ch.2026-11-29.5": "Calendar: reminders before each daily reset (repeating in SxS Overlay 0.4.0), when the next season starts, or when the next event unlocks.",
   "ch.2026-11-29.6": "SxS Overlay: a note when a newer version of the app is out, a dot on the bubble when an alarm has rung, and the timers bar flashes when a countdown ends.",
+  "ch.2026-11-30.1": "Community Builds: publish your loadouts for everyone, like the ones that work, and sort by most liked, this week or newest. Filter by tier, class or a skill (tap any skill icon to see every build using it). In SxS Overlay, Follow along in game starts straight from a build.",
+  "ch.2026-11-30.2": "Loadouts: Sync between devices. A sync code keeps My loadouts the same in SxS Overlay and your browser, with no account.",
+  "ch.2026-11-30.3": "My loadouts: file loadouts in folders, and sort them by folder, class or tier.",
+  "ch.2026-11-30.4": "Level Timer: counts the EXP waiting in the Bed, and a Timers button in the top bar reopens the timers bar from any page.",
 };
 
 export type MessageKey = keyof typeof en;

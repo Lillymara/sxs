@@ -24,6 +24,8 @@ export interface SavedLoadout extends Loadout {
   savedAt: number;
   /** When it was last renamed, so syncing keeps the newest name. */
   editedAt?: number;
+  /** The folder it's filed in, if any. */
+  folder?: string;
   /** Its post in Community Builds, when published from this device or one synced with it. */
   post?: { id: string; token: string; code: string; author?: string };
 }

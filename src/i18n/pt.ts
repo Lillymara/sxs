@@ -847,6 +847,16 @@ const pt: Messages = {
   "cb.err.duplicate": "Esta build exata já está publicada.",
   "cb.err.empty": "Adicione pelo menos uma técnica ou um amuleto primeiro.",
   "cb.err.untitled": "Dê um nome à build primeiro.",
+  "cb.sortWeek": "Esta semana",
+  "cb.skillPh": "Buscar por habilidade",
+  "cb.using": "Com {skill}",
+  "cb.clearSkill": "Mostrar todas as habilidades",
+  "cb.findSkill": "Builds com {skill}",
+  "lo.sort.folder": "Pasta",
+  "lo.folder": "Pasta",
+  "lo.folderPrompt": "Pasta para esta build (deixe vazio para nenhuma):",
+  "lo.folderPromptHave": "Pasta para esta build (deixe vazio para nenhuma). As suas: {names}",
+  "lo.noFolder": "Sem pasta",
   "lo.copyLink": "Copiar link",
   "lo.rename": "Renomear",
   "lo.delete": "Apagar",
@@ -1742,6 +1752,10 @@ const pt: Messages = {
   "ch.2026-11-29.4": "Loadouts: preencha um loadout pela tela Skill do jogo, com um print ou (no SxS Overlay) a própria tela. O ↻ do Acompanhar verifica o jogo e pula os espaços que já conferem.",
   "ch.2026-11-29.5": "Calendário: lembretes antes de cada reset diário (repetidos no SxS Overlay 0.4.0), quando a próxima temporada começa ou quando o próximo evento desbloqueia.",
   "ch.2026-11-29.6": "SxS Overlay: um aviso quando sai uma versão nova do app, um ponto na bolha quando um alarme tocou, e a barra de timers pisca quando uma contagem termina.",
+  "ch.2026-11-30.1": "Builds da comunidade: publique suas builds para todos, curta as que funcionam e ordene por mais curtidas, esta semana ou recentes. Filtre por nível, classe ou habilidade (toque no ícone de uma habilidade para ver todas as builds que a usam). No SxS Overlay, Acompanhar no jogo começa direto de uma build.",
+  "ch.2026-11-30.2": "Builds: Sincronizar entre dispositivos. Um código de sincronização mantém Minhas builds iguais no SxS Overlay e no navegador, sem conta.",
+  "ch.2026-11-30.3": "Minhas builds: organize em pastas e ordene por pasta, classe ou nível.",
+  "ch.2026-11-30.4": "Timer de nível: conta a EXP esperando na Cama, e um botão Timers na barra superior reabre a barra de timers de qualquer página.",
 };
 
 export default pt;

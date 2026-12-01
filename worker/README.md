@@ -52,3 +52,8 @@ networks hide a post. To review reports, set a long random key once:
     npx wrangler secret put GALLERY_ADMIN
 
 then open https://sxs.lmthings.com/builds?review, enter the key, and Keep or Delete each reported build.
+
+To be told in Discord when reports hide a build, make a webhook for a private channel (Channel
+settings → Integrations → Webhooks → New Webhook → Copy Webhook URL) and set it:
+
+    npx wrangler secret put REPORT_WEBHOOK

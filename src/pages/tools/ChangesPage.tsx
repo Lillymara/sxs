@@ -9,6 +9,7 @@ export const changeKey = (id: string) => `ch.${id}` as MessageKey;
 /** Every change, newest first. Each item's words live in src/i18n (ch.<id>), so they can be translated;
  *  a new item needs its English text in en.ts and, ideally, each language's. */
 export const CHANGES: { date: string; items: { id: string; href?: string }[] }[] = [
+  { date: "2026-11-30", items: [{ id: "2026-11-30.1", href: "/builds" }, { id: "2026-11-30.3", href: "/loadouts" }, { id: "2026-11-30.2", href: "/loadouts" }, { id: "2026-11-30.4", href: "/timer" }] },
   { date: "2026-11-29", items: [{ id: "2026-11-29.4", href: "/loadouts" }, { id: "2026-11-29.5", href: "/calendar" }, { id: "2026-11-29.6" }, { id: "2026-11-29.3", href: "/timer" }, { id: "2026-11-29.1", href: "/loadouts" }, { id: "2026-11-29.2", href: "/loadouts" }] },
   { date: "2026-11-28", items: [{ id: "2026-11-28.7", href: "/timer" }, { id: "2026-11-28.6", href: "/timer" }, { id: "2026-11-28.4", href: "/cart" }, { id: "2026-11-28.5", href: "/planner" }, { id: "2026-11-28.1", href: "/timer" }, { id: "2026-11-28.2", href: "/prep" }, { id: "2026-11-28.3", href: "/prep" }] },
   { date: "2026-11-26", items: [{ id: "2026-11-26.1", href: "/map" }, { id: "2026-11-26.2", href: "/timer" }, { id: "2026-11-26.3", href: "/loadouts" }, { id: "2026-11-26.4", href: "/planner" }, { id: "2026-11-26.5", href: "/calendar" }, { id: "2026-11-26.6" }] },

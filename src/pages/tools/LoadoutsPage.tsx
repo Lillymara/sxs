@@ -65,7 +65,7 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
   const [reading, setReading] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   /** Your level and combat rank: the fixed part of skill numbers grows with both. Kept per browser. */
-  const [sortPref, setSortPref] = usePersistentState<{ by: "newest" | "class" | "tier" }>("sxs.loadoutSort", { by: "newest" });
+  const [sortPref, setSortPref] = usePersistentState<{ by: "newest" | "folder" | "class" | "tier" }>("sxs.loadoutSort", { by: "newest" });
   const sortBy = sortPref.by;
   const setSortBy = (by: typeof sortBy) => setSortPref({ by });
   const [calc, setCalc] = usePersistentState<{ level: number; combatRank: string }>("sxs.loadoutCalc", { level: 120, combatRank: "Silver3" });
@@ -80,6 +80,8 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
       setDraft(clean(l, classes, D.skills));
       setEditingId(null);
       setOpened(true);
+      // "Follow along in game" from Community Builds: start straight away (in the app).
+      if (new URLSearchParams(window.location.search).has("follow") && overlay() && canStrip()) setFollowing(true);
     }
     history.replaceState(null, "", "/loadouts");
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -434,6 +436,24 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
     setSaved((x) => ({ ...x, items: x.items.map((it) => (it.id === s.id ? { ...it, title: name, editedAt: Date.now() } : it)) }));
     if (editingId === s.id) edit({ title: name });
   };
+  const folders = useMemo(() => [...new Set(saved.items.map((x) => x.folder).filter((f): f is string => !!f))].sort((a, b) => a.localeCompare(b)), [saved.items]);
+  /** Files a loadout in a folder (typed, so any name works; empty takes it out). */
+  const fileIn = (s: SavedLoadout) => {
+    const answer = window.prompt(folders.length ? t("lo.folderPromptHave", { names: folders.join(", ") }) : t("lo.folderPrompt"), s.folder ?? "");
+    if (answer === null) return;
+    const typed = answer.trim().slice(0, 30);
+    // Match an existing folder however it's capitalised.
+    const folder = folders.find((f) => f.toLowerCase() === typed.toLowerCase()) ?? typed;
+    setSaved((x) => ({
+      ...x,
+      items: x.items.map((it) => {
+        if (it.id !== s.id) return it;
+        const { folder: _old, ...rest } = it;
+        return { ...rest, ...(folder ? { folder } : {}), editedAt: Date.now() };
+      }),
+    }));
+    if (folder && sortBy === "newest") setSortBy("folder");
+  };
   const remove = (id: string) => {
     const post = saved.items.find((x) => x.id === id)?.post;
     if (!window.confirm(t(post ? "cb.deleteConfirm" : "lo.deleteConfirm"))) return;
@@ -685,6 +705,9 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
                   >
                     {s.post ? t("cb.publishedBtn") : t("cb.publish")}
                   </button>
+                  <button type="button" className="lo-btn small" onClick={() => fileIn(s)}>
+                    {s.folder ? `📁 ${s.folder}` : t("lo.folder")}
+                  </button>
                   <button type="button" className="lo-btn small" onClick={() => rename(s)}>
                     {t("lo.rename")}
                   </button>
@@ -698,6 +721,11 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
   /** My loadouts as chosen: newest first, or grouped by class (in line order) or by tier (highest first). */
   const savedGroups = useMemo(() => {
     if (sortBy === "newest") return [{ key: "all", label: "", items: saved.items }];
+    if (sortBy === "folder") {
+      const named = folders.map((f) => ({ key: `f:${f}`, label: `📁 ${f}`, items: saved.items.filter((x) => x.folder === f) }));
+      const loose = saved.items.filter((x) => !x.folder);
+      return [...named, ...(loose.length ? [{ key: "none", label: named.length ? t("lo.noFolder") : "", items: loose }] : [])];
+    }
     const info = (s: SavedLoadout) => classes.find((x) => x.code === s.cls);
     const groups = new Map<string, { key: string; label: string; order: number[]; items: SavedLoadout[] }>();
     for (const s of saved.items) {
@@ -720,7 +748,7 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
     // Within a tier, keep each line together (newest first inside it, as saved).
     if (sortBy === "tier") for (const g of list) g.items = [...g.items].sort((a, b) => lineRank(a) - lineRank(b) || b.savedAt - a.savedAt);
     return list;
-  }, [sortBy, saved.items, classes, t]);
+  }, [sortBy, saved.items, classes, folders, t]);
 
   return (
     <div className="tool loadouts">
@@ -986,7 +1014,7 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
               <div className="lo-sort">
                 <span>{t("lo.sortBy")}</span>
                 <div className="segmented" role="group" aria-label={t("lo.sortBy")}>
-                  {(["newest", "class", "tier"] as const).map((k) => (
+                  {(["newest", "folder", "class", "tier"] as const).map((k) => (
                     <button key={k} type="button" aria-pressed={sortBy === k} onClick={() => setSortBy(k)}>
                       {t(`lo.sort.${k}`)}
                     </button>

@@ -1914,6 +1914,12 @@ img.brand-mark { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 6
 .cb-report { margin-left: auto; font-size: 0.85rem; }
 .cb-own { margin-left: auto; font-size: 0.8rem; font-weight: 600; color: var(--accent); }
 .cb-status { text-align: center; }
+.cb-skill { flex: 1 1 180px; max-width: 260px; min-width: 0; }
+.cb-chip { display: inline-flex; align-items: center; gap: 8px; justify-self: start; margin: 0; padding: 6px 8px 6px 14px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--accent); font-weight: 600; font-size: 0.9rem; }
+.cb-slot button { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; }
+.cb-slot button:hover img, .cb-slot button:focus-visible img { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cb-actions a.spin-button { text-decoration: none; }
+.spin-button.small { padding: 7px 14px; font-size: 0.85rem; }
 .cb-more { display: flex; justify-content: center; }
 .cb-review-list { list-style: none; padding: 0; display: grid; gap: 10px; }
 @media (max-width: 420px) { .cb-slot { width: 30px; height: 30px; } .cb-slot.gap { margin-left: 4px; } }

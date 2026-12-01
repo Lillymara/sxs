@@ -847,6 +847,16 @@ const fr: Messages = {
   "cb.err.duplicate": "Ce build exact est déjà publié.",
   "cb.err.empty": "Ajoute d’abord au moins une technique ou un charme.",
   "cb.err.untitled": "Donne d’abord un nom au build.",
+  "cb.sortWeek": "Cette semaine",
+  "cb.skillPh": "Chercher par compétence",
+  "cb.using": "Avec {skill}",
+  "cb.clearSkill": "Toutes les compétences",
+  "cb.findSkill": "Builds avec {skill}",
+  "lo.sort.folder": "Dossier",
+  "lo.folder": "Dossier",
+  "lo.folderPrompt": "Dossier pour ce build (laisse vide pour aucun) :",
+  "lo.folderPromptHave": "Dossier pour ce build (laisse vide pour aucun). Les tiens : {names}",
+  "lo.noFolder": "Sans dossier",
   "lo.copyLink": "Copier le lien",
   "lo.rename": "Renommer",
   "lo.delete": "Supprimer",
@@ -1742,6 +1752,10 @@ const fr: Messages = {
   "ch.2026-11-29.4": "Loadouts : remplis un loadout depuis l’écran Skill du jeu, avec une capture ou (dans SxS Overlay) l’écran lui-même. Le ↻ de Suivre vérifie le jeu et saute les emplacements qui correspondent déjà.",
   "ch.2026-11-29.5": "Calendrier : rappels avant chaque reset quotidien (répétés dans SxS Overlay 0.4.0), au début de la prochaine saison ou au prochain déblocage.",
   "ch.2026-11-29.6": "SxS Overlay : un avis quand une nouvelle version de l’app sort, un point sur la bulle quand une alarme a sonné, et la barre des minuteurs clignote quand un compte à rebours se termine.",
+  "ch.2026-11-30.1": "Builds de la communauté : publie tes builds pour tous, aime ceux qui marchent, et trie par plus aimés, cette semaine ou récents. Filtre par palier, classe ou compétence (touche l’icône d’une compétence pour voir tous les builds qui l’utilisent). Dans SxS Overlay, Suivre en jeu démarre directement depuis un build.",
+  "ch.2026-11-30.2": "Builds : Synchroniser entre appareils. Un code de synchronisation garde Mes builds identiques dans SxS Overlay et ton navigateur, sans compte.",
+  "ch.2026-11-30.3": "Mes builds : range-les dans des dossiers et trie-les par dossier, classe ou palier.",
+  "ch.2026-11-30.4": "Minuteur de niveau : compte l’EXP qui attend dans le Lit, et un bouton Minuteurs dans la barre du haut rouvre la barre des minuteurs depuis n’importe quelle page.",
 };
 
 export default fr;

@@ -7,6 +7,7 @@ import { buildFantomons } from "../../lib/fantomonView";
 import type { Explorer } from "../../lib/explorer";
 import { likePost, listPosts, reportPost, reportedPosts, reviewPost, savedReviewKey, type Post } from "../../lib/gallery";
 import { decodeShort, type SavedLoadout } from "../../lib/loadout";
+import { canStrip, overlay } from "../../lib/overlay";
 import type { SyncDoc } from "../../lib/loadoutMerge";
 import { usePersistentState } from "../../lib/storage";
 import { useT } from "../../i18n";
@@ -18,7 +19,8 @@ export function BuildsPage() {
   return explorer ? <Builds explorer={explorer} /> : <Loading error={error} />;
 }
 
-type Filter = { sort: "likes" | "new"; cls: string; tier: number };
+type Filter = { sort: "likes" | "week" | "new"; cls: string; tier: number; skill: string };
+const UNNAMED = /^(?:Skill \d+|DNTB)/i;
 
 function Builds({ explorer }: { explorer: Explorer }) {
   const { t } = useT();
@@ -26,7 +28,23 @@ function Builds({ explorer }: { explorer: Explorer }) {
   const classes = useMemo(() => byLine(D.professions), [D]);
   const pets = useMemo(() => buildFantomons(explorer), [explorer]);
   const tiers = useMemo(() => [...new Set(classes.map((c) => c.rank))].sort((a, b) => a - b), [classes]);
-  const [filter, setFilter] = usePersistentState<Filter>("sxs.buildsFilter", { sort: "likes", cls: "", tier: 0 });
+  const [filter, setFilter] = usePersistentState<Filter>("sxs.buildsFilter", { sort: "likes", cls: "", tier: 0, skill: "" });
+  const [skillText, setSkillText] = useState(filter.skill);
+  /** Every technique and charm name, and the ids that carry each (a skill can have several). */
+  const skillIds = useMemo(() => {
+    const m = new Map<string, number[]>();
+    for (const sk of Object.values(D.skills)) {
+      if (UNNAMED.test(sk.name)) continue;
+      m.set(sk.name, [...(m.get(sk.name) ?? []), sk.id]);
+    }
+    return m;
+  }, [D]);
+  const skillNames = useMemo(() => [...skillIds.keys()].sort((a, b) => a.localeCompare(b)), [skillIds]);
+  const setSkill = (name: string) => {
+    setSkillText(name);
+    setFilter((f) => ({ ...f, skill: name }));
+    if (name) window.scrollTo({ top: 0, behavior: "smooth" });
+  };
   const [saved, setSaved] = usePersistentState<SyncDoc<SavedLoadout>>("sxs.loadouts", { items: [], deleted: {} });
   const [posts, setPosts] = useState<Post[]>([]);
   const [more, setMore] = useState(false);
@@ -47,13 +65,13 @@ function Builds({ explorer }: { explorer: Explorer }) {
   const load = useCallback(
     async (offset: number) => {
       setState("loading");
-      const r = await listPosts(filter.sort, wanted, offset);
+      const r = await listPosts(filter.sort, wanted, (filter.skill && skillIds.get(filter.skill)) || [], offset);
       if (!r.ok) return setState("offline");
       setPosts((p) => (offset ? [...p, ...r.data.posts.filter((x) => !p.some((y) => y.id === x.id))] : r.data.posts));
       setMore(r.data.more);
       setState("ready");
     },
-    [filter.sort, wanted],
+    [filter.sort, filter.skill, wanted, skillIds],
   );
   useEffect(() => {
     void load(0);
@@ -87,9 +105,9 @@ function Builds({ explorer }: { explorer: Explorer }) {
         <p className="hint">{t("cb.intro")}</p>
         <div className="cb-filters">
           <div className="segmented" role="group" aria-label={t("lo.sortBy")}>
-            {(["likes", "new"] as const).map((k) => (
+            {(["likes", "week", "new"] as const).map((k) => (
               <button key={k} type="button" aria-pressed={filter.sort === k} onClick={() => setFilter((f) => ({ ...f, sort: k }))}>
-                {t(k === "likes" ? "cb.sortLikes" : "cb.sortNew")}
+                {t(k === "likes" ? "cb.sortLikes" : k === "week" ? "cb.sortWeek" : "cb.sortNew")}
               </button>
             ))}
           </div>
@@ -111,9 +129,38 @@ function Builds({ explorer }: { explorer: Explorer }) {
                 </option>
               ))}
           </select>
+          <input
+            type="search"
+            className="cb-skill"
+            list="cb-skill-names"
+            value={skillText}
+            placeholder={t("cb.skillPh")}
+            aria-label={t("cb.skillPh")}
+            onChange={(e) => {
+              const v = e.target.value;
+              setSkillText(v);
+              // Search once a whole skill name is picked or typed; clearing the box clears the filter.
+              const name = skillNames.find((n) => n.toLowerCase() === v.trim().toLowerCase());
+              if (name) setSkill(name);
+              else if (!v.trim()) setSkill("");
+            }}
+          />
+          <datalist id="cb-skill-names">
+            {skillNames.map((n) => (
+              <option key={n} value={n} />
+            ))}
+          </datalist>
         </div>
       </section>
 
+      {filter.skill && (
+        <p className="cb-chip">
+          {t("cb.using", { skill: filter.skill })}
+          <button type="button" className="link-button" onClick={() => setSkill("")} aria-label={t("cb.clearSkill")}>
+            ✕
+          </button>
+        </p>
+      )}
       {posts.length ? (
         <ul className="cb-list">
           {posts.map((p) => {
@@ -141,8 +188,14 @@ function Builds({ explorer }: { explorer: Explorer }) {
                   {[...l.skills, ...l.charms].map((id, i) => {
                     const s = id ? D.skills[String(id)] : undefined;
                     return (
-                      <span key={i} className={i === 4 ? "cb-slot gap" : "cb-slot"} title={s?.name}>
-                        {id ? <GameArt path={`skills/skill_${id}.webp`} name={s?.name ?? ""} alt={s?.name ?? ""} /> : <i />}
+                      <span key={i} className={i === 4 ? "cb-slot gap" : "cb-slot"}>
+                        {id && s ? (
+                          <button type="button" title={t("cb.findSkill", { skill: s.name })} aria-label={t("cb.findSkill", { skill: s.name })} onClick={() => setSkill(s.name)}>
+                            <GameArt path={`skills/skill_${id}.webp`} name={s.name} alt="" />
+                          </button>
+                        ) : (
+                          <i />
+                        )}
                       </span>
                     );
                   })}
@@ -154,6 +207,11 @@ function Builds({ explorer }: { explorer: Explorer }) {
                 </div>
                 {l.notes.trim() && <p className="cb-notes">{l.notes.trim()}</p>}
                 <div className="cb-actions">
+                  {overlay() && canStrip() && (
+                    <a className="spin-button small" href={`/l/${p.code}?follow=1`}>
+                      {t("fa.start")}
+                    </a>
+                  )}
                   <a className="lo-btn small" href={`/l/${p.code}`}>
                     {t("cb.open")}
                   </a>
@@ -173,7 +231,7 @@ function Builds({ explorer }: { explorer: Explorer }) {
           })}
         </ul>
       ) : state === "ready" ? (
-        <p className="card hint">{wanted.length ? t("cb.noneFilter") : t("cb.none")}</p>
+        <p className="card hint">{wanted.length || filter.skill ? t("cb.noneFilter") : t("cb.none")}</p>
       ) : null}
       {state === "loading" && <p className="hint cb-status">{t("cb.loading")}</p>}
       {state === "offline" && <p className="error cb-status">{t("cb.offline")}</p>}
