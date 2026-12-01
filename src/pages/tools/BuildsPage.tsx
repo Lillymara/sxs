@@ -5,7 +5,7 @@ import { GameArt } from "../../components/GameArt";
 import { byLine, lineOf } from "../../lib/classLines";
 import { buildFantomons } from "../../lib/fantomonView";
 import type { Explorer } from "../../lib/explorer";
-import { likePost, listPosts, reportPost, reportedPosts, reviewPost, type Post } from "../../lib/gallery";
+import { likePost, listPosts, reportPost, reportedPosts, reviewPost, savedReviewKey, type Post } from "../../lib/gallery";
 import { decodeShort, type SavedLoadout } from "../../lib/loadout";
 import type { SyncDoc } from "../../lib/loadoutMerge";
 import { usePersistentState } from "../../lib/storage";
@@ -196,13 +196,18 @@ function Builds({ explorer }: { explorer: Explorer }) {
 
 /** Reported builds, for the site's owner: keep one (it shows again) or delete it. */
 function Review() {
-  const [key, setKey] = useState(() => sessionStorage.getItem("sxs.reviewKey") ?? "");
+  // Kept on this device once it works, so publishing here skips the daily limit.
+  const [key, setKey] = useState(savedReviewKey);
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [error, setError] = useState("");
   const load = async () => {
-    sessionStorage.setItem("sxs.reviewKey", key);
     const r = await reportedPosts(key);
     if (!r.ok) return setError(r.error);
+    try {
+      localStorage.setItem("sxs.reviewKey", key);
+    } catch {
+      /* storage blocked */
+    }
     setError("");
     setPosts(r.data.posts);
   };
@@ -220,6 +225,22 @@ function Review() {
           Load
         </button>
       </div>
+      {savedReviewKey() && (
+        <p className="hint">
+          The key is saved on this device, so publishing here has no daily limit.{" "}
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => {
+              localStorage.removeItem("sxs.reviewKey");
+              setKey("");
+              setPosts(null);
+            }}
+          >
+            Forget it
+          </button>
+        </p>
+      )}
       {error && <p className="error">{error}</p>}
       {posts && !posts.length && <p className="hint">Nothing reported.</p>}
       <ul className="cb-review-list">

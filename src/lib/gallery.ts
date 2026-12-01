@@ -66,14 +66,26 @@ async function call<T>(path: string, method: string, body?: unknown, headers: Re
   }
 }
 
+const auth = (key: string) => ({ Authorization: `Bearer ${key}` });
+
 export function listPosts(sort: "likes" | "new", classes: string[], offset: number) {
   const q = new URLSearchParams({ sort, offset: String(offset), voter: voterId() });
   if (classes.length) q.set("cls", classes.join(","));
   return call<{ posts: Post[]; more: boolean }>(`/gallery?${q}`, "GET");
 }
 
+/** The review key, when the site's owner has entered it on this device (it lifts the daily publishing limit). */
+export function savedReviewKey(): string {
+  try {
+    return localStorage.getItem("sxs.reviewKey") ?? "";
+  } catch {
+    return "";
+  }
+}
+
 export async function publish(code: string, author: string): Promise<{ ok: true; ref: PostRef } | { ok: false; error: PublishError }> {
-  const r = await call<{ id: string; token: string }>("/gallery", "POST", { code, author });
+  const key = savedReviewKey();
+  const r = await call<{ id: string; token: string }>("/gallery", "POST", { code, author }, key ? auth(key) : {});
   return r.ok ? { ok: true, ref: { id: r.data.id, token: r.data.token, code, author } } : r;
 }
 
@@ -92,6 +104,5 @@ export const likePost = (id: string, on: boolean) => call<{ likes: number }>(`/g
 export const reportPost = (id: string) => call<{ ok: boolean }>(`/gallery/${id}/report`, "POST", {});
 
 // Reviewing reports (for the site's owner, with the key set on the service).
-const auth = (key: string) => ({ Authorization: `Bearer ${key}` });
 export const reportedPosts = (key: string) => call<{ posts: Post[] }>("/gallery-review", "GET", undefined, auth(key));
 export const reviewPost = (key: string, id: string, keep: boolean) => call<{ ok: boolean }>(`/gallery-review/${id}`, "POST", { keep }, auth(key));

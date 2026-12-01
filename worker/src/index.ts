@@ -216,9 +216,10 @@ export class Gallery extends DurableObject<Env> {
     this.sql.exec("CREATE TABLE IF NOT EXISTS reports (post TEXT NOT NULL, ip TEXT NOT NULL, PRIMARY KEY (post, ip))");
   }
 
-  async publish(code: string, cls: string, author: string, ip: string): Promise<{ id: string; token: string } | { error: string }> {
+  /** `unlimited`: the reviewer (with the review key) may publish any number a day. */
+  async publish(code: string, cls: string, author: string, ip: string, unlimited = false): Promise<{ id: string; token: string } | { error: string }> {
     const today = this.sql.exec("SELECT COUNT(*) AS n FROM posts WHERE ip = ? AND created > ?", ip, Date.now() - DAY).one().n as number;
-    if (today >= POSTS_PER_DAY) return { error: "limit" };
+    if (today >= POSTS_PER_DAY && !unlimited) return { error: "limit" };
     const same = this.sql.exec("SELECT id FROM posts WHERE code = ?", code).toArray();
     if (same.length) return { error: "duplicate" };
     let id = newId();
@@ -403,9 +404,10 @@ export default {
       } catch {
         return json({ error: "bad request" }, 400, origin);
       }
+      const key = req.headers.get("Authorization")?.replace(/^Bearer /, "") ?? "";
+      const reviewer = !!env.GALLERY_ADMIN && key.length >= 16 && (await sha256(key)) === (await sha256(env.GALLERY_ADMIN));
       if (am) {
-        const key = req.headers.get("Authorization")?.replace(/^Bearer /, "") ?? "";
-        if (!env.GALLERY_ADMIN || key.length < 16 || (await sha256(key)) !== (await sha256(env.GALLERY_ADMIN))) return json({ error: "not allowed" }, 403, origin);
+        if (!reviewer) return json({ error: "not allowed" }, 403, origin);
         if (req.method === "GET" && !am[1]) return json({ posts: await gallery.reported() }, 200, origin);
         if (req.method === "POST" && am[1]) {
           const ok = body.keep === true ? await gallery.keep(am[1]) : await gallery.remove(am[1], null);
@@ -418,7 +420,7 @@ export default {
       if (!id && req.method === "POST") {
         const p = checkPost(body.code, body.author);
         if ("error" in p) return json(p, p.error === "bad request" ? 400 : 422, origin);
-        const r = await gallery.publish(p.code, p.cls, p.author, ip);
+        const r = await gallery.publish(p.code, p.cls, p.author, ip, reviewer);
         return json(r, "error" in r ? (r.error === "limit" ? 429 : 409) : 200, origin);
       }
       if (id && !action && req.method === "PUT") {
