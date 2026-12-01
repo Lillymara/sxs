@@ -24,7 +24,6 @@ import {
   emptyLoadout,
   encodeShort,
   isEmpty,
-  shareUrl,
   type Loadout,
   type SavedLoadout,
 } from "../../lib/loadout";
@@ -33,6 +32,7 @@ import { lineOf } from "../../lib/classLines";
 import type { SyncDoc } from "../../lib/loadoutMerge";
 import { LoadoutSync, useLoadoutSync } from "./LoadoutSync";
 import { publish as publishPost, unpublish, updatePost } from "../../lib/gallery";
+import { copyLater, shortLink } from "../../lib/shortLink";
 import { AUTHOR_MAX, textProblem } from "../../lib/publicText";
 import { GlossaryText, Loading, useExplorer } from "./shared";
 import { rich, useT } from "../../i18n";
@@ -291,24 +291,30 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
     return out;
   };
 
-  const link = shareUrl(draft);
+  /** The share link: short once the service gives it an id (src/lib/shortLink.ts). */
+  const link = () => shortLink(draft);
   /** What Share copies: any notes as a quote, then the link. Discord turns the link into a card with
    *  the build's name, skills and picture, so nothing else is needed. */
-  const shareText = () => [draft.notes.trim() ? `> ${draft.notes.trim().replace(/\n+/g, "\n> ")}` : "", link].filter(Boolean).join("\n");
+  const shareText = async () => [draft.notes.trim() ? `> ${draft.notes.trim().replace(/\n+/g, "\n> ")}` : "", await link()].filter(Boolean).join("\n");
   const share = async () => {
     const title = draft.title.trim() || t("lo.defaultName", { cls: cls.name });
     try {
       if (navigator.share && matchMedia("(pointer: coarse)").matches) {
-        await navigator.share({ title, text: draft.notes.trim() || undefined, url: link });
-        return;
+        try {
+          await navigator.share({ title, text: draft.notes.trim() || undefined, url: await link() });
+          return;
+        } catch (e) {
+          // Waiting for the short link can use up the tap's permission to share: copy it instead.
+          if ((e as Error)?.name !== "NotAllowedError") throw e;
+        }
       }
-      await navigator.clipboard.writeText(shareText());
+      await copyLater(shareText());
       setToast(t("lo.copiedShare"));
     } catch (e) {
       if ((e as Error)?.name !== "AbortError") setToast(t("lo.blocked"));
     }
   };
-  const picture = () => {
+  const picture = async () => {
     const slotOf = (id: number | null) => {
       const s = skill(id);
       if (!s) return null;
@@ -322,7 +328,7 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
       skills: draft.skills.map(slotOf),
       charms: draft.charms.map(slotOf),
       pet: pet ? { name: pet.name, art: pet.baby } : null,
-      url: link,
+      url: await link(),
     });
   };
   const fileName = () => `${(draft.title.trim() || `${cls.name} loadout`).replace(/[^\w-]+/g, "-").toLowerCase()}.png`;
@@ -333,7 +339,7 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
       if (matchMedia("(pointer: coarse)").matches && navigator.canShare) {
         const file = new File([await picture()], fileName(), { type: "image/png" });
         if (navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], text: shareText() });
+          await navigator.share({ files: [file], text: await shareText() });
           setToast("");
           return;
         }
@@ -685,7 +691,7 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
                     className="lo-btn small"
                     onClick={async () => {
                       try {
-                        await navigator.clipboard.writeText(shareUrl(s));
+                        await copyLater(shortLink(s));
                         setToast(t("lo.linkCopied"));
                       } catch {
                         /* blocked */

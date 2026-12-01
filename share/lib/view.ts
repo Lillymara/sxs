@@ -56,3 +56,18 @@ export function viewOf(code: string): View | null {
 }
 
 export const SITE = "https://sxs.lmthings.com";
+
+/** Short ids (l.lmthings.com/AbC123) stand for a loadout code kept by the sync service (worker/). */
+const SHORT_ID = /^[A-Za-z0-9]{6}$/;
+const API = "https://push.lmthings.com";
+
+/** The loadout code a link stands for: itself for a long code, or the one kept for a short id. */
+export async function codeOf(idOrCode: string): Promise<string> {
+  if (!SHORT_ID.test(idOrCode)) return idOrCode;
+  try {
+    const r = await fetch(`${API}/link/${idOrCode}`);
+    return r.ok ? (((await r.json()) as { code?: string }).code ?? "") : "";
+  } catch {
+    return "";
+  }
+}

@@ -197,6 +197,16 @@ const newId = (): string => {
   return id.length === 8 ? id : newId();
 };
 
+const LINK_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz0123456789";
+const LINK_LENGTH = 6;
+const LINKS_PER_DAY = 300;
+const newLinkId = (): string => {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  let id = "";
+  for (const b of bytes) if (b < 244 && id.length < LINK_LENGTH) id += LINK_CHARS[b % LINK_CHARS.length];
+  return id.length === LINK_LENGTH ? id : newLinkId();
+};
+
 async function sha256(text: string): Promise<string> {
   const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
   return [...d].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -225,6 +235,26 @@ export class Gallery extends DurableObject<Env> {
         this.sql.exec("UPDATE posts SET skills = ? WHERE id = ?", skillList(r.code as string), r.id as string);
     }
     this.sql.exec("CREATE INDEX IF NOT EXISTS likes_at ON likes (at)");
+    // Short share links (l.lmthings.com/<id>): an id standing for a loadout code, so pasted links stay short.
+    this.sql.exec("CREATE TABLE IF NOT EXISTS links (id TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE, ip TEXT NOT NULL, created INTEGER NOT NULL)");
+    this.sql.exec("CREATE INDEX IF NOT EXISTS links_ip ON links (ip, created)");
+  }
+
+  /** The short id for a loadout code: the same one every time for the same code. */
+  async link(code: string, ip: string): Promise<{ id: string } | { error: string }> {
+    const had = this.sql.exec("SELECT id FROM links WHERE code = ?", code).toArray();
+    if (had.length) return { id: had[0].id as string };
+    const today = this.sql.exec("SELECT COUNT(*) AS n FROM links WHERE ip = ? AND created > ?", ip, Date.now() - DAY).one().n as number;
+    if (today >= LINKS_PER_DAY) return { error: "limit" };
+    let id = newLinkId();
+    while (this.sql.exec("SELECT 1 FROM links WHERE id = ?", id).toArray().length) id = newLinkId();
+    this.sql.exec("INSERT INTO links (id, code, ip, created) VALUES (?, ?, ?, ?)", id, code, ip, Date.now());
+    return { id };
+  }
+
+  async resolve(id: string): Promise<string | null> {
+    const r = this.sql.exec("SELECT code FROM links WHERE id = ?", id).toArray();
+    return r.length ? (r[0].code as string) : null;
   }
 
   /** `unlimited`: the reviewer (with the review key) may publish any number a day. */
@@ -425,6 +455,33 @@ export default {
       if (req.method === "PUT" && code) {
         const merged = await syncs.merge(code, doc);
         return merged ? json({ doc: merged }, 200, origin) : json({ error: "unknown code" }, 404, origin);
+      }
+      return json({ error: "bad request" }, 400, origin);
+    }
+
+    // Short share links: POST /link {code} gives an id; GET /link/ID gives the code back.
+    const lm = url.pathname.match(/^\/link(?:\/([A-Za-z0-9]{6}))?$/);
+    if (lm) {
+      const gallery = env.GALLERY.get(env.GALLERY.idFromName("all"));
+      if (req.method === "GET" && lm[1]) {
+        const code = await gallery.resolve(lm[1]);
+        return code
+          ? new Response(JSON.stringify({ code }), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=31536000, immutable", ...cors(origin) } })
+          : json({ error: "not found" }, 404, origin);
+      }
+      if (req.method === "POST" && !lm[1]) {
+        let code: unknown = null;
+        try {
+          const text = await req.text();
+          code = text.length < 4000 ? (JSON.parse(text) as { code?: unknown }).code : null;
+        } catch {
+          code = null;
+        }
+        const l = typeof code === "string" && code.length < 3000 ? decodeShort(code) : null;
+        if (!l) return json({ error: "bad request" }, 400, origin);
+        const ip = await sha256(`sxs:${req.headers.get("CF-Connecting-IP") ?? "local"}`);
+        const r = await gallery.link(encodeShort(l), ip);
+        return json(r, "error" in r ? 429 : 200, origin);
       }
       return json({ error: "bad request" }, 400, origin);
     }

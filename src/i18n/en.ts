@@ -1769,6 +1769,7 @@ export const en = {
   "ch.2026-11-29.4": "Loadouts: fill a loadout from the game's Skill screen, from a screenshot or (in SxS Overlay) the screen itself. Follow along's ↻ checks the game and skips the slots that already match.",
   "ch.2026-11-29.5": "Calendar: reminders before each daily reset (repeating in SxS Overlay 0.4.0), when the next season starts, or when the next event unlocks.",
   "ch.2026-11-29.6": "SxS Overlay: a note when a newer version of the app is out, a dot on the bubble when an alarm has rung, and the timers bar flashes when a countdown ends.",
+  "ch.2026-12-01.1": "Loadout links are now short (l.lmthings.com/AbC123), and the picture Discord shows for them is laid out like Follow along: techniques in cast order, then charms and Fantomon, each numbered.",
   "ch.2026-11-30.1": "Community Builds: publish your loadouts for everyone, like the ones that work, and sort by most liked, this week or newest. Filter by tier, class or a skill (tap any skill icon to see every build using it). In SxS Overlay, Follow along in game starts straight from a build.",
   "ch.2026-11-30.2": "Loadouts: Sync between devices. A sync code keeps My loadouts the same in SxS Overlay and your browser, with no account.",
   "ch.2026-11-30.3": "My loadouts: file loadouts in folders, and sort them by folder, class or tier.",

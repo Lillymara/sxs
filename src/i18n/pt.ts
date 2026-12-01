@@ -1762,6 +1762,7 @@ const pt: Messages = {
   "ch.2026-11-29.4": "Loadouts: preencha um loadout pela tela Skill do jogo, com um print ou (no SxS Overlay) a própria tela. O ↻ do Acompanhar verifica o jogo e pula os espaços que já conferem.",
   "ch.2026-11-29.5": "Calendário: lembretes antes de cada reset diário (repetidos no SxS Overlay 0.4.0), quando a próxima temporada começa ou quando o próximo evento desbloqueia.",
   "ch.2026-11-29.6": "SxS Overlay: um aviso quando sai uma versão nova do app, um ponto na bolha quando um alarme tocou, e a barra de timers pisca quando uma contagem termina.",
+  "ch.2026-12-01.1": "Os links de builds agora são curtos (l.lmthings.com/AbC123), e a imagem que o Discord mostra segue o estilo do Acompanhar: técnicas na ordem de uso, depois amuletos e Fantomon, cada um numerado.",
   "ch.2026-11-30.1": "Builds da comunidade: publique suas builds para todos, curta as que funcionam e ordene por mais curtidas, esta semana ou recentes. Filtre por nível, classe ou habilidade (toque no ícone de uma habilidade para ver todas as builds que a usam). No SxS Overlay, Acompanhar no jogo começa direto de uma build.",
   "ch.2026-11-30.2": "Builds: Sincronizar entre dispositivos. Um código de sincronização mantém Minhas builds iguais no SxS Overlay e no navegador, sem conta.",
   "ch.2026-11-30.3": "Minhas builds: organize em pastas e ordene por pasta, classe ou nível.",

@@ -1762,6 +1762,7 @@ const de: Messages = {
   "ch.2026-11-29.4": "Loadouts: Füll ein Loadout vom Skill-Bildschirm des Spiels aus, per Screenshot oder (in SxS Overlay) direkt vom Bildschirm. ↻ beim Nachbauen prüft das Spiel und überspringt Plätze, die schon stimmen.",
   "ch.2026-11-29.5": "Kalender: Erinnerungen vor jedem täglichen Reset (in SxS Overlay 0.4.0 wiederholt), zum Start der nächsten Season oder zur nächsten Freischaltung.",
   "ch.2026-11-29.6": "SxS Overlay: ein Hinweis, wenn eine neue Version der App da ist, ein Punkt auf der Blase, wenn ein Alarm geklingelt hat, und die Timer-Leiste blinkt, wenn ein Countdown abgelaufen ist.",
+  "ch.2026-12-01.1": "Build-Links sind jetzt kurz (l.lmthings.com/AbC123), und das Bild, das Discord dazu zeigt, ist wie Nachbauen aufgebaut: Techniken in Wirkreihenfolge, dann Talismane und Fantomon, jeweils nummeriert.",
   "ch.2026-11-30.1": "Community-Builds: veröffentliche deine Builds für alle, like die, die funktionieren, und sortiere nach beliebteste, diese Woche oder neueste. Filtere nach Stufe, Klasse oder Fähigkeit (tippe auf ein Fähigkeitssymbol, um alle Builds damit zu sehen). In SxS Overlay startet Im Spiel mitmachen direkt aus einem Build.",
   "ch.2026-11-30.2": "Builds: Zwischen Geräten synchronisieren. Ein Sync-Code hält Meine Builds in SxS Overlay und deinem Browser gleich, ohne Konto.",
   "ch.2026-11-30.3": "Meine Builds: in Ordnern ablegen und nach Ordner, Klasse oder Stufe sortieren.",
