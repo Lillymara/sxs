@@ -17,21 +17,19 @@ export default async function handler(req: Request): Promise<Response> {
   const target = v ? `${SITE}/l/${code}` : `${SITE}/loadouts`;
   if (!v) return Response.redirect(target, 302);
 
-  const names = (xs: ({ name: string } | null)[], sep: string) => xs.map((x) => x?.name ?? "—").join(sep);
   const title = `${v.title} · ${v.className}`;
-  const desc = [`Techniques: ${names(v.skills, " › ")}`, `Charms: ${names(v.charms, " · ")}`, v.pet ? `Fantomon: ${v.pet.name}` : "", v.notes]
-    .filter(Boolean)
-    .join("\n");
+  // The picture already shows every slot, so the text is only the build's notes (none if it has none).
+  const desc = v.notes;
   const image = `${url.origin}/og/${id}.png`;
   const html = `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
 <title>${esc(title)}</title>
-<meta name="description" content="${esc(desc)}">
+${desc ? `<meta name="description" content="${esc(desc)}">` : ""}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SxS Tools · Loadouts">
 <meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(desc)}">
+${desc ? `<meta property="og:description" content="${esc(desc)}">` : ""}
 <meta property="og:url" content="${esc(url.origin + "/" + id)}">
 <meta property="og:image" content="${esc(image)}">
 <meta property="og:image:width" content="1200">
