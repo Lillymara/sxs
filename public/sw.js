@@ -28,6 +28,9 @@ self.addEventListener("fetch", (event) => {
   if (!keep(url)) return; // e.g. the text reader's engine from its CDN: left to the browser
 
   if (req.mode === "navigate") {
+    // Standalone pages (any .html file other than the app's own index.html) aren't the app: leave them
+    // to the browser so they never replace the saved offline copy of the app.
+    if (/\.html$/i.test(url.pathname) && url.pathname !== "/index.html") return;
     event.respondWith(
       fetch(req)
         .then((res) => {
