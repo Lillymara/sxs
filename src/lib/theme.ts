@@ -1,5 +1,5 @@
 import { logoSvg } from "./logo";
-/** Accent colors and background schemes. Indigo on Midnight is the default. */
+/** Accent colors and background schemes. Ocean on Midnight is the default. */
 export interface AccentTheme {
   id: string;
   name: string;
@@ -61,8 +61,8 @@ export const BACKGROUNDS: BackgroundTheme[] = [
 
 /** "system" follows the device: Daylight when it's in light mode, Midnight in dark mode. */
 export const SYSTEM_BACKGROUND = "system";
-export const DEFAULT_ACCENT = "copper";
-export const DEFAULT_BACKGROUND = "black";
+export const DEFAULT_ACCENT = "ocean";
+export const DEFAULT_BACKGROUND = "midnight";
 
 const ACCENT_KEY = "sxs.accent";
 const BACKGROUND_KEY = "sxs.background";

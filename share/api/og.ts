@@ -12,7 +12,7 @@ const h = (type: string, style: Style, children: Node | Node[] = null, extra: Re
   props: { style, children, ...extra },
 });
 const RING: Record<string, string> = { Blue: "#4ea8ff", Purple: "#b06cff", Orange: "#ff9b3d", Gold: "#ffcf3f", Red: "#ff5d5d", Rainbow: "#ffcf3f" };
-const ACCENT = "#e6a072";
+const ACCENT = "#38bdf8";
 const HEIGHT = 630;
 const RAINBOW = "linear-gradient(135deg, #ff5d5d, #ffcf3f, #5ee08a, #4ea8ff, #b37bff)";
 const STAR = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#111" d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.7 7.3L12 17.8 5.7 21.5l1.7-7.3L2 9.5l7.1-.6z"/></svg>')}`;

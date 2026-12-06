@@ -1779,6 +1779,7 @@ const de: Messages = {
   "ch.2026-12-05.1": "Meine Builds: Ordner in Ordnern. Öffne sie Ebene für Ebene, lege sie an, benenne sie um, lösche sie und verschiebe einen Build mit einem Tipp. Eine Suche findet jeden gespeicherten Build.",
   "ch.2026-12-05.2": "Screenshots werden etwa 40 % schneller gelesen, der Leser startet, sobald eine Seite mit Screenshot-Lesen offen ist, und der Download-Hinweis erscheint nur, bis der Leser auf dem Gerät gespeichert ist. Die Anleitung für Screenshots ist jetzt zuerst eingeklappt.",
   "ch.2026-12-05.3": "Mehrere Screenshots werden zu zweit gelesen, fast doppelt so schnell, und der Texterkenner kommt jetzt von dieser Seite statt von einer anderen (einmal geladen, geht er auch offline).",
+  "ch.2026-12-05.4": "Neue Standardfarben: Ocean-Blau auf einem Midnight-Marineblau-Hintergrund, mit passenden App-Symbolen. Wenn du eigene Farben gewählt hast, bleiben sie; zum Wechseln wähle Ocean und Midnight im Menü Farbe.",
   "ch.2026-11-30.1": "Community-Builds: veröffentliche deine Builds für alle, like die, die funktionieren, und sortiere nach beliebteste, diese Woche oder neueste. Filtere nach Stufe, Klasse oder Fähigkeit (tippe auf ein Fähigkeitssymbol, um alle Builds damit zu sehen). In SxS Overlay startet Im Spiel mitmachen direkt aus einem Build.",
   "ch.2026-11-30.2": "Builds: Zwischen Geräten synchronisieren. Ein Sync-Code hält Meine Builds in SxS Overlay und deinem Browser gleich, ohne Konto.",
   "ch.2026-11-30.3": "Meine Builds: in Ordnern ablegen und nach Ordner, Klasse oder Stufe sortieren.",

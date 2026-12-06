@@ -36,7 +36,7 @@ ${desc ? `<meta property="og:description" content="${esc(desc)}">` : ""}
 <meta property="og:image:height" content="${HEIGHT}">
 <meta property="og:image:alt" content="${esc(title)}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#e6a072">
+<meta name="theme-color" content="#38bdf8">
 <meta http-equiv="refresh" content="0;url=${esc(target)}">
 </head><body><script>location.replace(${JSON.stringify(target)})</script>
 <p><a href="${esc(target)}">Open this loadout on SxS Tools</a></p></body></html>`;

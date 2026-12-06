@@ -1779,6 +1779,7 @@ const pt: Messages = {
   "ch.2026-12-05.1": "Minhas builds: pastas dentro de pastas. Abra um nível de cada vez, crie, renomeie e exclua pastas, e mova uma build com um toque. Uma busca encontra qualquer build salva.",
   "ch.2026-12-05.2": "Capturas são lidas cerca de 40% mais rápido, o leitor fica pronto assim que abre uma página que lê capturas, e o aviso de download só aparece até o leitor ficar salvo no aparelho. Como tirar as capturas agora começa recolhido.",
   "ch.2026-12-05.3": "Várias capturas são lidas duas de cada vez, quase o dobro da velocidade, e o leitor de texto agora vem deste site em vez de outro (e funciona offline depois de carregado).",
+  "ch.2026-12-05.4": "Novas cores padrão: azul Ocean sobre um fundo azul-marinho Midnight, com ícones do app combinando. Se você escolheu suas próprias cores, elas continuam iguais; para trocar, escolha Ocean e Midnight no menu Cor.",
   "ch.2026-11-30.1": "Builds da comunidade: publique suas builds para todos, curta as que funcionam e ordene por mais curtidas, esta semana ou recentes. Filtre por nível, classe ou habilidade (toque no ícone de uma habilidade para ver todas as builds que a usam). No SxS Overlay, Acompanhar no jogo começa direto de uma build.",
   "ch.2026-11-30.2": "Builds: Sincronizar entre dispositivos. Um código de sincronização mantém Minhas builds iguais no SxS Overlay e no navegador, sem conta.",
   "ch.2026-11-30.3": "Minhas builds: organize em pastas e ordene por pasta, classe ou nível.",

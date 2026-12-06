@@ -1,15 +1,15 @@
 :root {
-  /* Pure Black background with Copper accent (the defaults); src/lib/theme.ts overrides these with the saved choice. */
-  --bg: #000000;
-  --surface: #000000;
-  --surface-2: #0d0d0d;
-  --text: #ededed;
-  --muted: #8f8f8f;
-  --line: #2a2a2a;
-  --accent: #e6a072;
-  --accent-2: #f2c29b;
-  --accent-soft: #2e1e14;
-  --on-accent: #000000;
+  /* Midnight background with Ocean accent (the defaults); src/lib/theme.ts overrides these with the saved choice. */
+  --bg: #0c0f1c;
+  --surface: #141829;
+  --surface-2: #1b2036;
+  --text: #e9ebf5;
+  --muted: #9399b5;
+  --line: #262c45;
+  --accent: #38bdf8;
+  --accent-2: #22d3ee;
+  --accent-soft: #1b3952;
+  --on-accent: #0c0f1c;
   --error: #ff7d93;
   --radius: 18px;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -16px rgb(0 0 0 / 0.6);
@@ -802,6 +802,7 @@ main:has(> .world-map) { container: worldmap / inline-size; }
 :root[data-background="plastique"] .brand-mark {
   background: linear-gradient(135deg, #ff3d7f, #ff9f1c, #f5d000, #2ec27e, #1fa2ff, #8b5cf6);
 }
+:root[data-background="plastique"] .spin-button { color: #fff; }
 .color-menu small { font-size: 0.62rem; color: var(--muted); font-weight: 600; margin-top: -3px; }
 /* ---- Class select with badges ---- */
 .class-select { position: relative; }
@@ -908,7 +909,7 @@ button.wheel-hub:disabled { cursor: progress; }
 .wheel-slot.won { background: var(--surface); box-shadow: 0 0 0 3px var(--accent-2), 0 0 16px var(--accent-2); z-index: 1; }
 .wheel-controls { display: grid; gap: 10px; justify-items: center; margin: 4px 0 12px; }
 .spin-button {
-  padding: 11px 34px; border: 0; border-radius: 999px; cursor: pointer; font-weight: 800; font-size: 1rem; letter-spacing: 0.02em; color: #fff;
+  padding: 11px 34px; border: 0; border-radius: 999px; cursor: pointer; font-weight: 800; font-size: 1rem; letter-spacing: 0.02em; color: var(--on-accent);
   background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 8px 20px -8px var(--accent); transition: transform 0.1s, opacity 0.15s;
 }
 .spin-button:hover:not(:disabled) { transform: translateY(-1px); }
