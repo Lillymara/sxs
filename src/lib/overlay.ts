@@ -7,11 +7,17 @@
 // - setStrip(dp) shrinks the panel to a strip across the top of the screen, setBar(dp) to a bar you
 //   can drag up and down, and hidePanel() tucks it away (app 0.4.0+);
 // - alarmProblems() says what would keep alarms from being heard, openAlarmSettings(which) opens the
-//   settings screen that fixes it, and testAlarm() rings one in 10 seconds (app 0.4.3+).
+//   settings screen that fixes it, and testAlarm() rings one in 10 seconds (app 0.4.3+);
+// - captureText() is capture() that also reads the screen's words with Android's text reader and
+//   sends them with the picture (app 0.4.4+).
 
-export type OverlayShot = { image?: string; error?: string };
+/** A word Android's text reader found, its box in the picture's pixels. */
+export type ShotWord = { t: string; x0: number; y0: number; x1: number; y1: number };
+/** The app's answer to capture(): the picture (or why not), and from captureText() its words. */
+export type OverlayShot = { image?: string; error?: string; words?: ShotWord[]; width?: number };
 type Bridge = {
   capture: () => void;
+  captureText?: () => void;
   version?: () => number;
   setAlarm?: (id: string, at: number, title: string, text: string) => boolean;
   setRepeatingAlarm?: (id: string, at: number, everyMinutes: number, title: string, text: string) => boolean;

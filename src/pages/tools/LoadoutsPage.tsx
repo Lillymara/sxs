@@ -399,7 +399,7 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
   const readGame = async () => {
     setReading(true);
     try {
-      fromScreen(await readGameScreen());
+      fromScreen(await readGameScreen(1, { skills: true }));
     } catch {
       setToast(t("bar.failed"));
     } finally {

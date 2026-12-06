@@ -665,9 +665,13 @@ let active = 0;
  * Reads one screenshot. `lane` (0 or 1) picks which readers to use, so two screenshots can be read
  * at the same time, one in each lane.
  */
-export async function readScreenshot(file: File, seasonHint: number, lane = 0): Promise<ScreenRead> {
+export async function readScreenshot(file: File, seasonHint: number, lane = 0, seen?: SeenText): Promise<ScreenRead> {
   active++;
   try {
+    if (seen) {
+      const skills = await skillsFromSeen(file, seen);
+      if (skills) return skills;
+    }
     return await readOne(file, seasonHint, Math.min(LANES - 1, Math.max(0, lane)));
   } catch (e) {
     if (e instanceof ReadError) throw e;
@@ -679,6 +683,24 @@ export async function readScreenshot(file: File, seasonHint: number, lane = 0): 
     // Free the canvases once no read is using them.
     if (--active === 0) releaseCanvases();
   }
+}
+
+/** Words already read from the screenshot (by the SxS Overlay app), boxes in pixels of a picture `width` wide. */
+export type SeenText = { words: { t: string; x0: number; y0: number; x1: number; y1: number }[]; width: number };
+
+/**
+ * The Skill screen from words the app already read: they show it's the Skill screen and where its
+ * Technique tab is, which is all the text this screen needs. The slots are matched by their icons as
+ * usual. Anything else (or no Technique tab) returns undefined, to be read the usual way.
+ */
+async function skillsFromSeen(file: File, seen: SeenText): Promise<ScreenRead | undefined> {
+  if (classify(seen.words.map((w) => w.t).join(" ")) !== "skills") return undefined;
+  const tab = seen.words.find((w) => /^technique$/i.test(w.t.replace(/[^a-z]/gi, "")));
+  if (!tab || !(seen.width > 0)) return undefined;
+  const canvas = await loadCanvas(file);
+  const tabY = (((tab.y0 + tab.y1) / 2) * canvas.width) / seen.width;
+  const skillSlots = await readSkillSlots(ctx2d(canvas).getImageData(0, 0, canvas.width, canvas.height), tabY);
+  return { file: file.name, kind: "skills", skillSlots };
 }
 
 async function readOne(file: File, seasonHint: number, lane: number): Promise<ScreenRead> {

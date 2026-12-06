@@ -54,7 +54,7 @@ export function FollowAlong({ title, steps, onExit }: Props) {
   const checkGame = async () => {
     setCheck("reading");
     try {
-      const r = await readGameScreen();
+      const r = await readGameScreen(1, { skills: true });
       if (r.kind !== "skills" || !r.skillSlots) return setCheck("notSkills");
       const slots = r.skillSlots;
       const m = new Set<number>();
