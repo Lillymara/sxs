@@ -16,7 +16,8 @@ import type { ToolProps } from "./props";
 /** Game names, kept in English like the rest of the game's terms. */
 const NAMES = CART_NAMES;
 
-type Status = { file: string; state: "reading" | "done" | "failed"; read?: ScreenRead; code?: string };
+type Status = { id?: number; file: string; state: "reading" | "done" | "failed"; read?: ScreenRead; code?: string };
+let nextStatus = 0;
 
 /** "2026-11-28T14:30" for a datetime-local field, in the player's own time zone. */
 const localInput = (ms: number) => {
@@ -44,16 +45,19 @@ export function CartTimerPage({ now }: ToolProps) {
     if (!files.length) return;
     setError("");
     const { readScreenshot } = await import("../../lib/screens/read");
-    for (const file of files) {
-      setStatuses((s) => [...s, { file: file.name, state: "reading" }]);
-      const done = (patch: Partial<Status>) => setStatuses((s) => s.map((x, k) => (k === s.length - 1 ? { ...x, ...patch } : x)));
-      try {
-        const r = await readScreenshot(file, 1);
-        done({ state: "done", read: r });
-        setPlan((p) => applyCartRead(p, r, at ?? shotTime(file)));
-      } catch (e) {
-        done({ state: "failed", code: (e as { code?: string })?.code ?? "READ" });
-      }
+    // Two at a time, each in its own lane; results go in in the order picked.
+    for (let i = 0; i < files.length; i += 2) {
+      const pair = files.slice(i, i + 2);
+      const ids = pair.map(() => ++nextStatus);
+      setStatuses((s) => [...s, ...pair.map((file, k): Status => ({ id: ids[k], file: file.name, state: "reading" }))]);
+      const results = await Promise.allSettled(pair.map((file, lane) => readScreenshot(file, 1, lane)));
+      results.forEach((got, k) => {
+        const done = (patch: Partial<Status>) => setStatuses((s) => s.map((x) => (x.id === ids[k] ? { ...x, ...patch } : x)));
+        if (got.status === "fulfilled") {
+          done({ state: "done", read: got.value });
+          setPlan((p) => applyCartRead(p, got.value, at ?? shotTime(pair[k])));
+        } else done({ state: "failed", code: (got.reason as { code?: string })?.code ?? "READ" });
+      });
     }
   };
 

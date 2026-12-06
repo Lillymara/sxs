@@ -13,10 +13,15 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("sxs-") && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("sxs-") && k !== CACHE && k !== READER_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
+
+// The text reader's files live in their own cache, kept across deploys: each version has its own
+// folder (/tesseract/<version>/), so a file at an address never changes.
+const READER_CACHE = "sxs-reader";
+const READER_PATH = /^\/tesseract\/([^/]+)\//;
 
 const keep = (url) =>
   url.origin === self.location.origin || url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
@@ -25,7 +30,25 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (!keep(url)) return; // e.g. the text reader's engine from its CDN: left to the browser
+  if (!keep(url)) return;
+
+  const reader = url.origin === self.location.origin && READER_PATH.exec(url.pathname);
+  if (reader) {
+    event.respondWith(
+      caches.open(READER_CACHE).then(async (c) => {
+        const hit = await c.match(req);
+        if (hit) return hit;
+        const res = await fetch(req);
+        if (res.ok) {
+          await c.put(req, res.clone());
+          // Drop other versions' files.
+          for (const k of await c.keys()) if (READER_PATH.exec(new URL(k.url).pathname)?.[1] !== reader[1]) await c.delete(k);
+        }
+        return res;
+      }),
+    );
+    return;
+  }
 
   if (req.mode === "navigate") {
     // Standalone pages (any .html file other than the app's own index.html) aren't the app: leave them

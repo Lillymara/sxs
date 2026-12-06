@@ -1783,6 +1783,7 @@ export const en = {
   "ch.2026-12-01.1": "Loadout links are now short (l.lmthings.com/AbC123), and the picture Discord shows for them is laid out like Follow along: techniques in cast order, then charms and Fantomon, each numbered.",
   "ch.2026-12-05.1": "My loadouts: folders inside folders. Open them one level at a time, make, rename and delete them, and move a loadout with one tap. A search box finds any saved loadout.",
   "ch.2026-12-05.2": "Screenshots read about 40% faster, the reader gets ready as soon as a page that reads screenshots opens, and the download note only shows until the reader is first saved on the device. How to take the screenshots now starts folded.",
+  "ch.2026-12-05.3": "Several screenshots are read two at a time, nearly twice as fast, and the text reader now comes from this site instead of another one (it also works offline once it's loaded).",
   "ch.2026-11-30.1": "Community Builds: publish your loadouts for everyone, like the ones that work, and sort by most liked, this week or newest. Filter by tier, class or a skill (tap any skill icon to see every build using it). In SxS Overlay, Follow along in game starts straight from a build.",
   "ch.2026-11-30.2": "Loadouts: Sync between devices. A sync code keeps My loadouts the same in SxS Overlay and your browser, with no account.",
   "ch.2026-11-30.3": "My loadouts: file loadouts in folders, and sort them by folder, class or tier.",

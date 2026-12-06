@@ -1776,6 +1776,7 @@ const es: Messages = {
   "ch.2026-12-01.1": "Los enlaces de builds ahora son cortos (l.lmthings.com/AbC123), y la imagen que muestra Discord sigue el estilo de Seguir: técnicas en orden de lanzamiento, luego amuletos y Fantomon, cada uno numerado.",
   "ch.2026-12-05.1": "Mis builds: carpetas dentro de carpetas. Ábrelas nivel a nivel, créalas, renómbralas y bórralas, y mueve una build con un toque. Un buscador encuentra cualquier build guardada.",
   "ch.2026-12-05.2": "Las capturas se leen un 40 % más rápido, el lector se prepara en cuanto abres una página que lee capturas, y el aviso de descarga solo sale hasta que el lector queda guardado en el dispositivo. Cómo hacer las capturas ahora empieza plegado.",
+  "ch.2026-12-05.3": "Varias capturas se leen de dos en dos, casi el doble de rápido, y el lector de texto ahora viene de este sitio en lugar de otro (y funciona sin conexión una vez cargado).",
   "ch.2026-11-30.1": "Builds de la comunidad: publica tus builds para todos, dale me gusta a las que funcionan y ordena por más gustadas, esta semana o recientes. Filtra por nivel, clase o habilidad (toca el icono de una habilidad para ver todas las builds que la usan). En SxS Overlay, Seguir en el juego empieza directamente desde una build.",
   "ch.2026-11-30.2": "Builds: Sincronizar entre dispositivos. Un código de sincronización mantiene Mis builds iguales en SxS Overlay y tu navegador, sin cuenta.",
   "ch.2026-11-30.3": "Mis builds: guárdalas en carpetas y ordénalas por carpeta, clase o nivel.",

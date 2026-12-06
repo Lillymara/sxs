@@ -1,5 +1,5 @@
 // Runs text recognition on game screenshots in the browser. Nothing leaves the device: the
-// recognizer (Tesseract.js) downloads once when first used and runs locally.
+// recognizer (Tesseract.js, served by this site) downloads once when first used and runs locally.
 import type { PSM, Worker } from "tesseract.js";
 import {
   CART_ROWS,
@@ -250,8 +250,10 @@ function crop(src: HTMLCanvasElement, x0: number, y0: number, x1: number, y1: nu
 
 /** Stops every reader so the next read starts fresh (after one stalls or fails). */
 export async function resetReaders() {
-  const all = [workerPromise, pageTwoPromise, rowWorkerPromise, topWorkerPromise];
-  workerPromise = pageTwoPromise = rowWorkerPromise = topWorkerPromise = null;
+  const all = [...pages, ...digits, topWorkerPromise];
+  pages.fill(null);
+  digits.fill(null);
+  topWorkerPromise = null;
   await Promise.all(all.map((p) => p?.then((w) => w.terminate()).catch(() => undefined)));
 }
 
@@ -259,38 +261,50 @@ const loadFailed = (e: unknown): never => {
   throw new ReadError("LOAD", `The text reader didn't download: ${(e as Error)?.message ?? e}`);
 };
 
+/** The reader's files, served by this site (see vite.config.ts); a test can point them elsewhere. */
+const READER = new URL(`${import.meta.env.BASE_URL}${__READER_DIR__}/`, location.href).href;
+export const readerFiles: { workerPath?: string; corePath?: string; langPath?: string; cachePath?: string } = {
+  workerPath: `${READER}worker.min.js`,
+  // A folder: the engine picks its SIMD build where the device supports it.
+  corePath: READER,
+  // The model is kept in the browser's storage after the first download, under the same name as before.
+  langPath: READER,
+};
+const makeWorker = () => import("tesseract.js").then(({ createWorker }) => createWorker("eng", 1, { ...readerFiles }));
 const pageReader = () =>
-  import("tesseract.js")
-    .then(({ createWorker }) => createWorker("eng"))
+  makeWorker()
     .then((w) => {
       markReaderCached();
       return w;
     })
     .catch(loadFailed);
 
-let workerPromise: Promise<Worker> | null = null;
-let pageTwoPromise: Promise<Worker> | null = null;
-let rowWorkerPromise: Promise<Worker> | null = null;
-/** The page reader, loaded on first use. */
-export function getWorker(): Promise<Worker> {
-  workerPromise ??= pageReader();
-  workerPromise.catch(() => (workerPromise = null));
-  return workerPromise;
-}
-/** A second page reader, so the plain and sharpened passes over a screenshot run side by side. */
-function getPageTwo(): Promise<Worker> {
-  pageTwoPromise ??= pageReader();
-  pageTwoPromise.catch(() => (pageTwoPromise = null));
-  return pageTwoPromise;
-}
 /**
- * Starts loading both page readers in the background, so they're ready by the time a screenshot is
- * picked. Only once this browser has the files cached (or `force`), so nobody downloads them unasked.
+ * Screenshots can be read two at a time, each in its own lane. A lane has two page readers (the plain
+ * and sharpened passes run side by side) and its own digit reader, so the lanes never change each
+ * other's reader settings.
+ */
+export const LANES = 2;
+const pages: (Promise<Worker> | null)[] = Array(LANES * 2).fill(null);
+const digits: (Promise<Worker> | null)[] = Array(LANES).fill(null);
+function page(i: number): Promise<Worker> {
+  const p = (pages[i] ??= pageReader());
+  p.catch(() => {
+    if (pages[i] === p) pages[i] = null;
+  });
+  return p;
+}
+/** The page reader, loaded on first use. */
+export const getWorker = () => page(0);
+/**
+ * Starts loading the first lane's page readers in the background, so they're ready by the time a
+ * screenshot is picked. Only once this browser has the files cached (or `force`), so nobody downloads
+ * them unasked.
  */
 export function warmReaders(force = false) {
   if (!force && !readerCached()) return;
-  void getWorker().catch(() => undefined);
-  void getPageTwo().catch(() => undefined);
+  void page(0).catch(() => undefined);
+  void page(1).catch(() => undefined);
 }
 /**
  * A second reader for digits only, so the page reader's settings never change. Every use sets both
@@ -304,10 +318,12 @@ const DIGIT_MODES = {
   topBar: { tessedit_char_whitelist: "0123456789.KMB+", tessedit_pageseg_mode: SINGLE_LINE },
   cost: { tessedit_char_whitelist: "0123456789.KMB/", tessedit_pageseg_mode: SINGLE_LINE },
 };
-export async function getDigitWorker(mode: keyof typeof DIGIT_MODES): Promise<Worker> {
-  rowWorkerPromise ??= import("tesseract.js").then(({ createWorker }) => createWorker("eng")).catch(loadFailed);
-  rowWorkerPromise.catch(() => (rowWorkerPromise = null));
-  const w = await rowWorkerPromise;
+export async function getDigitWorker(mode: keyof typeof DIGIT_MODES, lane = 0): Promise<Worker> {
+  const p = (digits[lane] ??= makeWorker().catch(loadFailed));
+  p.catch(() => {
+    if (digits[lane] === p) digits[lane] = null;
+  });
+  const w = await p;
   await w.setParameters(DIGIT_MODES[mode]);
   return w;
 }
@@ -318,8 +334,7 @@ export async function getDigitWorker(mode: keyof typeof DIGIT_MODES): Promise<Wo
  */
 let topWorkerPromise: Promise<Worker> | null = null;
 async function getTopWorker(): Promise<Worker> {
-  topWorkerPromise ??= import("tesseract.js").then(async ({ createWorker }) => {
-    const w = await createWorker("eng");
+  topWorkerPromise ??= makeWorker().then(async (w) => {
     await w.setParameters(DIGIT_MODES.topBar);
     return w;
   }).catch(loadFailed);
@@ -335,17 +350,17 @@ async function recognize(worker: Worker, canvas: HTMLCanvasElement): Promise<{ t
 }
 
 /** Read each badge separately when the whole gear area misses a badge. */
-async function readGear(file: File): Promise<number[] | undefined> {
+async function readGear(file: File, lane: number): Promise<number[] | undefined> {
   const band = await gearBand(file);
-  const badges = await recognize(await getDigitWorker("gearBadges"), band);
+  const badges = await recognize(await getDigitWorker("gearBadges", lane), band);
   const complete = parseGearBadges(badges.words);
   if (complete) return complete;
   // White badge digits (some screens): read again keeping white text too.
   const whiteBand = await gearBand(file, true);
-  const whiteRead = parseGearBadges((await recognize(await getDigitWorker("gearBadges"), whiteBand)).words, true);
+  const whiteRead = parseGearBadges((await recognize(await getDigitWorker("gearBadges", lane), whiteBand)).words, true);
   if (whiteRead) return whiteRead;
 
-  const worker = await getDigitWorker("gearSlot");
+  const worker = await getDigitWorker("gearSlot", lane);
   // Badge centers in the uncropped Character screen, in the planner's top-to-bottom order.
   const centers = [
     [0.885, 0.363],
@@ -385,7 +400,7 @@ async function readGear(file: File): Promise<number[] | undefined> {
  * The Character screen's "438K/1.53M" read up close: the word found on the scaled screen, cut from
  * the full-size screenshot, enlarged on white and read with a digits-only reader.
  */
-async function readXpClose(file: File, canvas: HTMLCanvasElement, words: Word[]): Promise<{ xp?: string; need?: string }> {
+async function readXpClose(file: File, canvas: HTMLCanvasElement, words: Word[], lane: number): Promise<{ xp?: string; need?: string }> {
   // The EXP figures carry K, M or B ("3.23M/3.54M"); the level beside it ("109/110") doesn't.
   const word = words.find((w) => /\d[\d.,]*[KMB]?\s*\/\s*\d[\d.,]*[KMB]/i.test(w.text));
   if (!word) return {};
@@ -404,7 +419,7 @@ async function readXpClose(file: File, canvas: HTMLCanvasElement, words: Word[])
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(full, sx, sy, sw, sh, 0, 0, big.width, big.height);
-  const reader = await getDigitWorker("cost");
+  const reader = await getDigitWorker("cost", lane);
   return parseCharacterXp((await reader.recognize(big)).data.text);
 }
 
@@ -413,7 +428,7 @@ async function readXpClose(file: File, canvas: HTMLCanvasElement, words: Word[])
  * pass splits its digits ("Level 1 1 0, 20"): the digits sit just right of the word "Level", about
  * twice its height, on the same baseline.
  */
-async function readLevelClose(file: File, canvas: HTMLCanvasElement, words: Word[]): Promise<number | undefined> {
+async function readLevelClose(file: File, canvas: HTMLCanvasElement, words: Word[], lane: number): Promise<number | undefined> {
   const word = words.find((w) => /^level$/i.test(w.text.trim()));
   if (!word) return undefined;
   const full = await fullCanvas(file);
@@ -432,7 +447,7 @@ async function readLevelClose(file: File, canvas: HTMLCanvasElement, words: Word
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(full, sx, sy, sw, sh, 0, 0, big.width, big.height);
-  const reader = await getDigitWorker("cost");
+  const reader = await getDigitWorker("cost", lane);
   const text = (await reader.recognize(big)).data.text.replace(/\s+/g, "");
   return parseLevelShown(text.replace(/^(\d{1,3})\/?(\d{1,3})$/, "$1/$2").replace(/\//, " / ").trim());
 }
@@ -526,7 +541,7 @@ function inkCanvas(ink: Ink): HTMLCanvasElement {
  * Backpack: find every item icon, identify the ones the planner uses, and read each one's count from
  * its corner plate. Rola comes from the first number in the top bar.
  */
-async function readBackpack(full: HTMLCanvasElement): Promise<Pick<ScreenRead, "bag" | "rola">> {
+async function readBackpack(full: HTMLCanvasElement, lane: number): Promise<Pick<ScreenRead, "bag" | "rola">> {
   const work = newCanvas();
   work.width = ICON_WORK;
   work.height = Math.round((full.height * ICON_WORK) / full.width);
@@ -534,7 +549,7 @@ async function readBackpack(full: HTMLCanvasElement): Promise<Pick<ScreenRead, "
   const scale = full.width / work.width;
   const icons = findIcons(pixels(work)).map((b) => ({ x: b.x * scale, y: b.y * scale, w: b.w * scale, h: b.h * scale }));
   const templates = await bagTemplates();
-  const rola = await readTopRola(full);
+  const rola = await readTopRola(full, lane);
 
   // Identify first; if two icons look like the same item, keep the closer match.
   const best = new Map<BagItem, { distance: number; icon: (typeof icons)[number] }>();
@@ -543,7 +558,7 @@ async function readBackpack(full: HTMLCanvasElement): Promise<Pick<ScreenRead, "
     if (match && (!best.has(match.item) || match.distance < best.get(match.item)!.distance)) best.set(match.item, { distance: match.distance, icon });
   }
 
-  const counter = await getDigitWorker("count");
+  const counter = await getDigitWorker("count", lane);
   const bag: Partial<Record<BagItem, number>> = {};
   for (const [item, { icon }] of best) {
     const corner = crop(full, icon.x + icon.w * 0.2, icon.y + icon.h * 0.6, icon.x + icon.w * 0.99, icon.y + icon.h * 0.97);
@@ -571,7 +586,7 @@ async function readBackpack(full: HTMLCanvasElement): Promise<Pick<ScreenRead, "
  * Rola: the first amount in the top bar. The K/M after it sits right against a + button and is
  * sometimes dropped, so try the bar as is and enlarged, and prefer a read that keeps its K/M/B.
  */
-async function readTopRola(full: HTMLCanvasElement): Promise<number | undefined> {
+async function readTopRola(full: HTMLCanvasElement, lane: number): Promise<number | undefined> {
   const top = crop(full, full.width * 0.4, full.height * 0.025, full.width, full.height * 0.1);
   const big = newCanvas();
   big.width = top.width * 2;
@@ -588,7 +603,7 @@ async function readTopRola(full: HTMLCanvasElement): Promise<number | undefined>
   ectx.drawImage(top, 0, 0, enlarged.width, enlarged.height);
   const number = firstPillNumber(pixels(enlarged));
   if (number) {
-    const text = (await (await getDigitWorker("count")).recognize(inkCanvas(number))).data.text.replace(/\s/g, "");
+    const text = (await (await getDigitWorker("count", lane)).recognize(inkCanvas(number))).data.text.replace(/\s/g, "");
     const value = parseAmount(text);
     if (/^\d[\d.]*[KMB]$/.test(text) && Number.isFinite(value)) return value;
   }
@@ -608,13 +623,13 @@ async function readTopRola(full: HTMLCanvasElement): Promise<number | undefined>
  * Furniture Upgrade: find the Upgrade Cost chips, tell each material by its icon's colour, and read
  * the "have/need" amounts on the plate under it.
  */
-async function readCosts(full: HTMLCanvasElement): Promise<UpgradeCost[]> {
+async function readCosts(full: HTMLCanvasElement, lane: number): Promise<UpgradeCost[]> {
   const work = newCanvas();
   work.width = ICON_WORK;
   work.height = Math.round((full.height * ICON_WORK) / full.width);
   smoothDraw(work, full);
   const s = full.width / work.width;
-  const reader = await getDigitWorker("cost");
+  const reader = await getDigitWorker("cost", lane);
   const all = pixels(full);
   const costs: UpgradeCost[] = [];
   for (const chip of findChips(pixels(work))) {
@@ -644,10 +659,16 @@ async function readCosts(full: HTMLCanvasElement): Promise<UpgradeCost[]> {
   return costs;
 }
 
-/** Reads one screenshot. `seasonHint` is used to turn EXP into a level when the screenshot set has no season screen. */
-export async function readScreenshot(file: File, seasonHint: number): Promise<ScreenRead> {
+/** `seasonHint` turns EXP into a level when the screenshot set has no season screen. */
+let active = 0;
+/**
+ * Reads one screenshot. `lane` (0 or 1) picks which readers to use, so two screenshots can be read
+ * at the same time, one in each lane.
+ */
+export async function readScreenshot(file: File, seasonHint: number, lane = 0): Promise<ScreenRead> {
+  active++;
   try {
-    return await readOne(file, seasonHint);
+    return await readOne(file, seasonHint, Math.min(LANES - 1, Math.max(0, lane)));
   } catch (e) {
     if (e instanceof ReadError) throw e;
     // A canvas the browser couldn't make shows up as a failed draw or a missing image.
@@ -655,12 +676,13 @@ export async function readScreenshot(file: File, seasonHint: number): Promise<Sc
     if (/memory|allocation|canvas|null/i.test(msg)) throw new ReadError("MEM", msg);
     throw new ReadError("READ", msg);
   } finally {
-    releaseCanvases();
+    // Free the canvases once no read is using them.
+    if (--active === 0) releaseCanvases();
   }
 }
 
-async function readOne(file: File, seasonHint: number): Promise<ScreenRead> {
-  const [worker, two] = await Promise.all([getWorker(), getPageTwo()]);
+async function readOne(file: File, seasonHint: number, lane: number): Promise<ScreenRead> {
+  const [worker, two] = await Promise.all([page(lane * 2), page(lane * 2 + 1)]);
   const canvas = await loadCanvas(file);
   const sharpCanvas = masked(canvas);
   // Two readers, one pass each, at the same time: about half the wait of reading one after the other.
@@ -695,14 +717,14 @@ async function readOne(file: File, seasonHint: number): Promise<ScreenRead> {
   }
   const out: ScreenRead = { file: file.name, kind };
   if (skillSlots) out.skillSlots = skillSlots;
-  if (kind === "backpack" && full) Object.assign(out, await readBackpack(full));
+  if (kind === "backpack" && full) Object.assign(out, await readBackpack(full, lane));
 
   if (kind === "upgrade") {
     full ??= await fullCanvas(file);
     out.upgrade = {
       item: upgradeItem(plain.text) ?? upgradeItem(sharp.text),
       ...upgradeLevels(plain.words),
-      costs: await readCosts(full),
+      costs: await readCosts(full, lane),
     };
     if (out.upgrade.from === undefined) Object.assign(out.upgrade, upgradeLevels(sharp.words));
   }
@@ -718,13 +740,13 @@ async function readOne(file: File, seasonHint: number): Promise<ScreenRead> {
     // The plain pass reads these digits more faithfully than the cleaned one.
     let xp = parseCharacterXp(plain.text).need ? parseCharacterXp(plain.text) : parseCharacterXp(sharp.text);
     // The EXP line is small grey text: read it again on its own, enlarged, with digits only.
-    const close = await readXpClose(file, canvas, [...plain.words, ...sharp.words]);
+    const close = await readXpClose(file, canvas, [...plain.words, ...sharp.words], lane);
     if (close.need) xp = close;
     Object.assign(out, xp);
-    out.levelSeen = parseLevelShown(plain.text) ?? parseLevelShown(sharp.text) ?? (await readLevelClose(file, canvas, plain.words));
+    out.levelSeen = parseLevelShown(plain.text) ?? parseLevelShown(sharp.text) ?? (await readLevelClose(file, canvas, plain.words, lane));
     const level = pickLevel(seasonHint, xp.need, out.levelSeen);
     if (level) out.level = level;
-    out.gear = await readGear(file);
+    out.gear = await readGear(file, lane);
   }
 
   if (kind === "progression") {
@@ -745,7 +767,7 @@ async function readOne(file: File, seasonHint: number): Promise<ScreenRead> {
       : (cartRowCentres(words) ?? (title ? cartBarsFromPixels(pixels(canvas), (title.bbox.y0 + title.bbox.y1) / 2) : null));
     if (inOrder) out.cart = inOrder;
     if (rows) {
-      const rowWorker = await getDigitWorker("cartRow");
+      const rowWorker = await getDigitWorker("cartRow", lane);
       out.cart = {};
       const used = new Set<Word>();
       for (let k = 0; k < CART_ROWS.length; k++) {

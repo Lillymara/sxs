@@ -138,37 +138,47 @@ export function ScreenshotImport({ season, onApply, scope = "planner" }: { seaso
     try {
       const { readScreenshot, releaseCanvases, resetReaders } = await import("../../lib/screens/read");
       const reads: ScreenRead[] = [...earlier];
-      const once = (f: File) =>
+      const once = (f: File, lane = 0) =>
         Promise.race([
-          readScreenshot(f, season),
+          readScreenshot(f, season, lane),
           pause(TIME_LIMIT).then(() => {
             throw Object.assign(new Error("Timed out"), { code: "SLOW" });
           }),
         ]);
-      for (let i = 0; i < files.length; i++) {
-        const at = start + i;
+      const codeOf = (e: unknown) => ((e as { code?: ErrorCode }).code ?? "READ") as ErrorCode;
+      const failure = (e: unknown) => ({ code: codeOf(e), detail: String((e as Error)?.message ?? e).slice(0, 500) });
+      // Two at a time: each screenshot of a pair is read in its own lane.
+      for (let i = 0; i < files.length; i += 2) {
+        const pair = files.slice(i, i + 2);
         note(i);
-        setStatuses((s) => s.map((x, j) => (j === at ? { ...x, state: "reading" } : x)));
-        let last: { code: ErrorCode; detail: string } | null = null;
-        // A failed read gets one more go after memory is freed and the reader restarted.
-        for (let attempt = 1; attempt <= 2; attempt++) {
+        setStatuses((s) => s.map((x, j) => (j >= start + i && j < start + i + pair.length ? { ...x, state: "reading" } : x)));
+        const first = await Promise.allSettled(pair.map((f, lane) => once(f, lane)));
+        for (let k = 0; k < pair.length; k++) {
+          const at = start + i + k;
+          const got = first[k];
+          if (got.status === "fulfilled") {
+            reads.push(got.value);
+            setStatuses((s) => s.map((x, j) => (j === at ? { ...x, state: "done", read: got.value, tries: 1 } : x)));
+            continue;
+          }
+          let last: { code: ErrorCode; detail: string } | null = failure(got.reason);
+          if (last.code === "LOAD") throw got.reason;
+          // A failed read gets one more go, on its own, after memory is freed and the readers restarted.
+          releaseCanvases();
+          if (last.code === "SLOW" || last.code === "READ") await resetReaders();
+          await pause(400);
           try {
-            const r = await once(files[i]);
+            const r = await once(pair[k]);
             reads.push(r);
             last = null;
-            setStatuses((s) => s.map((x, j) => (j === at ? { ...x, state: "done", read: r, tries: attempt } : x)));
-            break;
+            setStatuses((s) => s.map((x, j) => (j === at ? { ...x, state: "done", read: r, tries: 2 } : x)));
           } catch (e) {
-            const code = ((e as { code?: ErrorCode }).code ?? "READ") as ErrorCode;
-            last = { code, detail: String((e as Error)?.message ?? e).slice(0, 500) };
-            if (code === "LOAD") throw e;
-            releaseCanvases();
-            if (code === "SLOW" || code === "READ") await resetReaders();
-            await pause(400);
+            last = failure(e);
+            if (last.code === "LOAD") throw e;
           }
+          if (last) setStatuses((s) => s.map((x, j) => (j === at ? { ...x, state: "failed", code: last!.code, detail: last!.detail, tries: 2 } : x)));
         }
-        if (last) setStatuses((s) => s.map((x, j) => (j === at ? { ...x, state: "failed", code: last!.code, detail: last!.detail, tries: 2 } : x)));
-        // A breather between screenshots lets the browser tidy up memory.
+        // A breather between pairs lets the browser tidy up memory.
         await pause(150);
       }
       setFound(mergeReads(reads, season));
