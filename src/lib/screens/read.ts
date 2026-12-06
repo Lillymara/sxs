@@ -25,6 +25,7 @@ import { findChips, iconColour, nearestItem, parseCost, plateInk, upgradeItem, u
 
 /** One Upgrade Cost chip: the material, and what you have and need, as numbers and as the game shows them. */
 import { readSkillSlots, type SkillsRead } from "./skills";
+import { markReaderCached, readerCached } from "./warm";
 export type UpgradeCost = { item: CartItem; have: number; need: number; haveText: string; needText: string };
 
 export interface ScreenRead {
@@ -249,8 +250,8 @@ function crop(src: HTMLCanvasElement, x0: number, y0: number, x1: number, y1: nu
 
 /** Stops every reader so the next read starts fresh (after one stalls or fails). */
 export async function resetReaders() {
-  const all = [workerPromise, rowWorkerPromise, topWorkerPromise];
-  workerPromise = rowWorkerPromise = topWorkerPromise = null;
+  const all = [workerPromise, pageTwoPromise, rowWorkerPromise, topWorkerPromise];
+  workerPromise = pageTwoPromise = rowWorkerPromise = topWorkerPromise = null;
   await Promise.all(all.map((p) => p?.then((w) => w.terminate()).catch(() => undefined)));
 }
 
@@ -258,13 +259,38 @@ const loadFailed = (e: unknown): never => {
   throw new ReadError("LOAD", `The text reader didn't download: ${(e as Error)?.message ?? e}`);
 };
 
+const pageReader = () =>
+  import("tesseract.js")
+    .then(({ createWorker }) => createWorker("eng"))
+    .then((w) => {
+      markReaderCached();
+      return w;
+    })
+    .catch(loadFailed);
+
 let workerPromise: Promise<Worker> | null = null;
+let pageTwoPromise: Promise<Worker> | null = null;
 let rowWorkerPromise: Promise<Worker> | null = null;
 /** The page reader, loaded on first use. */
 export function getWorker(): Promise<Worker> {
-  workerPromise ??= import("tesseract.js").then(({ createWorker }) => createWorker("eng")).catch(loadFailed);
+  workerPromise ??= pageReader();
   workerPromise.catch(() => (workerPromise = null));
   return workerPromise;
+}
+/** A second page reader, so the plain and sharpened passes over a screenshot run side by side. */
+function getPageTwo(): Promise<Worker> {
+  pageTwoPromise ??= pageReader();
+  pageTwoPromise.catch(() => (pageTwoPromise = null));
+  return pageTwoPromise;
+}
+/**
+ * Starts loading both page readers in the background, so they're ready by the time a screenshot is
+ * picked. Only once this browser has the files cached (or `force`), so nobody downloads them unasked.
+ */
+export function warmReaders(force = false) {
+  if (!force && !readerCached()) return;
+  void getWorker().catch(() => undefined);
+  void getPageTwo().catch(() => undefined);
 }
 /**
  * A second reader for digits only, so the page reader's settings never change. Every use sets both
@@ -634,11 +660,11 @@ export async function readScreenshot(file: File, seasonHint: number): Promise<Sc
 }
 
 async function readOne(file: File, seasonHint: number): Promise<ScreenRead> {
-  const worker = await getWorker();
+  const [worker, two] = await Promise.all([getWorker(), getPageTwo()]);
   const canvas = await loadCanvas(file);
   const sharpCanvas = masked(canvas);
-  const plain = await recognize(worker, canvas);
-  const sharp = await recognize(worker, sharpCanvas);
+  // Two readers, one pass each, at the same time: about half the wait of reading one after the other.
+  const [plain, sharp] = await Promise.all([recognize(worker, canvas), recognize(two, sharpCanvas)]);
   const text = `${plain.text}\n${sharp.text}`;
   let kind = classify(text);
   let skillSlots: SkillsRead | undefined;

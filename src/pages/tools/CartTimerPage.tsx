@@ -8,6 +8,7 @@ import { CART_ITEMS, type CartItem } from "../../lib/screens/upgrade";
 import type { ScreenRead } from "../../lib/screens/read";
 import { applyCartRead, CART_NAMES, cartWait, EMPTY_PLAN, shotTime, type CartPlan, type CostLine } from "../../lib/cartTimer";
 import { dataUrlFile, overlay, type OverlayShot } from "../../lib/overlay";
+import { readerCached, warmReadersSoon } from "../../lib/screens/warm";
 import { AlarmControls } from "../../components/AlarmControls";
 import { KeepOnScreen } from "../../components/TimersBar";
 import type { ToolProps } from "./props";
@@ -31,6 +32,7 @@ export function CartTimerPage({ now }: ToolProps) {
   const [grabbing, setGrabbing] = useState(false);
   const [error, setError] = useState("");
   const inOverlay = !!overlay();
+  useEffect(() => warmReadersSoon(), []);
 
   const busy = statuses.some((s) => s.state === "reading");
   const fmt = (n: number) => Math.round(n).toLocaleString(locale);
@@ -109,7 +111,7 @@ export function CartTimerPage({ now }: ToolProps) {
                 });
               }}
             />
-            <span>{busy ? t("si.reading") : t("ct.choose")}</span>
+            <span>{busy ? t(readerCached() ? "si.readingShort" : "si.reading") : t("ct.choose")}</span>
           </label>
           {inOverlay && (
             <button

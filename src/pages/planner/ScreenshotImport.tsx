@@ -7,6 +7,7 @@ import { CART_KEYS, mergeReads, readGearPieces, type CartKey, type Found } from 
 import { rich, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { dataUrlFile, overlay, type OverlayShot } from "../../lib/overlay";
+import { readerCached, warmReadersSoon } from "../../lib/screens/warm";
 
 const CART_LABELS: Record<CartKey, string> = { rola: "Rola", ore: "Ore", essence: "Essence", sand: "Sand", treats: "Treats" };
 const TOOL_LABELS = { ore: "Iron Hammers", rola: "Gold Pickaxes", essence: "Worn Knuckles", sand: "Sand Shovels" } as const;
@@ -91,6 +92,8 @@ export function ScreenshotImport({ season, onApply, scope = "planner" }: { seaso
   const fillLabel = timer ? t("si.fillTimer") : t("si.fillPlanner");
   const errText = (code: string) => t(`si.err.${code}` as MessageKey);
   const [open, setOpen] = useState(false);
+  // Load the reader while the player reads the panel, so the first screenshot doesn't wait for it.
+  useEffect(() => (open ? warmReadersSoon(0) : undefined), [open]);
   const [statuses, setStatuses] = useState<Status[]>([]);
   const [found, setFound] = useState<Found | null>(null);
   const [error, setError] = useState("");
@@ -307,7 +310,7 @@ export function ScreenshotImport({ season, onApply, scope = "planner" }: { seaso
         {timer ? t("si.introTimer") : t("si.introPlanner")}
       </p>
 
-      <details className="shot-guide" open={statuses.length === 0}>
+      <details className="shot-guide">
         <summary>{t("si.how")}</summary>
         <ol className="shot-steps">
           {guide.map((g, i) => (
@@ -360,7 +363,7 @@ export function ScreenshotImport({ season, onApply, scope = "planner" }: { seaso
         />
         <span>
           {busy
-            ? t("si.reading")
+            ? t(readerCached() ? "si.readingShort" : "si.reading")
             : statuses.length
               ? t("si.addMore")
               : t("si.choose")}

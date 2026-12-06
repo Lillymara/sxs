@@ -9,6 +9,7 @@ import { canStrip, overlay } from "../../lib/overlay";
 import { readGameScreen } from "../../lib/gameShot";
 import type { ScreenRead } from "../../lib/screens/read";
 import { classFit, slotsForClass } from "../../lib/screens/skills";
+import { warmReadersSoon } from "../../lib/screens/warm";
 import { Icon } from "../../components/Icon";
 import { GRADE_RANKS, gradeOfRank, rowText, type Explorer } from "../../lib/explorer";
 import { buildFantomons } from "../../lib/fantomonView";
@@ -64,6 +65,7 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
   const [following, setFollowing] = useState(false);
   const [reading, setReading] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
+  useEffect(() => warmReadersSoon(), []);
   /** Your level and combat rank: the fixed part of skill numbers grows with both. Kept per browser. */
   const [sortPref, setSortPref] = usePersistentState<{ by: "newest" | "folder" | "class" | "tier" }>("sxs.loadoutSort", { by: "newest" });
   const sortBy = sortPref.by;
@@ -442,24 +444,70 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
     setSaved((x) => ({ ...x, items: x.items.map((it) => (it.id === s.id ? { ...it, title: name, editedAt: Date.now() } : it)) }));
     if (editingId === s.id) edit({ title: name });
   };
-  const folders = useMemo(() => [...new Set(saved.items.map((x) => x.folder).filter((f): f is string => !!f))].sort((a, b) => a.localeCompare(b)), [saved.items]);
-  /** Files a loadout in a folder (typed, so any name works; empty takes it out). */
-  const fileIn = (s: SavedLoadout) => {
-    const answer = window.prompt(folders.length ? t("lo.folderPromptHave", { names: folders.join(", ") }) : t("lo.folderPrompt"), s.folder ?? "");
-    if (answer === null) return;
-    const typed = answer.trim().slice(0, 30);
-    // Match an existing folder however it's capitalised.
-    const folder = folders.find((f) => f.toLowerCase() === typed.toLowerCase()) ?? typed;
+  // Folders nest: a loadout's folder is a path like "PvP/1v1". Folders made before anything is filed
+  // in them are kept in `made`, on this device only (a folder with loadouts in it syncs with them).
+  const [folderPref, setFolderPref] = usePersistentState<{ at: string; made: string[] }>("sxs.loadoutFolders", { at: "", made: [] });
+  const folders = useMemo(() => {
+    const all = new Set<string>();
+    const add = (path?: string) => {
+      for (let p = path ?? ""; p; p = parentOf(p)) all.add(p);
+    };
+    saved.items.forEach((x) => add(x.folder));
+    folderPref.made.forEach(add);
+    return [...all].sort(comparePaths);
+  }, [saved.items, folderPref.made]);
+  /** The folder open in the Folders view ("" is the top), if it still exists. */
+  const at = folderPref.at && folders.includes(folderPref.at) ? folderPref.at : "";
+  const openFolder = (path: string) => setFolderPref((f) => ({ ...f, at: path }));
+  /** Changes the folder of every loadout `move` gives a new path for, so the change syncs. */
+  const refile = (move: (folder: string) => string | null) =>
+    setSaved((x) => ({
+      ...x,
+      items: x.items.map((it) => {
+        const to = move(it.folder ?? "");
+        if (to === null || to === (it.folder ?? "")) return it;
+        const { folder: _old, ...rest } = it;
+        return { ...rest, ...(to ? { folder: to } : {}), editedAt: Date.now() };
+      }),
+    }));
+  const moveTo = (s: SavedLoadout, path: string) => {
     setSaved((x) => ({
       ...x,
       items: x.items.map((it) => {
         if (it.id !== s.id) return it;
         const { folder: _old, ...rest } = it;
-        return { ...rest, ...(folder ? { folder } : {}), editedAt: Date.now() };
+        return { ...rest, ...(path ? { folder: path } : {}), editedAt: Date.now() };
       }),
     }));
-    if (folder && sortBy === "newest") setSortBy("folder");
+    if (path && sortBy === "newest") setSortBy("folder");
   };
+  /** Asks for a name and makes a folder inside `parent`. Returns its path, or "" if cancelled. */
+  const newFolder = (parent: string) => {
+    const name = cleanFolderName(window.prompt(t("lo.newFolderPrompt")) ?? "");
+    if (!name) return "";
+    const path = joinPath(parent, name);
+    // An existing folder however it's capitalised.
+    const found = folders.find((f) => f.toLowerCase() === path.toLowerCase()) ?? path;
+    setFolderPref((f) => ({ ...f, made: f.made.includes(found) ? f.made : [...f.made, found] }));
+    return found;
+  };
+  const renameFolder = (path: string) => {
+    const name = cleanFolderName(window.prompt(t("lo.renameFolderPrompt"), leafOf(path)) ?? "");
+    if (!name || name === leafOf(path)) return;
+    const to = joinPath(parentOf(path), name);
+    const swap = (f: string) => (f === path || f.startsWith(path + SEP) ? to + f.slice(path.length) : f);
+    refile((f) => (f ? swap(f) : null));
+    setFolderPref((f) => ({ at: swap(f.at), made: [...new Set(f.made.map(swap))] }));
+  };
+  /** Deletes a folder; nothing in it is deleted: its loadouts and folders move up a level. */
+  const deleteFolder = (path: string) => {
+    const parent = parentOf(path);
+    if (!window.confirm(t("lo.deleteFolderConfirm", { name: leafOf(path), parent: parent ? leafOf(parent) : t("lo.allFolders") }))) return;
+    const lift = (f: string) => (f === path ? parent : f.startsWith(path + SEP) ? joinPath(parent, f.slice(path.length + 1)) : f);
+    refile((f) => (f ? lift(f) : null));
+    setFolderPref((f) => ({ at: parent, made: [...new Set(f.made.map(lift).filter(Boolean))] }));
+  };
+  const [search, setSearch] = useState("");
   const remove = (id: string) => {
     const post = saved.items.find((x) => x.id === id)?.post;
     if (!window.confirm(t(post ? "cb.deleteConfirm" : "lo.deleteConfirm"))) return;
@@ -678,6 +726,7 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
                       <b>{s.title.trim() || t("lo.defaultName", { cls: c?.name ?? s.cls })}</b>
                       <small>
                         {c?.name ?? s.cls} · {new Date(s.savedAt).toLocaleDateString(formatLocale(), { month: "short", day: "numeric" })}
+                        {s.folder && (sortBy !== "folder" || search.trim()) ? ` · 📁 ${s.folder.split(SEP).join(" › ")}` : ""}
                       </small>
                     </span>
                     <span className="lo-mini">
@@ -711,9 +760,28 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
                   >
                     {s.post ? t("cb.publishedBtn") : t("cb.publish")}
                   </button>
-                  <button type="button" className="lo-btn small" onClick={() => fileIn(s)}>
-                    {s.folder ? `📁 ${s.folder}` : t("lo.folder")}
-                  </button>
+                  {/* The browser's own list, so picking a folder is one tap on a phone. */}
+                  <label className="lo-btn small lo-move">
+                    <span>{s.folder ? `📁 ${leafOf(s.folder)}` : t("lo.folder")}</span>
+                    <select
+                      value={s.folder ?? ""}
+                      aria-label={t("lo.moveTo")}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        if (v !== NEW_FOLDER) return moveTo(s, v);
+                        const made = newFolder(sortBy === "folder" ? at : "");
+                        if (made) moveTo(s, made);
+                      }}
+                    >
+                      <option value="">{t("lo.noFolder")}</option>
+                      {folders.map((f) => (
+                        <option key={f} value={f}>
+                          {"\u00a0\u00a0\u00a0".repeat(f.split(SEP).length - 1) + leafOf(f)}
+                        </option>
+                      ))}
+                      <option value={NEW_FOLDER}>＋ {t("lo.newFolder")}…</option>
+                    </select>
+                  </label>
                   <button type="button" className="lo-btn small" onClick={() => rename(s)}>
                     {t("lo.rename")}
                   </button>
@@ -724,14 +792,82 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
                 </li>
     );
   };
+  /** The Folders view's top: where you are, the folders inside it, and folder buttons. */
+  const folderView = () => {
+    const inside = folders.filter((f) => parentOf(f) === at);
+    const countIn = (path: string) => saved.items.filter((x) => x.folder === path || x.folder?.startsWith(path + SEP)).length;
+    const parts = at ? at.split(SEP) : [];
+    const here = saved.items.filter((x) => (x.folder ?? "") === at).length;
+    return (
+      <div className="lo-folders">
+        <nav className="lo-crumbs" aria-label={t("lo.folderPath")}>
+          <button type="button" aria-current={!at ? "page" : undefined} onClick={() => openFolder("")}>
+            📁 {t("lo.allFolders")}
+          </button>
+          {parts.map((name, i) => {
+            const path = parts.slice(0, i + 1).join(SEP);
+            return (
+              <span key={path}>
+                <i aria-hidden>›</i>
+                <button type="button" aria-current={path === at ? "page" : undefined} onClick={() => openFolder(path)}>
+                  {name}
+                </button>
+              </span>
+            );
+          })}
+        </nav>
+        {inside.length > 0 && (
+          <ul className="lo-folder-list">
+            {inside.map((f) => (
+              <li key={f}>
+                <button type="button" onClick={() => openFolder(f)}>
+                  <span aria-hidden>📁</span>
+                  <b>{leafOf(f)}</b>
+                  <small>{countIn(f)}</small>
+                  <i aria-hidden>›</i>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="lo-folder-tools">
+          <button
+            type="button"
+            className="lo-btn small"
+            onClick={() => {
+              const made = newFolder(at);
+              if (made) openFolder(made);
+            }}
+          >
+            ＋ {t(at ? "lo.newFolderIn" : "lo.newFolder", { name: leafOf(at) })}
+          </button>
+          {at && (
+            <>
+              <button type="button" className="lo-btn small" onClick={() => renameFolder(at)}>
+                {t("lo.renameFolder")}
+              </button>
+              <button type="button" className="link-button" onClick={() => deleteFolder(at)}>
+                {t("lo.deleteFolder")}
+              </button>
+            </>
+          )}
+        </div>
+        {at && !here && !inside.length && <p className="hint">{t("lo.folderEmpty")}</p>}
+        {!at && here > 0 && inside.length > 0 && <p className="lo-group-label">{t("lo.noFolder")}</p>}
+      </div>
+    );
+  };
+
   /** My loadouts as chosen: newest first, or grouped by class (in line order) or by tier (highest first). */
   const savedGroups = useMemo(() => {
-    if (sortBy === "newest") return [{ key: "all", label: "", items: saved.items }];
-    if (sortBy === "folder") {
-      const named = folders.map((f) => ({ key: `f:${f}`, label: `📁 ${f}`, items: saved.items.filter((x) => x.folder === f) }));
-      const loose = saved.items.filter((x) => !x.folder);
-      return [...named, ...(loose.length ? [{ key: "none", label: named.length ? t("lo.noFolder") : "", items: loose }] : [])];
+    const q = search.trim().toLowerCase();
+    if (q) {
+      const hit = (x: SavedLoadout) =>
+        [x.title, className(x.cls), x.folder ?? "", x.notes].some((v) => v.toLowerCase().includes(q));
+      return [{ key: "search", label: "", items: saved.items.filter(hit) }];
     }
+    if (sortBy === "newest") return [{ key: "all", label: "", items: saved.items }];
+    if (sortBy === "folder") return [{ key: `f:${at}`, label: "", items: saved.items.filter((x) => (x.folder ?? "") === at) }];
     const info = (s: SavedLoadout) => classes.find((x) => x.code === s.cls);
     const groups = new Map<string, { key: string; label: string; order: number[]; items: SavedLoadout[] }>();
     for (const s of saved.items) {
@@ -754,7 +890,8 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
     // Within a tier, keep each line together (newest first inside it, as saved).
     if (sortBy === "tier") for (const g of list) g.items = [...g.items].sort((a, b) => lineRank(a) - lineRank(b) || b.savedAt - a.savedAt);
     return list;
-  }, [sortBy, saved.items, classes, folders, t]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sortBy, saved.items, classes, at, search, t]);
 
   return (
     <div className="tool loadouts">
@@ -1028,12 +1165,24 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
                 </div>
               </div>
             )}
+            {saved.items.length > 5 && (
+              <input
+                type="search"
+                className="lo-search"
+                placeholder={t("lo.searchMy")}
+                aria-label={t("lo.searchMy")}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            )}
+            {sortBy === "folder" && !search.trim() && folderView()}
             {savedGroups.map((g) => (
               <div key={g.key} className="lo-saved-group">
                 {g.label && <p className="lo-group-label">{g.label}</p>}
                 <ul className="lo-saved">{g.items.map(savedRow)}</ul>
               </div>
             ))}
+            {search.trim() && !savedGroups[0]?.items.length && <p className="hint">{t("lo.noneFound", { q: search.trim() })}</p>}
           </>
         ) : (
           <p className="hint">{t("lo.myEmpty")}</p>
@@ -1043,6 +1192,25 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
     </div>
   );
 }
+
+// ---- Folder paths: "PvP/1v1" is the folder 1v1 inside PvP. ----
+const SEP = "/";
+// Never a folder path: paths never start with the separator.
+const NEW_FOLDER = "/new";
+const parentOf = (path: string) => (path.includes(SEP) ? path.slice(0, path.lastIndexOf(SEP)) : "");
+const leafOf = (path: string) => path.slice(path.lastIndexOf(SEP) + 1);
+const joinPath = (parent: string, name: string) => (parent ? `${parent}${SEP}${name}` : name);
+/** A typed folder name: no slashes (they separate folders), trimmed, at most 30 characters. */
+const cleanFolderName = (typed: string) => typed.replace(/[/\\]+/g, "-").replace(/\s+/g, " ").trim().slice(0, 30);
+/** Folder order: each level alphabetically, numbers in number order, a folder just before what's inside it. */
+const comparePaths = (a: string, b: string) => {
+  const x = a.split(SEP), y = b.split(SEP);
+  for (let i = 0; i < Math.min(x.length, y.length); i++) {
+    const d = x[i].localeCompare(y[i], undefined, { numeric: true, sensitivity: "base" });
+    if (d) return d;
+  }
+  return x.length - y.length;
+};
 
 /** Drops anything a loadout can't hold any more (a class that changed, a skill the class can't use). */
 function clean(l: Loadout, classes: Profession[], skills: Record<string, SkillInfo>): Loadout {

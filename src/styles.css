@@ -1878,6 +1878,27 @@ img.brand-mark { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 6
 
 .lo-sort { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; color: var(--muted); font-size: 0.85rem; }
 .lo-saved-group + .lo-saved-group { margin-top: 14px; }
+.lo-search { width: 100%; margin: 0 0 12px; }
+.lo-folders { display: grid; gap: 10px; margin: 0 0 12px; }
+.lo-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; font-size: 0.9rem; }
+.lo-crumbs span { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.lo-crumbs i { font-style: normal; color: var(--muted); }
+.lo-crumbs button { border: 0; background: none; padding: 4px 6px; border-radius: 8px; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lo-crumbs button[aria-current] { color: var(--text); cursor: default; }
+.lo-crumbs button:not([aria-current]):hover { background: var(--surface-2); }
+.lo-folder-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+.lo-folder-list button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.lo-folder-list button:hover { border-color: var(--accent); }
+.lo-folder-list b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lo-folder-list small { color: var(--muted); font-size: 0.8rem; font-weight: 700; }
+.lo-folder-list i { font-style: normal; color: var(--muted); }
+.lo-folder-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.lo-folders .hint { margin: 0; }
+.lo-folders .lo-group-label { margin: 4px 0 0; }
+.lo-move { position: relative; display: inline-flex; align-items: center; max-width: 18ch; }
+.lo-move span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lo-move select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.lo-move:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .lo-saved-group .lo-group-label { margin: 0 0 6px; }
 .lo-saved-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .lo-saved-head a.lo-btn { text-decoration: none; }
