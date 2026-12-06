@@ -34,6 +34,16 @@ type Bridge = {
   testAlarm?: () => boolean;
 };
 
+/** Where the choice to use Android's text reader (Google's ML Kit) is kept; on unless turned off. */
+export const GOOGLE_READER_KEY = "sxs.googleReader";
+export function googleReaderOn(): boolean {
+  try {
+    return (JSON.parse(localStorage.getItem(GOOGLE_READER_KEY) ?? "{}") as { on?: boolean }).on !== false;
+  } catch {
+    return true;
+  }
+}
+
 export const overlay = (): Bridge | undefined => (window as Window & { SxSOverlay?: Bridge }).SxSOverlay;
 
 /** A data URL from the app as a File, so it goes through the same reader as a picked screenshot. */

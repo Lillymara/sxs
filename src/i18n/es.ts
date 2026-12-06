@@ -1765,6 +1765,8 @@ const es: Messages = {
   "lo.readShot": "Desde una captura de Skill",
   "lo.readGame": "Leer la pantalla del juego",
   "lo.readHint": "Rellena este loadout desde la pantalla Skill del juego: las cuatro técnicas y los cuatro charms. El Fantomon lo eliges tú.",
+  "lo.googleReader": "Usar el lector de texto rápido de Android (Google)",
+  "lo.googleReaderHint": "Lee la pantalla de habilidades en una fracción de segundo, en tu teléfono. Google recibe estadísticas de uso, nunca la imagen ni su texto. Desactívalo para usar el lector propio de la página, que es más lento.",
   "lo.notSkills": "Esa no es la pantalla Skill del juego",
   "lo.readNone": "No se reconoció ninguna casilla",
   "lo.readN": "Leídas {n} de 8 casillas",

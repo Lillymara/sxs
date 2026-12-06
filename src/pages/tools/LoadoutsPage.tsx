@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent a
 import { ClassSelect } from "../../components/ClassSelect";
 import { GameArt } from "../../components/GameArt";
 import { FollowAlong, type FollowStep } from "./FollowAlong";
-import { canStrip, overlay } from "../../lib/overlay";
+import { canStrip, GOOGLE_READER_KEY, overlay } from "../../lib/overlay";
 import { readGameScreen } from "../../lib/gameShot";
 import type { ScreenRead } from "../../lib/screens/read";
 import { classFit, slotsForClass } from "../../lib/screens/skills";
@@ -66,6 +66,8 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
   const [reading, setReading] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   useEffect(() => warmReadersSoon(), []);
+  /** Whether "Read the game screen" may use Android's text reader (Google's ML Kit) in SxS Overlay 0.4.4+. */
+  const [googleReader, setGoogleReader] = usePersistentState<{ on: boolean }>(GOOGLE_READER_KEY, { on: true });
   /** Your level and combat rank: the fixed part of skill numbers grows with both. Kept per browser. */
   const [sortPref, setSortPref] = usePersistentState<{ by: "newest" | "folder" | "class" | "tier" }>("sxs.loadoutSort", { by: "newest" });
   const sortBy = sortPref.by;
@@ -927,6 +929,15 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
           )}
         </div>
         <p className="hint lo-read-hint">{t("lo.readHint")}</p>
+        {overlay()?.captureText && (
+          <label className="check lo-google">
+            <input type="checkbox" checked={googleReader.on} onChange={(e) => setGoogleReader({ on: e.target.checked })} />
+            <span>
+              {t("lo.googleReader")}
+              <small>{t("lo.googleReaderHint")}</small>
+            </span>
+          </label>
+        )}
         {/* Laid out like the game's Skill screen: techniques left, charms right, Fantomon in the middle. */}
         <div className="lo-scene">
           <div className="lo-col left">{draft.skills.map((_, i) => <span key={i}>{slotButton({ kind: "skills", i }, t("lo.techniqueN", { n: i + 1 }), i + 1)}</span>)}</div>

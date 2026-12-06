@@ -1772,6 +1772,8 @@ export const en = {
   "lo.readShot": "From a Skill screenshot",
   "lo.readGame": "Read the game screen",
   "lo.readHint": "Fill this loadout from the game's Skill screen: the four techniques and four charms. The Fantomon is yours to pick.",
+  "lo.googleReader": "Use Android's faster text reader (Google)",
+  "lo.googleReaderHint": "Reads the Skill screen in a fraction of a second, on your phone. Google gets usage statistics, never the picture or its text. Turn it off to use the page's own reader, which is slower.",
   "lo.notSkills": "That isn't the game's Skill screen",
   "lo.readNone": "Couldn't recognise any of the slots",
   "lo.readN": "Read {n} of 8 slots",

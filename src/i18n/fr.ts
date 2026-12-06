@@ -1765,6 +1765,8 @@ const fr: Messages = {
   "lo.readShot": "Depuis une capture de Skill",
   "lo.readGame": "Lire l’écran du jeu",
   "lo.readHint": "Remplis ce loadout depuis l’écran Skill du jeu : les quatre techniques et les quatre charms. Le Fantomon, c’est toi qui le choisis.",
+  "lo.googleReader": "Utiliser le lecteur de texte rapide d’Android (Google)",
+  "lo.googleReaderHint": "Lit l’écran des compétences en une fraction de seconde, sur ton téléphone. Google reçoit des statistiques d’utilisation, jamais l’image ni son texte. Désactive-le pour utiliser le lecteur de la page, plus lent.",
   "lo.notSkills": "Ce n’est pas l’écran Skill du jeu",
   "lo.readNone": "Aucun emplacement reconnu",
   "lo.readN": "{n} emplacements sur 8 lus",

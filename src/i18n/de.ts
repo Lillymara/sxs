@@ -1765,6 +1765,8 @@ const de: Messages = {
   "lo.readShot": "Aus einem Skill-Screenshot",
   "lo.readGame": "Spielbildschirm lesen",
   "lo.readHint": "Füll dieses Loadout vom Skill-Bildschirm des Spiels aus: die vier Techniken und die vier Charms. Den Fantomon wählst du selbst.",
+  "lo.googleReader": "Androids schnelleren Texterkenner nutzen (Google)",
+  "lo.googleReaderHint": "Liest den Skill-Bildschirm in Sekundenbruchteilen, auf deinem Handy. Google erhält Nutzungsstatistiken, nie das Bild oder seinen Text. Aus: der seiteneigene Erkenner, der langsamer ist.",
   "lo.notSkills": "Das ist nicht der Skill-Bildschirm des Spiels",
   "lo.readNone": "Kein Platz wurde erkannt",
   "lo.readN": "{n} von 8 Plätzen gelesen",
