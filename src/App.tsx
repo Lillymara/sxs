@@ -5,6 +5,7 @@ import { planSeason } from "./lib/planner/plan";
 import { usePersistentState } from "./lib/storage";
 import { calculate, getSeason, parseAmount as num } from "./lib/xp";
 import { seasonStatus } from "./lib/calendar";
+import { getRule } from "./data/seasons";
 import { RESET_UTC_HOUR } from "./data/calendar";
 import { DEFAULT_SERVER, effectiveDay1, localResetTime, type ServerChoice } from "./pages/calendar/server";
 import { DEFAULT_PLANNER, toPlannerInput, type PlannerForm, type TimeDefaults } from "./pages/planner/form";
@@ -188,20 +189,22 @@ export default function App() {
 
   // The countdown restarts when the numbers change, not when only the goal does.
   const levelKey = JSON.stringify({ ...character, name: "", goalLevel: "", goalAuto: undefined });
-  const levelTimes = useLevelTimes(outcome, hoursTo, levelKey);
+  const seasonMax = getRule(Number(character.season))?.floor;
+  const levelTimes = useLevelTimes(outcome, hoursTo, levelKey, seasonMax);
 
   // The goal fills in as the next even level (when new areas usually open), and follows your level
-  // until you type a goal of your own; one you've already passed is replaced.
+  // until you type a goal of your own; one you've already passed is replaced. From the season's max
+  // level on, areas open by season time or unlock items instead, so the goal is just the next level.
   useEffect(() => {
     const lv = Number(character.level);
     if (!Number.isInteger(lv) || lv < 1 || !table) return;
-    const next = lv % 2 === 0 ? lv + 2 : lv + 1;
+    const next = (seasonMax !== undefined && lv >= seasonMax) || lv % 2 !== 0 ? lv + 1 : lv + 2;
     if (next > table.minLevel + table.expToNext.length) return;
     const goal = Number(character.goalLevel);
     const passed = character.goalLevel.trim() === "" || !(goal > lv);
     if ((character.goalAuto || passed) && character.goalLevel !== String(next))
       setCharacter((c) => ({ ...c, goalLevel: String(next), goalAuto: true }));
-  }, [character.level, character.goalLevel, character.goalAuto, table, setCharacter]);
+  }, [character.level, character.goalLevel, character.goalAuto, table, seasonMax, setCharacter]);
   // The timers bar (in the SxS Overlay app): asked for from the Level Timer or the Cart Upgrade Timer.
   const [timersBar, setTimersBar] = useState(false);
   useEffect(() => {

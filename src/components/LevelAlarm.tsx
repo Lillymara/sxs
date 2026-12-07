@@ -23,6 +23,8 @@ export interface LevelTimes {
   /** The next level and the next even one (the same when the next is even). */
   next: number;
   even: number;
+  /** At or past the season's max level: no more areas open by level, so no even-level target. */
+  pastCap: boolean;
   saved: Saved;
   setPick: (p: Pick) => void;
 }
@@ -32,11 +34,13 @@ export interface LevelTimes {
  * countdown runs down instead of sliding with the clock. Kept in App, so the Level Timer and the
  * timers bar share one copy.
  */
-export function useLevelTimes(outcome: CalcOutcome | undefined, hoursTo: (level: number) => number | undefined, inputsKey: string): LevelTimes {
+export function useLevelTimes(outcome: CalcOutcome | undefined, hoursTo: (level: number) => number | undefined, inputsKey: string, seasonMax?: number): LevelTimes {
   const [saved, setSaved] = usePersistentState<Saved>("sxs.levelAlarm", { key: "", next: 0, even: 0, pick: "even" });
   const r = outcome?.ok ? outcome.result : undefined;
   const next = r?.nextLevel ?? 0;
-  const even = next % 2 === 0 ? next : next + 1;
+  // Past the season's max level, areas open by season time or unlock items, not by level: one level at a time.
+  const pastCap = seasonMax !== undefined && next > seasonMax;
+  const even = pastCap || next % 2 === 0 ? next : next + 1;
   const evenHours = !r ? undefined : even === next ? r.hoursToNext : hoursTo(even);
   // Usable while either level is still ahead: EXP waiting in the Bed can make the next one ready now.
   const usable = !!r && !r.banked && (r.hoursToNext > 0 || (evenHours ?? 0) > 0);
@@ -54,7 +58,7 @@ export function useLevelTimes(outcome: CalcOutcome | undefined, hoursTo: (level:
     }));
   }, [usable, inputsKey, saved.key, evenHours, r, setSaved]);
 
-  return { usable: usable && saved.key === inputsKey, next, even, saved, setPick: (pick) => setSaved((s) => ({ ...s, pick })) };
+  return { usable: usable && saved.key === inputsKey, next, even, pastCap, saved, setPick: (pick) => setSaved((s) => ({ ...s, pick })) };
 }
 
 /** The level and time the countdown is for: the even level when picked (and known), else the next. */
@@ -70,13 +74,13 @@ interface Props {
 
 export function LevelAlarm({ times, now }: Props) {
   const { t } = useT();
-  const { usable, next, even, saved, setPick } = times;
+  const { usable, next, even, pastCap, saved, setPick } = times;
   if (!usable) return null;
   const pick: Pick = saved.even ? saved.pick : "next";
   const level = pick === "even" ? even : next;
   const at = pick === "even" ? saved.even : saved.next;
   const left = (at - now.getTime()) / 3_600_000;
-  const explore = level % 2 === 0;
+  const explore = !pastCap && level % 2 === 0;
   const title = t("la.title", { n: level });
   const text = t(explore ? "la.textExplore" : "la.text", { n: level });
 
