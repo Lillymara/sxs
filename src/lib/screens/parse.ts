@@ -34,8 +34,9 @@ const digits = (s: string) => s.replace(/[oO]/g, "0").replace(/[lI|]/g, "1").rep
 
 /** Bed: EXP per hour, and the EXP waiting to be claimed (Yield Progress, like "5.73M/13.1M"). */
 export function parseBed(text: string): { rate?: number; bedXp?: string } {
-  const m = text.match(/EXP\s*\/?\s*Hr\s*[:|]?\s*([\d,.\s]{3,})/i);
-  const rate = m ? Number(digits(m[1].trim().split(/\s+/)[0])) : NaN;
+  // The bed shows big rates shortened ("549K", "1.2M"): keep the suffix and decimals, or 549K reads as 549.
+  const m = text.match(/EXP\s*\/?\s*Hr\s*[:|]?\s*(\d[\d,.]*)\s*([KMB])?(?![a-z])/i);
+  const rate = !m ? NaN : m[2] ? parseAmount(m[1].replace(/,(?=\d{1,2}$)/, ".") + m[2]) : m[1].length >= 3 ? Number(digits(m[1])) : NaN;
   const out: { rate?: number; bedXp?: string } = Number.isFinite(rate) && rate > 0 ? { rate } : {};
   const y = text.match(/Yield\s*Progress\W*?(\d[\d.,]*\s*[KMB]?)\s*\/\s*\d[\d.,]*\s*[KMB]?/i);
   if (y) out.bedXp = y[1].replace(/\s/g, "").replace(/,(?=\d{1,2}[KMB]?$)/i, ".");

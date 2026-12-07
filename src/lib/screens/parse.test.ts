@@ -19,6 +19,12 @@ describe("screenshot parsing", () => {
     expect(parseBed("Production Bonus 15.8% | EXP/Hr 76567 | EXP Reserve 2.75M")).toEqual({ rate: 76567 });
     expect(parseBed("EXP/Hr 365460 | EXP Reserve 13.1M | Yield Progress\n5.73M/13.1M ©")).toEqual({ rate: 365460, bedXp: "5.73M" });
     expect(parseBed("EXP/Hr 337707 | Yield Progress | 98.4K/12.1M")).toEqual({ rate: 337707, bedXp: "98.4K" });
+    // shortened rates keep their suffix (549K used to read as 549)
+    expect(parseBed("EXP/Hr 549K | EXP Reserve 13.1M")).toEqual({ rate: 549000 });
+    expect(parseBed("EXP/Hr 549.2K | Yield Progress | 98.4K/12.1M")).toEqual({ rate: 549200, bedXp: "98.4K" });
+    expect(parseBed("EXP/Hr: 1.25M")).toEqual({ rate: 1250000 });
+    expect(parseBed("EXP/Hr 549,2K")).toEqual({ rate: 549200 });
+    expect(parseBed("EXP/Hr 365,460 Max")).toEqual({ rate: 365460 });
   });
 
   it("reads character EXP and works out the level from what it needs", () => {
