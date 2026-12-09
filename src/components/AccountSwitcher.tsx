@@ -92,10 +92,13 @@ export function AccountSwitcher() {
   const [editing, setEditing] = useState<string | null>(null);
   // A new account is named before it's made, so there's never a blank one.
   const [adding, setAdding] = useState<string | null>(null);
+  // Removing asks again right in the menu: window.confirm can't open inside the SxS Overlay app's panel.
+  const [removing, setRemoving] = useState(false);
   useEffect(() => {
     if (open) return;
     setEditing(null);
     setAdding(null);
+    setRemoving(false);
   }, [open]);
 
   useEffect(() => {
@@ -190,6 +193,7 @@ export function AccountSwitcher() {
                           className="acc-icon"
                           onClick={() => {
                             setAdding(null);
+                            setRemoving(false);
                             setEditing(a.id);
                           }}
                           aria-label={t("acc.rename", { name: label })}
@@ -229,7 +233,7 @@ export function AccountSwitcher() {
               {!many && <p className="hint acc-hint">{t("acc.firstHint")}</p>}
             </form>
           )}
-          {adding === null && (
+          {adding === null && !removing && (
             <div className="acc-actions">
               {canAdd && (
                 <button
@@ -243,12 +247,21 @@ export function AccountSwitcher() {
                   + {t("acc.add")}
                 </button>
               )}
-              {many && (
+              {many && !removing && (
+                <button type="button" className="link-button acc-remove" onClick={() => setRemoving(true)}>
+                  {t("acc.remove", { name })}
+                </button>
+              )}
+            </div>
+          )}
+          {removing && adding === null && (
+            <div className="acc-confirm" role="alert">
+              <p>{t("acc.removeConfirm", { name })}</p>
+              <div className="acc-actions">
                 <button
                   type="button"
-                  className="link-button acc-remove"
+                  className="danger"
                   onClick={() => {
-                    if (!window.confirm(t("acc.removeConfirm", { name }))) return;
                     cancelAccountAlarms(active.id);
                     removeAccount(active.id);
                     setOpen(false);
@@ -256,7 +269,10 @@ export function AccountSwitcher() {
                 >
                   {t("acc.remove", { name })}
                 </button>
-              )}
+                <button type="button" className="link-button" onClick={() => setRemoving(false)}>
+                  {t("acc.cancel")}
+                </button>
+              </div>
             </div>
           )}
           <p className="hint acc-hint">{t("acc.hint")}</p>

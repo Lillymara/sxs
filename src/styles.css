@@ -2366,3 +2366,7 @@ html.fa-on, html.fa-on body { overflow: hidden; }
 .ios-steps, .ios-notes { margin: 0; padding-left: 1.3em; display: grid; gap: 10px; line-height: 1.5; }
 .ios-steps li::marker { color: var(--accent); font-weight: 800; }
 .ios-text { margin: 0; line-height: 1.5; }
+/* Removing an account: asked again right in the menu. */
+.acc-confirm { display: grid; gap: 8px; padding: 10px; border-radius: 12px; border: 1px solid color-mix(in srgb, #f87171 50%, transparent); background: color-mix(in srgb, #f87171 10%, transparent); }
+.acc-confirm p { margin: 0; font-size: 0.85rem; line-height: 1.45; }
+.acc-confirm .danger { padding: 8px 14px; border-radius: 10px; border: 0; background: #dc2626; color: #fff; font-weight: 700; cursor: pointer; }
