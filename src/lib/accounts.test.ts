@@ -62,7 +62,7 @@ describe("game accounts", () => {
     switchAccount(FIRST);
     expect(activeAccount()).toBe(FIRST);
     renameAccount(id, "  Second  ");
-    expect(loadAccounts().list[1].name).toBe("Second");
+    expect(loadAccounts().list[1].name).toBe("  Second  ");
     removeAccount(id);
     expect(store.has(`sxs.character@${id}`)).toBe(false);
     expect(loadAccounts().list).toHaveLength(1);

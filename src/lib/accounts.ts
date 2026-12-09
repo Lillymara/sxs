@@ -104,9 +104,10 @@ export function addAccount(name = ""): string | null {
   return id;
 }
 
+/** Saved as typed (spaces and all, so typing isn't fought); shown trimmed. */
 export function renameAccount(id: string, name: string) {
   const a = loadAccounts();
-  save({ ...a, list: a.list.map((x) => (x.id === id ? { ...x, name: name.trim().slice(0, 24) } : x)) });
+  save({ ...a, list: a.list.map((x) => (x.id === id ? { ...x, name: name.slice(0, 24) } : x)) });
 }
 
 /** Removes an account and its saved data (not the last one). Its alarms are the caller's to cancel. */

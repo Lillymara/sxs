@@ -2325,17 +2325,13 @@ html.fa-on, html.fa-on body { overflow: hidden; }
 .acc-text b { font-size: 0.9rem; }
 .acc-text small { color: var(--muted); font-size: 0.75rem; }
 .acc-check { color: var(--accent); font-weight: 800; }
-.acc-rename { display: grid; gap: 4px; font-size: 0.78rem; font-weight: 600; color: var(--muted); }
-.acc-rename input { font-size: 16px; padding: 7px 10px; }
 .acc-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .acc-remove { font-size: 0.8rem; color: var(--muted); }
 .acc-hint { margin: 0; font-size: 0.75rem; }
 /* Desktop: in the sidebar's foot, the menu opens upward. */
 .sidebar .acc-menu { position: fixed; left: 12px; right: auto; top: auto; bottom: 64px; max-height: calc(100vh - 90px); overflow-y: auto; }
-/* Phones: with one account, just the dot, to leave room in the top bar. */
+/* Phones: a long name is cut short to leave room in the top bar. */
 @media (max-width: 480px) {
-  .topbar .acc-hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .topbar .acc-single { padding: 9px; }
   .topbar .acc-chip { max-width: 104px; }
 }
 
@@ -2348,3 +2344,18 @@ html.fa-on, html.fa-on body { overflow: hidden; }
 .topbar .acc-menu { right: 12px; top: calc(100% - 4px); }
 .tb-line .acc-dot { display: inline-block; width: 8px; height: 8px; margin-right: 5px; vertical-align: 1px; box-shadow: none; }
 .tb-other .acc-dot { margin-right: 0; }
+/* Each account's row: switch to it, or ✎ to rename it right there. */
+.acc-row, .acc-edit { display: flex; align-items: center; gap: 4px; }
+.acc-row > button:first-child { flex: 1; min-width: 0; }
+.acc-edit { padding: 4px 4px 4px 10px; border-radius: 12px; border: 1px solid var(--accent); gap: 8px; }
+.acc-edit input { flex: 1; min-width: 0; font-size: 16px; padding: 6px 8px; }
+.acc-list .acc-icon, .acc-edit .acc-icon {
+  flex: none; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--text); cursor: pointer; font-size: 15px;
+}
+/* One account: "+ Account" to add another. Naming a new account. */
+.acc-plus { gap: 5px; padding: 5px 11px 5px 9px; }
+.acc-plus > span:first-child { color: var(--accent); font-size: 1.05rem; line-height: 1; font-weight: 800; }
+.acc-new { display: grid; gap: 8px; }
+.acc-new label { display: grid; gap: 4px; font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+.acc-new input { font-size: 16px; padding: 7px 10px; }

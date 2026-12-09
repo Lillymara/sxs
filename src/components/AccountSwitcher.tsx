@@ -1,5 +1,6 @@
-// The game account switcher in the top bar: a colored dot and the account's name; tapping it lists
-// the accounts (with each one's server and season) to switch to, rename, add or remove.
+// The game account switcher in the top bar. With one account it's just "+ Account", to add another;
+// with more, a colored dot and the account's name, and tapping it lists the accounts (with each one's
+// server and season) to switch to, rename, add or remove.
 import { useEffect, useRef, useState } from "react";
 import { useT } from "../i18n";
 import {
@@ -40,23 +41,31 @@ export function useAccounts(): Accounts {
 
 /** The name it was given, or "Account 2" by its place in the list. */
 export function accountLabel(accounts: Accounts, a: Account, t: Tr): string {
-  return a.name || t("acc.default", { n: accounts.list.indexOf(a) + 1 });
+  return a.name.trim() || t("acc.default", { n: accounts.list.indexOf(a) + 1 });
 }
 export const accountColor = (accounts: Accounts, id: string) =>
-  ACCOUNT_COLORS[Math.max(0, accounts.list.findIndex((x) => x.id === id)) % ACCOUNT_COLORS.length];
+  ACCOUNT_COLORS[
+    Math.max(
+      0,
+      accounts.list.findIndex((x) => x.id === id),
+    ) % ACCOUNT_COLORS.length
+  ];
 
 /** The active account's name (for alarm titles). */
 export function useAccountName(): string {
   const { t } = useT();
   const accounts = useAccounts();
-  const a = accounts.list.find((x) => x.id === accounts.active) ?? accounts.list[0];
+  const a =
+    accounts.list.find((x) => x.id === accounts.active) ?? accounts.list[0];
   return accountLabel(accounts, a, t);
 }
 
 /** An account's server and season, as its pages saved them. */
 function accountDetail(id: string, t: Tr): string {
   const server = readAccount<{ name: string }>("sxs.server", id)?.name;
-  const season = Number(readAccount<{ season: string }>("sxs.character", id)?.season);
+  const season = Number(
+    readAccount<{ season: string }>("sxs.character", id)?.season,
+  );
   const parts = [server || t("acc.noServer")];
   if (season) parts.push(t("acc.season", { n: season }));
   return parts.join(" · ");
@@ -79,8 +88,15 @@ export function AccountSwitcher() {
   const active = accounts.list.find((x) => x.id === accounts.active) ?? accounts.list[0];
   const many = accounts.list.length > 1;
   const name = accountLabel(accounts, active, t);
-  const [draft, setDraft] = useState(active.name);
-  useEffect(() => setDraft(active.name), [active.id, active.name, open]);
+  // The account whose name is being edited: saved with every keystroke, so closing the menu any way keeps it.
+  const [editing, setEditing] = useState<string | null>(null);
+  // A new account is named before it's made, so there's never a blank one.
+  const [adding, setAdding] = useState<string | null>(null);
+  useEffect(() => {
+    if (open) return;
+    setEditing(null);
+    setAdding(null);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -94,89 +110,155 @@ export function AccountSwitcher() {
     };
   }, [open]);
 
-  const commitName = () => {
-    if (draft.trim() !== active.name) renameAccount(active.id, draft);
+  const add = () => {
+    if (!adding?.trim()) return;
+    addAccount(adding);
+    setOpen(false);
   };
+  const canAdd = accounts.list.length < MAX_ACCOUNTS;
 
   return (
     <div className="acc" ref={ref}>
-      <button
-        type="button"
-        className={`acc-chip${many ? "" : " acc-single"}`}
-        aria-haspopup="true"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        title={`${t("acc.head")}: ${name}`}
-      >
-        <span className="acc-dot" style={{ background: accountColor(accounts, active.id) }} aria-hidden />
-        <span className={many ? "acc-name" : "acc-name acc-hide"}>{many ? name : t("acc.label")}</span>
-      </button>
+      {many ? (
+        <button type="button" className="acc-chip" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)} title={`${t("acc.head")}: ${name}`}>
+          <span className="acc-dot" style={{ background: accountColor(accounts, active.id) }} aria-hidden />
+          <span className="acc-name">{name}</span>
+        </button>
+      ) : (
+        // One account: nothing to switch between yet, just a way to add another.
+        <button
+          type="button"
+          className="acc-chip acc-plus"
+          aria-haspopup="true"
+          aria-expanded={open}
+          onClick={() => {
+            setOpen(!open);
+            setAdding("");
+          }}
+          title={t("acc.add")}
+          aria-label={t("acc.add")}
+        >
+          <span aria-hidden>+</span>
+          <span className="acc-name">{t("acc.label")}</span>
+        </button>
+      )}
       {open && (
         <div className="acc-menu" role="dialog" aria-label={t("acc.head")}>
           <p className="acc-head">{t("acc.head")}</p>
-          <ul className="acc-list">
-            {accounts.list.map((a) => (
-              <li key={a.id}>
+          {many && (
+            <ul className="acc-list">
+              {accounts.list.map((a) => {
+                const label = accountLabel(accounts, a, t);
+                return (
+                  <li key={a.id}>
+                    {editing === a.id ? (
+                      <div className="acc-edit">
+                        <span className="acc-dot" style={{ background: accountColor(accounts, a.id) }} aria-hidden />
+                        <input
+                          type="text"
+                          value={a.name}
+                          maxLength={24}
+                          autoFocus
+                          aria-label={t("acc.rename", { name: label })}
+                          placeholder={t("acc.default", { n: accounts.list.indexOf(a) + 1 })}
+                          onChange={(e) => renameAccount(a.id, e.target.value)}
+                          onKeyDown={(e) => (e.key === "Enter" || e.key === "Escape") && setEditing(null)}
+                        />
+                        <button type="button" className="acc-icon" onClick={() => setEditing(null)} aria-label={t("acc.done")} title={t("acc.done")}>
+                          ✓
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="acc-row">
+                        <button
+                          type="button"
+                          aria-pressed={a.id === active.id}
+                          onClick={() => {
+                            switchAccount(a.id);
+                            setOpen(false);
+                          }}
+                        >
+                          <span className="acc-dot" style={{ background: accountColor(accounts, a.id) }} aria-hidden />
+                          <span className="acc-text">
+                            <b>{label}</b>
+                            <small>{accountDetail(a.id, t)}</small>
+                          </span>
+                          {a.id === active.id && <span className="acc-check" aria-hidden>✓</span>}
+                        </button>
+                        <button
+                          type="button"
+                          className="acc-icon"
+                          onClick={() => {
+                            setAdding(null);
+                            setEditing(a.id);
+                          }}
+                          aria-label={t("acc.rename", { name: label })}
+                          title={t("acc.rename", { name: label })}
+                        >
+                          ✎
+                        </button>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {canAdd && adding !== null && (
+            <form
+              className="acc-new"
+              onSubmit={(e) => {
+                e.preventDefault();
+                add();
+              }}
+            >
+              <label>
+                <span>{t("acc.newName")}</span>
+                <input type="text" value={adding} maxLength={24} autoFocus placeholder={t("acc.namePlaceholder")} onChange={(e) => setAdding(e.target.value)} />
+              </label>
+              <div className="acc-actions">
+                <button type="submit" className="secondary" disabled={!adding.trim()}>
+                  {t("acc.addNamed")}
+                </button>
+                {many && (
+                  <button type="button" className="link-button" onClick={() => setAdding(null)}>
+                    {t("acc.cancel")}
+                  </button>
+                )}
+              </div>
+              {!many && <p className="hint acc-hint">{t("acc.firstHint")}</p>}
+            </form>
+          )}
+          {adding === null && (
+            <div className="acc-actions">
+              {canAdd && (
                 <button
                   type="button"
-                  aria-pressed={a.id === active.id}
+                  className="secondary"
                   onClick={() => {
-                    commitName();
-                    switchAccount(a.id);
+                    setEditing(null);
+                    setAdding("");
+                  }}
+                >
+                  + {t("acc.add")}
+                </button>
+              )}
+              {many && (
+                <button
+                  type="button"
+                  className="link-button acc-remove"
+                  onClick={() => {
+                    if (!window.confirm(t("acc.removeConfirm", { name }))) return;
+                    cancelAccountAlarms(active.id);
+                    removeAccount(active.id);
                     setOpen(false);
                   }}
                 >
-                  <span className="acc-dot" style={{ background: accountColor(accounts, a.id) }} aria-hidden />
-                  <span className="acc-text">
-                    <b>{accountLabel(accounts, a, t)}</b>
-                    <small>{accountDetail(a.id, t)}</small>
-                  </span>
-                  {a.id === active.id && <span className="acc-check" aria-hidden>✓</span>}
+                  {t("acc.remove", { name })}
                 </button>
-              </li>
-            ))}
-          </ul>
-          <label className="acc-rename">
-            <span>{t("acc.rename", { name })}</span>
-            <input
-              type="text"
-              value={draft}
-              maxLength={24}
-              placeholder={t("acc.default", { n: accounts.list.indexOf(active) + 1 })}
-              onChange={(e) => setDraft(e.target.value)}
-              onBlur={commitName}
-              onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
-            />
-          </label>
-          <div className="acc-actions">
-            {accounts.list.length < MAX_ACCOUNTS && (
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => {
-                  commitName();
-                  addAccount();
-                  setOpen(false);
-                }}
-              >
-                + {t("acc.add")}
-              </button>
-            )}
-            {many && (
-              <button
-                type="button"
-                className="link-button acc-remove"
-                onClick={() => {
-                  if (!window.confirm(t("acc.removeConfirm", { name }))) return;
-                  cancelAccountAlarms(active.id);
-                  removeAccount(active.id);
-                  setOpen(false);
-                }}
-              >
-                {t("acc.remove", { name })}
-              </button>
-            )}
-          </div>
+              )}
+            </div>
+          )}
           <p className="hint acc-hint">{t("acc.hint")}</p>
         </div>
       )}
