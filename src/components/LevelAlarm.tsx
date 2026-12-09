@@ -9,12 +9,15 @@ import { AlarmControls } from "./AlarmControls";
 import { KeepOnScreen } from "./TimersBar";
 
 type Pick = "even" | "next";
-interface Saved {
+export interface Saved {
   key: string;
   /** When each level is due (ms), fixed when the numbers were entered so it doesn't slide with the clock. */
   next: number;
   even: number;
   pick: Pick;
+  /** The levels those are for, so the timers bar can show another account's countdown. */
+  nextLv?: number;
+  evenLv?: number;
 }
 
 export interface LevelTimes {
@@ -53,12 +56,23 @@ export function useLevelTimes(outcome: CalcOutcome | undefined, hoursTo: (level:
       key: inputsKey,
       next: base + r!.hoursToNext * 3_600_000,
       even: evenHours === undefined ? 0 : base + evenHours * 3_600_000,
+      nextLv: next,
+      evenLv: even,
       // The next level is ready now: count down to the even one.
       pick: r!.hoursToNext > 0 ? s.pick : "even",
     }));
-  }, [usable, inputsKey, saved.key, evenHours, r, setSaved]);
+  }, [usable, inputsKey, saved.key, evenHours, r, next, even, setSaved]);
 
   return { usable: usable && saved.key === inputsKey, next, even, pastCap, saved, setPick: (pick) => setSaved((s) => ({ ...s, pick })) };
+}
+
+/** Another account's level countdown, from what its Level Timer saved: null when there's none. */
+export function savedLevelTarget(saved: Partial<Saved> | null): { level: number; at: number } | null {
+  if (!saved?.next) return null;
+  const pick: Pick = saved.even ? (saved.pick ?? "even") : "next";
+  const at = pick === "even" ? saved.even! : saved.next;
+  const level = pick === "even" ? saved.evenLv : saved.nextLv;
+  return level ? { level, at } : null;
 }
 
 /** The level and time the countdown is for: the even level when picked (and known), else the next. */

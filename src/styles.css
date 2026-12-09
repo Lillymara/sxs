@@ -2299,3 +2299,52 @@ html.fa-on, html.fa-on body { overflow: hidden; }
 .al-problem p { margin: 0; flex: 1 1 220px; font-size: 0.9rem; }
 .al-test { margin-top: 8px; }
 .al-test .hint { margin: 4px 0 0; }
+
+/* Game accounts (AccountSwitcher.tsx): a dot and the account's name in the top bar; the menu lists them. */
+.acc { position: relative; }
+.acc-chip {
+  display: inline-flex; align-items: center; gap: 7px; max-width: 132px; padding: 5px 10px 5px 8px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 0.8rem; font-weight: 700; cursor: pointer;
+}
+.acc-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--surface) 60%, transparent); }
+.acc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: min(300px, calc(100vw - 24px)); padding: 12px;
+  border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); display: grid; gap: 10px;
+}
+.acc-head { margin: 0; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.acc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.acc-list button {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 12px; text-align: left;
+  border: 1px solid transparent; background: transparent; color: var(--text); cursor: pointer; font: inherit;
+}
+.acc-list button:hover { background: var(--surface-2); }
+.acc-list button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.acc-text { display: grid; flex: 1; min-width: 0; }
+.acc-text b, .acc-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-text b { font-size: 0.9rem; }
+.acc-text small { color: var(--muted); font-size: 0.75rem; }
+.acc-check { color: var(--accent); font-weight: 800; }
+.acc-rename { display: grid; gap: 4px; font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+.acc-rename input { font-size: 16px; padding: 7px 10px; }
+.acc-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.acc-remove { font-size: 0.8rem; color: var(--muted); }
+.acc-hint { margin: 0; font-size: 0.75rem; }
+/* Desktop: in the sidebar's foot, the menu opens upward. */
+.sidebar .acc-menu { position: fixed; left: 12px; right: auto; top: auto; bottom: 64px; max-height: calc(100vh - 90px); overflow-y: auto; }
+/* Phones: with one account, just the dot, to leave room in the top bar. */
+@media (max-width: 480px) {
+  .topbar .acc-hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .topbar .acc-single { padding: 9px; }
+  .topbar .acc-chip { max-width: 104px; }
+}
+
+/* Timers bar: the other accounts' countdowns, one short line each. */
+.tb-other { font-size: 11.5px; color: #c9c9d1; display: flex; align-items: center; gap: 5px; }
+.tb-other .acc-dot { width: 8px; height: 8px; box-shadow: none; }
+.tb-other b { color: #ededed; }
+/* In the top bar the menu hangs from the bar's right edge, so it stays on screen on phones. */
+.topbar .acc { position: static; }
+.topbar .acc-menu { right: 12px; top: calc(100% - 4px); }
+.tb-line .acc-dot { display: inline-block; width: 8px; height: 8px; margin-right: 5px; vertical-align: 1px; box-shadow: none; }
+.tb-other .acc-dot { margin-right: 0; }

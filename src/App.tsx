@@ -27,6 +27,8 @@ import { LevelAlarm, useLevelTimes } from "./components/LevelAlarm";
 import { TIMERS_BAR_EVENT, TimersBar, TimersBarButton } from "./components/TimersBar";
 import { mergeReads } from "./pages/planner/fromScreens";
 import { AppSelects } from "./components/AppSelects";
+import { AccountSwitcher } from "./components/AccountSwitcher";
+import { accountKey } from "./lib/accounts";
 import { AppUpdate } from "./components/AppUpdate";
 import { formatLocale } from "./i18n/format";
 
@@ -101,12 +103,15 @@ const pageFromPath = (): Page => {
   return PAGES.some((p) => p.id === id) ? (id as Page) : "home";
 };
 
+/** The timers bar stays up when the account is switched from it (App starts over for the new account). */
+let barOpen = false;
+
 export default function App() {
   const [character, setCharacter] = usePersistentState<Character>("sxs.character", DEFAULT_CHARACTER);
   // Read before the planner state saves itself back with the new defaults filled in.
   const [plannerFromBeforeCartSave] = useState(() => {
     try {
-      const raw = localStorage.getItem("sxs.planner");
+      const raw = localStorage.getItem(accountKey("sxs.planner"));
       return !!raw && !raw.includes('"saveCart"');
     } catch {
       return false;
@@ -206,9 +211,16 @@ export default function App() {
       setCharacter((c) => ({ ...c, goalLevel: String(next), goalAuto: true }));
   }, [character.level, character.goalLevel, character.goalAuto, table, seasonMax, setCharacter]);
   // The timers bar (in the SxS Overlay app): asked for from the Level Timer or the Cart Upgrade Timer.
-  const [timersBar, setTimersBar] = useState(false);
+  const [timersBar, setTimersBarState] = useState(() => barOpen);
+  const setTimersBar = (on: boolean) => {
+    barOpen = on;
+    setTimersBarState(on);
+  };
   useEffect(() => {
-    const open = () => setTimersBar(true);
+    const open = () => {
+      barOpen = true;
+      setTimersBarState(true);
+    };
     window.addEventListener(TIMERS_BAR_EVENT, open);
     return () => window.removeEventListener(TIMERS_BAR_EVENT, open);
   }, []);
@@ -261,6 +273,7 @@ export default function App() {
 
   const footerTools = (
     <>
+      <AccountSwitcher />
       <ColorChooser />
       <LanguagePicker />
       <InstallApp />
@@ -293,6 +306,7 @@ export default function App() {
         <Brand />
         <div className="top-actions">
           <div className="top-actions-row">
+            <AccountSwitcher />
             <TimersBarButton />
             <ColorChooser />
             <LanguagePicker />

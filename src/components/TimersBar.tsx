@@ -11,7 +11,9 @@ import type { ScreenRead } from "../lib/screens/read";
 import { usePersistentState } from "../lib/storage";
 import { formatDuration } from "../lib/xp";
 import { formatLocale } from "../i18n/format";
-import { levelTarget, type LevelTimes } from "./LevelAlarm";
+import { levelTarget, savedLevelTarget, type LevelTimes } from "./LevelAlarm";
+import { readAccount, switchAccount } from "../lib/accounts";
+import { accountColor, accountLabel, useAccounts } from "./AccountSwitcher";
 
 /** Asks App to show the bar (from the Level Timer or the Cart Upgrade Timer). */
 export const TIMERS_BAR_EVENT = "sxs-timers-bar";
@@ -41,11 +43,14 @@ export function TimersBar({ level, now, season, onLevelRead, onExit }: Props) {
   const [plan, setPlan] = usePersistentState<CartPlan>("sxs.cartTimer", EMPTY_PLAN);
   const [status, setStatus] = useState<Status>("");
   const root = useRef<HTMLDivElement>(null);
+  const accounts = useAccounts();
+  const many = accounts.list.length > 1;
 
+  // The bar grows a line per other account; the app's panel follows its height.
   useLayoutEffect(() => {
     const h = root.current?.offsetHeight;
     if (h) setBar(h + 2);
-  }, []);
+  }, [accounts.list.length]);
   useEffect(() => {
     document.documentElement.classList.add("fa-on");
     return () => document.documentElement.classList.remove("fa-on");
@@ -113,8 +118,20 @@ export function TimersBar({ level, now, season, onLevelRead, onExit }: Props) {
       </>
     );
 
+  // The other accounts: their countdowns as their pages last saved them. Tapping one switches to it.
+  const others = accounts.list
+    .filter((a) => a.id !== accounts.active)
+    .map((a) => {
+      const lvl = savedLevelTarget(readAccount("sxs.levelAlarm", a.id));
+      const cartPlan = readAccount<CartPlan>("sxs.cartTimer", a.id);
+      const cart = cartPlan ? cartReadyAt({ ...EMPTY_PLAN, ...cartPlan }, ms) : null;
+      return { a, lvl, cart, due: (!!lvl && lvl.at <= ms) || (cart !== null && cart <= ms) };
+    });
+  const left = (at: number) => (at > ms ? formatDuration((at - ms) / 3_600_000) : t("bar.ready"));
+  const dot = (id: string) => many && <span className="acc-dot" style={{ background: accountColor(accounts, id) }} aria-hidden />;
+
   // The app's face: asleep while the countdowns run, eyes open when one is due (or while reading).
-  const awake = (level.usable && lv.at <= ms) || (cartAt !== null && cartAt <= ms) || status === "reading";
+  const awake = (level.usable && lv.at <= ms) || (cartAt !== null && cartAt <= ms) || others.some((o) => o.due) || status === "reading";
 
   return (
     <div className="tb" ref={root} role="region" aria-label={t("bar.aria")}>
@@ -131,11 +148,38 @@ export function TimersBar({ level, now, season, onLevelRead, onExit }: Props) {
       ) : (
         <div className="tb-lines">
           <button type="button" className={`tb-line${level.usable && lv.at <= ms ? " tb-due" : ""}`} onClick={() => leave(false, "/timer")}>
-            <span aria-hidden>⏱</span> {levelLine}
+            {dot(accounts.active)}<span aria-hidden>⏱</span> {levelLine}
           </button>
           <button type="button" className={`tb-line${cartAt !== null && cartAt <= ms ? " tb-due" : ""}`} onClick={() => leave(false, "/cart")}>
-            <span aria-hidden>🛒</span> {cartLine}
+            {dot(accounts.active)}<span aria-hidden>🛒</span> {cartLine}
           </button>
+          {others.map(({ a, lvl, cart, due }) => {
+            const name = accountLabel(accounts, a, t);
+            return (
+              <button
+                key={a.id}
+                type="button"
+                className={`tb-line tb-other${due ? " tb-due" : ""}`}
+                onClick={() => switchAccount(a.id)}
+                title={t("bar.switchTo", { name })}
+              >
+                {dot(a.id)}
+                <b>{name}</b>
+                {lvl || cart !== null ? (
+                  <>
+                    {lvl && (
+                      <span>
+                        ⏱ {t("bar.level", { n: lvl.level })} · {left(lvl.at)}
+                      </span>
+                    )}
+                    {cart !== null && <span>🛒 {left(cart)}</span>}
+                  </>
+                ) : (
+                  <span className="tb-muted">{t("bar.noTimers")}</span>
+                )}
+              </button>
+            );
+          })}
         </div>
       )}
       <div className="tb-buttons">

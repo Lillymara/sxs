@@ -27,6 +27,8 @@ import {
   setAlarmSound,
   type AlarmSound,
 } from "../lib/overlay";
+import { accountAlarmId, accountUrl, multipleAccounts } from "../lib/accounts";
+import { useAccountName } from "./AccountSwitcher";
 import { cancelPushAlarm, isIos, preparePush, PushError, pushAlarmAt, pushState, refreshPushAlarm, setPushAlarm } from "../lib/push";
 
 const APP_LINK = "https://github.com/Lillymara/sxs-overlay/releases/latest";
@@ -45,7 +47,16 @@ interface Props {
   now: Date;
 }
 
-export function AlarmControls(props: Props) {
+export function AlarmControls(given: Props) {
+  // Each game account has its own alarms; with more than one, they say which account they're for,
+  // and a push notification opens the page in that account.
+  const name = useAccountName();
+  const props = {
+    ...given,
+    id: accountAlarmId(given.id),
+    url: accountUrl(given.url),
+    title: multipleAccounts() ? `${name}: ${given.title}` : given.title,
+  };
   const app = canAlarm();
   if (app) return <AppAlarm {...props} />;
   if (overlay()) return <NoAlarm {...props} reason="oldApp" />;

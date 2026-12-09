@@ -3,6 +3,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "
 import { GameIcon } from "../../components/GameIcon";
 import { rich, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { accountKey } from "../../lib/accounts";
 
 /** One step of the guide. Words live in src/i18n (gd.<id>.title / short / intro / p1… / f1… / tip). */
 interface Step {
@@ -107,7 +108,7 @@ function StepIcon({ icon }: { icon: string }) {
 /** The planner's own Simple/Full choice, so the guide opens the way the planner is set. */
 function plannerMode(): "simple" | "full" {
   try {
-    return JSON.parse(localStorage.getItem("sxs.planner") || "{}").mode === "full" ? "full" : "simple";
+    return JSON.parse(localStorage.getItem(accountKey("sxs.planner")) || "{}").mode === "full" ? "full" : "simple";
   } catch {
     return "simple";
   }
