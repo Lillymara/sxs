@@ -247,6 +247,12 @@ function NoAlarm({ at, title, text, reason, every }: Props & { reason: "oldApp" 
     <div className="ct-alarm">
       <p className="hint">
         {rich(t(key))}
+        {reason === "install" && (
+          <>
+            {" "}
+            <a href="/iphone">{t("inst.guide")}</a>
+          </>
+        )}
         {(reason === "oldApp" || reason === "unsupported") && (
           <>
             {" "}

@@ -9,7 +9,7 @@ export const changeKey = (id: string) => `ch.${id}` as MessageKey;
 /** Every change, newest first. Each item's words live in src/i18n (ch.<id>), so they can be translated;
  *  a new item needs its English text in en.ts and, ideally, each language's. */
 export const CHANGES: { date: string; items: { id: string; href?: string }[] }[] = [
-  { date: "2026-12-09", items: [{ id: "2026-12-09.2" }, { id: "2026-12-09.1", href: "/cart" }] },
+  { date: "2026-12-09", items: [{ id: "2026-12-09.3", href: "/iphone" }, { id: "2026-12-09.2" }, { id: "2026-12-09.1", href: "/cart" }] },
   { date: "2026-12-05", items: [{ id: "2026-12-05.1", href: "/loadouts" }, { id: "2026-12-05.2", href: "/timer" }, { id: "2026-12-05.3", href: "/planner" }, { id: "2026-12-05.4" }] },
   { date: "2026-12-01", items: [{ id: "2026-12-01.1", href: "/loadouts" }] },
   { date: "2026-11-30", items: [{ id: "2026-11-30.1", href: "/builds" }, { id: "2026-11-30.3", href: "/loadouts" }, { id: "2026-11-30.2", href: "/loadouts" }, { id: "2026-11-30.4", href: "/timer" }] },
