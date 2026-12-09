@@ -18,7 +18,8 @@ export function classify(text: string): ScreenKind {
   if (/exp\s*\/?\s*hr/.test(t) || /base exp yield/.test(t)) return "bed";
   if (/season (gear|skill|relic|fantomon|character) level/.test(t)) return "progression";
   // A Cart item's Furniture Upgrade screen ("Base Wood Yield", "Wood/Hr", "Upgrade Cost").
-  if (/base \w+ yield/.test(t) && /\/\s*hr\b/.test(t)) return "upgrade";
+  // The item's name can be more than one word ("Base Chrono Sand Yield").
+  if (/base (\w+ ){1,3}yield/.test(t) && /\/\s*hr\b/.test(t)) return "upgrade";
   // "Quick Claim" and "Claim All" are on the Cart panel only; they still read when its rows don't.
   if (/cart/.test(t) && (/\/h\b/.test(t) || /quick\s*claim|claim\s*all/.test(t))) return "cart";
   // The season's Gear tab also lists ATK/DEF/SPD bonuses, but isn't the Character screen.

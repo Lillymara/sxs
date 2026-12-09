@@ -11,7 +11,7 @@ export type CartItem = (typeof CART_ITEMS)[number];
 
 /** The words the game uses for each item, as they appear in "Base Wood Yield", "Wood/Hr"… */
 const NAMES: [CartItem, RegExp][] = [
-  ["rola", /\brola\b/i],
+  ["rola", /\broll?a\b/i],
   ["wood", /\bwood\b/i],
   ["stone", /\bstone\b/i],
   ["ore", /\bore\b/i],
@@ -162,4 +162,29 @@ export function plateInk(p: Pixels): Pixels {
     out[i + 3] = 255;
   }
   return { width: p.width, height: p.height, data: out };
+}
+
+/**
+ * Clears ink that touches the edge of `rect` (the plate's crop inside `p`). The light background
+ * just outside the plate's rounded ends turns into ink at the crop's edges, and the reader took the
+ * left one for a "1" ("17.86K"); the numbers themselves never touch the edges.
+ */
+export function clearEdgeInk(p: Pixels, rect: { x: number; y: number; w: number; h: number }): Pixels {
+  const { width: w, data } = p;
+  const out = new Uint8ClampedArray(data);
+  const x0 = Math.max(0, Math.round(rect.x)), y0 = Math.max(0, Math.round(rect.y));
+  const x1 = Math.min(w - 1, Math.round(rect.x + rect.w) - 1), y1 = Math.min(p.height - 1, Math.round(rect.y + rect.h) - 1);
+  const ink = (x: number, y: number) => out[(y * w + x) * 4] === 0;
+  const stack: number[] = [];
+  const seed = (x: number, y: number) => { if (ink(x, y)) stack.push(x, y); };
+  for (let x = x0; x <= x1; x++) { seed(x, y0); seed(x, y1); }
+  for (let y = y0; y <= y1; y++) { seed(x0, y); seed(x1, y); }
+  while (stack.length) {
+    const y = stack.pop()!, x = stack.pop()!;
+    if (x < x0 || x > x1 || y < y0 || y > y1 || !ink(x, y)) continue;
+    const i = (y * w + x) * 4;
+    out[i] = out[i + 1] = out[i + 2] = 255;
+    stack.push(x + 1, y, x - 1, y, x, y + 1, x, y - 1);
+  }
+  return { width: w, height: p.height, data: out };
 }

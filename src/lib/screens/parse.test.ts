@@ -9,6 +9,8 @@ describe("screenshot parsing", () => {
   it("tells the screens apart", () => {
     expect(classify("Bed @ Quick Claim | Base EXP Yield 66120 | EXP/Hr 76567")).toBe("bed");
     expect(classify("(Q] Cart © Quick Claim | +554/h | +546/h")).toBe("cart");
+    expect(classify("Wood | Lv. 99 Lv. 100 | Base Wood Yield 540 545 | Wood/Hr 799 806")).toBe("upgrade");
+    expect(classify("Chrono Sand | Lv. 84 Lv. 85 | Base Chrono Sand Yield 40 41 | Chrono Sand/Hr 59 60")).toBe("upgrade");
     expect(classify("S1. Witching Hours | Season Gear Level Season Skill Level | 7600 pts")).toBe("progression");
     expect(classify("438K/1.53M | ATK DEF HP SPD | 278K 296K")).toBe("character");
     expect(classify("S1. Witching Hours | Gear Rating SS | Total Bonus Stats | ATK 0% DEF 0% SPD 0%")).toBe("unknown");

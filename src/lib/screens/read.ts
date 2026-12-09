@@ -21,7 +21,7 @@ import {
 } from "./parse";
 import { BAG_ITEMS, THUMB, findIcons, findPlate, firstAmount, firstPillNumber, identify, trimNumber, whiteInk, type BagItem, type Ink } from "./backpack";
 import { parseAmount } from "../xp";
-import { findChips, iconColour, nearestItem, parseCost, plateInk, upgradeItem, upgradeLevels, type CartItem } from "./upgrade";
+import { findChips, iconColour, nearestItem, parseCost, plateInk, clearEdgeInk, upgradeItem, upgradeLevels, type CartItem } from "./upgrade";
 
 /** One Upgrade Cost chip: the material, and what you have and need, as numbers and as the game shows them. */
 import { readSkillSlots, type SkillsRead } from "./skills";
@@ -647,7 +647,7 @@ async function readCosts(full: HTMLCanvasElement, lane: number): Promise<Upgrade
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(full, box.x, box.y + box.h - ph, box.w, ph, pad, pad, box.w * 2, ph * 2);
       const img = ctx.getImageData(0, 0, big.width, big.height);
-      img.data.set(plateInk(img).data);
+      img.data.set(clearEdgeInk(plateInk(img), { x: pad, y: pad, w: box.w * 2, h: ph * 2 }).data);
       ctx.putImageData(img, 0, 0);
       const cost = parseCost((await reader.recognize(big)).data.text);
       if (cost) {
