@@ -6,6 +6,7 @@ import "./styles.css";
 import { initTheme } from "./lib/theme";
 import { importHandoff } from "./lib/importHandoff";
 import { upgradeHashRoute } from "./lib/router";
+import { appVersion } from "./components/AppUpdate";
 
 // Saved data handed over from the old github.io address (before anything reads storage).
 importHandoff();
@@ -13,6 +14,12 @@ importHandoff();
 upgradeHashRoute();
 // Apply the saved colors before first paint so the page doesn't flash the default.
 initTheme();
+// In the SxS Overlay app the page sits in small fixed-size panels (the timers bar is ~50px tall): keep it at
+// 1:1, or a stray pinch or double tap while dragging the bar zooms it a little each time until it no longer fits.
+if (appVersion())
+  document
+    .querySelector('meta[name="viewport"]')
+    ?.setAttribute("content", "width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no");
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
