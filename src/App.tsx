@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType } from "react";
+import { askConfirm } from "./components/Dialog";
 import { CharacterForm, type Character } from "./components/CharacterForm";
 import { Results } from "./components/Results";
 import { planSeason } from "./lib/planner/plan";
@@ -264,8 +265,8 @@ export default function App() {
   }));
   const current = pages.find((p) => p.id === page)!;
   /** Clears the planner's own inputs (character, server and Simple/Full stay), after a check. */
-  const clearPlanner = () => {
-    if (window.confirm(t("planner.clearConfirm")))
+  const clearPlanner = async () => {
+    if (await askConfirm(t("planner.clearConfirm"), { danger: true, ok: t("dlg.clear") }))
       setPlanner({ ...DEFAULT_PLANNER, mode: planner.mode });
   };
 

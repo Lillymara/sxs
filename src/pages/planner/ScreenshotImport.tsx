@@ -1,5 +1,6 @@
 // "Fill from screenshots": reads game screenshots on the player's device and fills the planner
 // after they check what was found.
+import { askText } from "../../components/Dialog";
 import { useEffect, useRef, useState } from "react";
 import type { ReadErrorCode, ScreenRead } from "../../lib/screens/read";
 import { getRule } from "../../data/seasons";
@@ -245,7 +246,7 @@ export function ScreenshotImport({ season, onApply, scope = "planner" }: { seaso
       await navigator.clipboard.writeText(lines.join("\n"));
       setCopied(true);
     } catch {
-      window.prompt("Copy this report:", lines.join("\n"));
+      void askText("Copy this report:", lines.join("\n"), { multiline: true });
     }
   };
   const startOver = () => {

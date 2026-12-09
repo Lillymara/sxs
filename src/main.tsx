@@ -1,4 +1,5 @@
 import { StrictMode, useEffect, useState } from "react";
+import { DialogHost } from "./components/Dialog";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { I18nProvider } from "./i18n";
@@ -45,6 +46,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <I18nProvider>
       <Accounts />
+      <DialogHost />
     </I18nProvider>
   </StrictMode>,
 );

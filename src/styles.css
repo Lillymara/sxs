@@ -2370,3 +2370,17 @@ html.fa-on, html.fa-on body { overflow: hidden; }
 .acc-confirm { display: grid; gap: 8px; padding: 10px; border-radius: 12px; border: 1px solid color-mix(in srgb, #f87171 50%, transparent); background: color-mix(in srgb, #f87171 10%, transparent); }
 .acc-confirm p { margin: 0; font-size: 0.85rem; line-height: 1.45; }
 .acc-confirm .danger { padding: 8px 14px; border-radius: 10px; border: 0; background: #dc2626; color: #fff; font-weight: 700; cursor: pointer; }
+
+/* In-page "Are you sure?" and "Name it" (Dialog.tsx): the browser's own pop-ups can't open in the SxS Overlay app. */
+.dlg-back { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / 0.55); }
+.dlg {
+  width: min(380px, 100%); display: grid; gap: 12px; padding: 18px; border-radius: 18px;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); color: var(--text);
+}
+.dlg-text { margin: 0; line-height: 1.5; font-size: 0.95rem; white-space: pre-line; }
+.dlg input, .dlg textarea { width: 100%; font-size: 16px; padding: 8px 10px; box-sizing: border-box; }
+.dlg textarea { font-family: ui-monospace, monospace; font-size: 12px; resize: vertical; }
+.dlg-buttons { display: flex; justify-content: flex-end; align-items: center; gap: 14px; }
+.dlg-ok, .dlg-danger { padding: 9px 18px; border-radius: 10px; border: 0; font-weight: 700; cursor: pointer; }
+.dlg-ok { background: var(--accent); color: var(--on-accent); }
+.dlg-danger { background: #dc2626; color: #fff; }

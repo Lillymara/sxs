@@ -1,5 +1,6 @@
 // Season progress: a snapshot of points (and level) each time the planner is filled or logged, drawn
 // against a steady pace from the first snapshot to the goal at season end.
+import { askConfirm } from "../../components/Dialog";
 import type { PlannerResult } from "../../lib/planner/plan";
 import { rich, useT } from "../../i18n";
 import { fixed, formatLocale } from "../../i18n/format";
@@ -116,7 +117,7 @@ export function ProgressLog({ result, log, onLog, onClear }: { result: PlannerRe
                 </li>
               ))}
           </ul>
-          <button type="button" className="link-button" onClick={() => window.confirm(t("lg.confirm")) && onClear()}>
+          <button type="button" className="link-button" onClick={() => void askConfirm(t("lg.confirm"), { danger: true, ok: t("dlg.clear") }).then((yes) => yes && onClear())}>
             {t("lg.clear")}
           </button>
         </>

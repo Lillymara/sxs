@@ -1,6 +1,7 @@
 // Loadouts: pick a class, 4 skills in cast order, 4 charms and a Fantomon, then share the build as a link.
 // The link carries the whole build (src/lib/loadout.ts); My loadouts can sync between devices and be
 // published to Community Builds (src/lib/gallery.ts).
+import { askConfirm, askText } from "../../components/Dialog";
 import { useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { ClassSelect } from "../../components/ClassSelect";
 import { GameArt } from "../../components/GameArt";
@@ -440,8 +441,8 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
     const at = items.findIndex((x) => x.id === editingId);
     openSaved(items[at < 0 ? (by > 0 ? 0 : items.length - 1) : (at + by + items.length) % items.length], false);
   };
-  const rename = (s: SavedLoadout) => {
-    const name = window.prompt(t("lo.namePrompt"), s.title)?.trim().slice(0, TITLE_MAX);
+  const rename = async (s: SavedLoadout) => {
+    const name = (await askText(t("lo.namePrompt"), s.title))?.trim().slice(0, TITLE_MAX);
     if (!name) return;
     setSaved((x) => ({ ...x, items: x.items.map((it) => (it.id === s.id ? { ...it, title: name, editedAt: Date.now() } : it)) }));
     if (editingId === s.id) edit({ title: name });
@@ -484,8 +485,8 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
     if (path && sortBy === "newest") setSortBy("folder");
   };
   /** Asks for a name and makes a folder inside `parent`. Returns its path, or "" if cancelled. */
-  const newFolder = (parent: string) => {
-    const name = cleanFolderName(window.prompt(t("lo.newFolderPrompt")) ?? "");
+  const newFolder = async (parent: string) => {
+    const name = cleanFolderName((await askText(t("lo.newFolderPrompt"))) ?? "");
     if (!name) return "";
     const path = joinPath(parent, name);
     // An existing folder however it's capitalised.
@@ -493,8 +494,8 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
     setFolderPref((f) => ({ ...f, made: f.made.includes(found) ? f.made : [...f.made, found] }));
     return found;
   };
-  const renameFolder = (path: string) => {
-    const name = cleanFolderName(window.prompt(t("lo.renameFolderPrompt"), leafOf(path)) ?? "");
+  const renameFolder = async (path: string) => {
+    const name = cleanFolderName((await askText(t("lo.renameFolderPrompt"), leafOf(path))) ?? "");
     if (!name || name === leafOf(path)) return;
     const to = joinPath(parentOf(path), name);
     const swap = (f: string) => (f === path || f.startsWith(path + SEP) ? to + f.slice(path.length) : f);
@@ -502,17 +503,17 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
     setFolderPref((f) => ({ at: swap(f.at), made: [...new Set(f.made.map(swap))] }));
   };
   /** Deletes a folder; nothing in it is deleted: its loadouts and folders move up a level. */
-  const deleteFolder = (path: string) => {
+  const deleteFolder = async (path: string) => {
     const parent = parentOf(path);
-    if (!window.confirm(t("lo.deleteFolderConfirm", { name: leafOf(path), parent: parent ? leafOf(parent) : t("lo.allFolders") }))) return;
+    if (!(await askConfirm(t("lo.deleteFolderConfirm", { name: leafOf(path), parent: parent ? leafOf(parent) : t("lo.allFolders") }), { danger: true, ok: t("dlg.delete") }))) return;
     const lift = (f: string) => (f === path ? parent : f.startsWith(path + SEP) ? joinPath(parent, f.slice(path.length + 1)) : f);
     refile((f) => (f ? lift(f) : null));
     setFolderPref((f) => ({ at: parent, made: [...new Set(f.made.map(lift).filter(Boolean))] }));
   };
   const [search, setSearch] = useState("");
-  const remove = (id: string) => {
+  const remove = async (id: string) => {
     const post = saved.items.find((x) => x.id === id)?.post;
-    if (!window.confirm(t(post ? "cb.deleteConfirm" : "lo.deleteConfirm"))) return;
+    if (!(await askConfirm(t(post ? "cb.deleteConfirm" : "lo.deleteConfirm"), { danger: true, ok: t("dlg.delete") }))) return;
     if (post) void unpublish(post);
     setSaved((s) => ({ items: s.items.filter((x) => x.id !== id), deleted: { ...s.deleted, [id]: Date.now() } }));
     if (editingId === id) setEditingId(null);
@@ -542,7 +543,7 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
     setToast(t(s.post ? "cb.updated" : "cb.published"));
   };
   const takeDown = async (s: SavedLoadout) => {
-    if (!s.post || !window.confirm(t("cb.unpublishConfirm"))) return;
+    if (!s.post || !(await askConfirm(t("cb.unpublishConfirm"), { danger: true }))) return;
     setPubBusy(true);
     const ok = await unpublish(s.post);
     setPubBusy(false);
@@ -771,8 +772,7 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
                       onChange={(e) => {
                         const v = e.target.value;
                         if (v !== NEW_FOLDER) return moveTo(s, v);
-                        const made = newFolder(sortBy === "folder" ? at : "");
-                        if (made) moveTo(s, made);
+                        void newFolder(sortBy === "folder" ? at : "").then((made) => made && moveTo(s, made));
                       }}
                     >
                       <option value="">{t("lo.noFolder")}</option>
@@ -837,8 +837,7 @@ function Loadouts({ explorer }: { explorer: Explorer }) {
             type="button"
             className="lo-btn small"
             onClick={() => {
-              const made = newFolder(at);
-              if (made) openFolder(made);
+              void newFolder(at).then((made) => made && openFolder(made));
             }}
           >
             ＋ {t(at ? "lo.newFolderIn" : "lo.newFolder", { name: leafOf(at) })}

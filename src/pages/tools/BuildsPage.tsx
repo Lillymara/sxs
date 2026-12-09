@@ -1,5 +1,6 @@
 // Community Builds: loadouts players have published for everyone, with likes, filters by class and
 // tier, and a report button. Publishing happens from My loadouts on the Loadouts page.
+import { askConfirm } from "../../components/Dialog";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { GameArt } from "../../components/GameArt";
 import { byLine, lineOf } from "../../lib/classLines";
@@ -85,7 +86,7 @@ function Builds({ explorer }: { explorer: Explorer }) {
     if (!r.ok) setToast(t("cb.offline"));
   };
   const report = async (p: Post) => {
-    if (!window.confirm(t("cb.reportConfirm"))) return;
+    if (!(await askConfirm(t("cb.reportConfirm")))) return;
     const r = await reportPost(p.id);
     setToast(r.ok ? t("cb.reported") : t("cb.offline"));
   };
