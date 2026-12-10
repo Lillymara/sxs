@@ -132,7 +132,7 @@ export function TimersBar({ level, now, season, onLevelRead, onExit }: Props) {
     { id: accounts.active, active: true, name: "", lvl: level.usable ? lv : null, cart: cartAt },
     ...others.map((o) => ({ id: o.a.id, active: false, name: accountLabel(accounts, o.a, t), lvl: o.lvl, cart: o.cart })),
   ];
-  const left = (at: number) => (at > ms ? formatDuration((at - ms) / 3_600_000) : t("bar.ready"));
+  const left = (at: number) => (at > ms ? formatDuration((at - ms) / 3_600_000, 2) : t("bar.ready"));
   const dot = (id: string) => many && <span className="acc-dot" style={{ background: accountColor(accounts, id) }} aria-hidden />;
 
   // The app's face: asleep while the countdowns run, eyes open when one is due (or while reading).
@@ -166,8 +166,11 @@ export function TimersBar({ level, now, season, onLevelRead, onExit }: Props) {
                 >
                   <span aria-hidden>⏱</span>{" "}
                   {r.lvl ? (
+                    // The time first: if the line is too long it's the level that gets cut short.
                     <>
-                      <b>{t("bar.level", { n: r.lvl.level })}</b> {left(r.lvl.at)}
+                      {left(r.lvl.at)}{" "}
+                      <small className="tb-lv">{t("bar.level", { n: "" }).trim()}</small>
+                      <b>{r.lvl.level}</b>
                     </>
                   ) : (
                     <span className="tb-muted">–</span>
@@ -175,7 +178,7 @@ export function TimersBar({ level, now, season, onLevelRead, onExit }: Props) {
                 </button>
                 <button
                   type="button"
-                  className={`tb-seg${r.cart !== null && r.cart <= ms ? " tb-due" : ""}`}
+                  className={`tb-seg tb-cart${r.cart !== null && r.cart <= ms ? " tb-due" : ""}`}
                   onClick={() => (r.active ? leave(false, "/cart") : switchAccount(r.id))}
                   title={r.active ? undefined : t("bar.switchTo", { name: r.name })}
                 >

@@ -2397,3 +2397,6 @@ html.fa-on, html.fa-on body { overflow: hidden; }
 .tb-active .tb-seg b { color: var(--accent); }
 .tb-seg.tb-due { animation: tb-due 1.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .tb-seg.tb-due { animation: none; background: color-mix(in srgb, var(--accent) 25%, transparent); } }
+/* The Cart countdown is short: it never shrinks, the level line gives way first. */
+.tb-seg.tb-cart { flex-shrink: 0; }
+.tb-row .tb-lv { font-size: 0.72em; color: #9a9aa3; margin-right: 1px; }

@@ -210,7 +210,8 @@ export function parseAmount(value: string): number {
 }
 
 /** "3d 4h 12m" style duration. */
-export function formatDuration(hours: number): string {
+/** `most` keeps only the largest units ("124d 18h" instead of "124d 18h 3m"), for tight spaces. */
+export function formatDuration(hours: number, most = 3): string {
   if (!Number.isFinite(hours)) return "—";
   if (hours <= 0) return readyText();
   const totalMinutes = Math.ceil(hours * 60);
@@ -221,7 +222,7 @@ export function formatDuration(hours: number): string {
   if (days) parts.push(unitText("d", days));
   if (h) parts.push(unitText("h", h));
   if (m || parts.length === 0) parts.push(unitText("m", m));
-  return parts.join(" ");
+  return parts.slice(0, most).join(" ");
 }
 
 /** Local wall-clock time `hours` from `now`. */
