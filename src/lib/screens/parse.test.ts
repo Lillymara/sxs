@@ -64,6 +64,14 @@ describe("screenshot parsing", () => {
     expect(Math.abs(rows.centres[2] - 1248)).toBeLessThan(15);
     expect(parseCartValue("+9315/h")).toBe(9315);
     expect(parseCartValue("+1,029/h")).toBe(1029);
+    // The Cart shows 1,000 and up as K: "+1K/h" is a thousand an hour, not one.
+    expect(parseCartValue("+1K/h")).toBe(1000);
+    expect(parseCartValue("+2.17K/h")).toBe(2170);
+    expect(parseCartValue("+19.1K/h")).toBe(19100);
+    expect(parseCartValue("+1.2M/h")).toBe(1_200_000);
+    // A comma the reader saw as a dot is still a thousands separator.
+    expect(parseCartValue("+1.029/h")).toBe(1029);
+    expect(parseCartValue("+992/h")).toBe(992);
   });
 
   it("takes Rola from the start of the Backpack top bar", () => {
@@ -128,5 +136,14 @@ describe("white gear badges", () => {
     const words = [w("+120", 10, 300), w("+130", 30), w("+120", 60, 300), w("+126", 90), w("+1201", 100, 300)];
     expect(parseGearBadges(words)).toBeUndefined();
     expect(parseGearBadges(words, true)).toEqual([120, 130, 120, 126, 120]);
+  });
+});
+
+describe("Cart rates shown with K", () => {
+  const w = (text: string, y: number): Word => ({ text, bbox: { x0: 240, y0: y - 15, x1: 400, y1: y + 15 } });
+  it("reads all eight lines of a Cart with K amounts", () => {
+    const texts = ["+19.1K/h", "+1K/h", "+992/h", "+2.17K/h", "+2.64K/h", "+2/h", "+1.53K/h", "+168/h"];
+    const words = texts.map((t, i) => w(t, 770 + i * 97));
+    expect(cartValuesInOrder(words)).toEqual({ rola: 19100, wood: 1000, stone: 992, ore: 2170, essence: 2640, gear: 2, sand: 1530, treats: 168 });
   });
 });

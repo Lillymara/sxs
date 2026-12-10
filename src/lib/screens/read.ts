@@ -2,6 +2,7 @@
 // recognizer (Tesseract.js, served by this site) downloads once when first used and runs locally.
 import type { PSM, Worker } from "tesseract.js";
 import {
+  CART_RATE,
   CART_ROWS,
   cartBarsFromPixels,
   cartRowCentres,
@@ -799,7 +800,7 @@ async function readOne(file: File, seasonHint: number, lane: number): Promise<Sc
         const clean = words.find(
           (w) =>
             !used.has(w) &&
-            /^\+\d[\d,]*\/h$/.test(w.text) &&
+            CART_RATE.test(w.text) &&
             Math.abs((w.bbox.y0 + w.bbox.y1) / 2 - y) < rows.pitch * 0.4 &&
             ![...used].some((u) => Math.abs((u.bbox.y0 + u.bbox.y1) / 2 - (w.bbox.y0 + w.bbox.y1) / 2) < rows.pitch * 0.3),
         );
@@ -816,9 +817,10 @@ async function readOne(file: File, seasonHint: number, lane: number): Promise<Sc
           if (y + half > sharpCanvas.height) continue;
           const piece = crop(sharpCanvas, Math.max(0, rows.valueX - 15), y - half, sharpCanvas.width * 0.75, y + half);
           const text = (await rowWorker.recognize(piece)).data.text.replace(/\s/g, "");
-          const m = text.match(/\+?(\d[\d,]*)\/h/);
-          if (m) {
-            out.cart[CART_ROWS[k]] = Number(m[1].replace(/,/g, ""));
+          const m = text.match(/\+?(\d[\d,.]*[kmb]?)\/h/i);
+          const v = m ? parseCartValue(m[1]) : undefined;
+          if (v !== undefined) {
+            out.cart[CART_ROWS[k]] = v;
             fallback = undefined;
             break;
           }

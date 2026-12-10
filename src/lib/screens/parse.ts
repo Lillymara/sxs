@@ -286,8 +286,8 @@ export function parseGearBadges(words: Word[], loose = false): number[] | undefi
  */
 export function cartValuesInOrder(words: Word[]): Partial<Record<(typeof CART_ROWS)[number], number>> | undefined {
   const hits = words
-    .filter((w) => /^\+\d[\d,]*\/h$/.test(w.text))
-    .map((w) => ({ y: midY(w), h: w.bbox.y1 - w.bbox.y0, v: Number(w.text.slice(1, -2).replace(/,/g, "")) }))
+    .filter((w) => CART_RATE.test(w.text))
+    .map((w) => ({ y: midY(w), h: w.bbox.y1 - w.bbox.y0, v: parseCartValue(w.text) ?? NaN }))
     .sort((a, b) => a.y - b.y);
   const rows: { y: number; v: number }[] = [];
   for (const hit of hits) {
@@ -299,9 +299,18 @@ export function cartValuesInOrder(words: Word[]): Partial<Record<(typeof CART_RO
   return Object.fromEntries(CART_ROWS.map((k, i) => [k, rows[i].v]));
 }
 
-/** A Cart row's value, from its own recognized text like "+9315/h". */
+/** A whole Cart rate as one word: "+9315/h", "+1,029/h", "+1.029/h" (a comma read as a dot), "+1.2K/h". */
+export const CART_RATE = /^\+\d[\d,.]*[kmb]?\/h$/i;
+
+/**
+ * A Cart row's value, from its own recognized text like "+9315/h". A dot or comma before exactly three
+ * digits is a thousands separator ("+1.036/h" is 1036, not 1: the reader often sees the game's comma
+ * as a dot); with K/M/B it's a decimal point ("+1.2K/h" is 1200).
+ */
 export function parseCartValue(text: string): number | undefined {
-  const m = text.replace(/\s/g, "").match(/\+?(\d[\d,]*)/);
-  const v = m ? Number(m[1].replace(/,/g, "")) : NaN;
+  const m = text.replace(/\s/g, "").match(/\+?(\d[\d,.]*)([kmb]?)/i);
+  if (!m) return undefined;
+  const digits = m[2] ? m[1].replace(/,/g, "") : m[1].replace(/[.,](?=\d{3}(?!\d))/g, "");
+  const v = parseAmount(digits.replace(/\.$/, "") + m[2]);
   return Number.isFinite(v) ? v : undefined;
 }
