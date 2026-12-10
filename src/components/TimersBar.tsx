@@ -123,10 +123,15 @@ export function TimersBar({ level, now, season, onLevelRead, onExit }: Props) {
     .filter((a) => a.id !== accounts.active)
     .map((a) => {
       const lvl = savedLevelTarget(readAccount("sxs.levelAlarm", a.id));
-      const cartPlan = readAccount<CartPlan>("sxs.cartTimer", a.id);
-      const cart = cartPlan ? cartReadyAt({ ...EMPTY_PLAN, ...cartPlan }, ms) : null;
+      const saved = readAccount<CartPlan>("sxs.cartTimer", a.id);
+      const cart = saved ? cartReadyAt({ ...EMPTY_PLAN, ...saved }, ms) : null;
       return { a, lvl, cart, due: (!!lvl && lvl.at <= ms) || (cart !== null && cart <= ms) };
     });
+  // One line per account, the one you're on first.
+  const rows = [
+    { id: accounts.active, active: true, name: "", lvl: level.usable ? lv : null, cart: cartAt },
+    ...others.map((o) => ({ id: o.a.id, active: false, name: accountLabel(accounts, o.a, t), lvl: o.lvl, cart: o.cart })),
+  ];
   const left = (at: number) => (at > ms ? formatDuration((at - ms) / 3_600_000) : t("bar.ready"));
   const dot = (id: string) => many && <span className="acc-dot" style={{ background: accountColor(accounts, id) }} aria-hidden />;
 
@@ -147,39 +152,54 @@ export function TimersBar({ level, now, season, onLevelRead, onExit }: Props) {
         </p>
       ) : (
         <div className="tb-lines">
-          <button type="button" className={`tb-line${level.usable && lv.at <= ms ? " tb-due" : ""}`} onClick={() => leave(false, "/timer")}>
-            {dot(accounts.active)}<span aria-hidden>⏱</span> {levelLine}
-          </button>
-          <button type="button" className={`tb-line${cartAt !== null && cartAt <= ms ? " tb-due" : ""}`} onClick={() => leave(false, "/cart")}>
-            {dot(accounts.active)}<span aria-hidden>🛒</span> {cartLine}
-          </button>
-          {others.map(({ a, lvl, cart, due }) => {
-            const name = accountLabel(accounts, a, t);
-            return (
-              <button
-                key={a.id}
-                type="button"
-                className={`tb-line tb-other${due ? " tb-due" : ""}`}
-                onClick={() => switchAccount(a.id)}
-                title={t("bar.switchTo", { name })}
-              >
-                {dot(a.id)}
-                <b>{name}</b>
-                {lvl || cart !== null ? (
-                  <>
-                    {lvl && (
-                      <span>
-                        ⏱ {t("bar.level", { n: lvl.level })} · {left(lvl.at)}
-                      </span>
-                    )}
-                    {cart !== null && <span>🛒 {left(cart)}</span>}
-                  </>
-                ) : (
-                  <span className="tb-muted">{t("bar.noTimers")}</span>
-                )}
+          {many ? (
+            // Several accounts: one line each, both countdowns side by side, so two accounts take no
+            // more room than one did. The dot is the account's color from the account menu.
+            rows.map((r) => (
+              <div key={r.id} className={`tb-row${r.active ? " tb-active" : ""}`}>
+                {dot(r.id)}
+                <button
+                  type="button"
+                  className={`tb-seg${r.lvl && r.lvl.at <= ms ? " tb-due" : ""}`}
+                  onClick={() => (r.active ? leave(false, "/timer") : switchAccount(r.id))}
+                  title={r.active ? undefined : t("bar.switchTo", { name: r.name })}
+                >
+                  <span aria-hidden>⏱</span>{" "}
+                  {r.lvl ? (
+                    <>
+                      <b>{t("bar.level", { n: r.lvl.level })}</b> {left(r.lvl.at)}
+                    </>
+                  ) : (
+                    <span className="tb-muted">–</span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className={`tb-seg${r.cart !== null && r.cart <= ms ? " tb-due" : ""}`}
+                  onClick={() => (r.active ? leave(false, "/cart") : switchAccount(r.id))}
+                  title={r.active ? undefined : t("bar.switchTo", { name: r.name })}
+                >
+                  <span aria-hidden>🛒</span>{" "}
+                  {r.cart !== null ? (
+                    <>
+{left(r.cart)}
+                    </>
+                  ) : (
+                    <span className="tb-muted">–</span>
+                  )}
+                </button>
+              </div>
+            ))
+          ) : (
+            <>
+              <button type="button" className={`tb-line${level.usable && lv.at <= ms ? " tb-due" : ""}`} onClick={() => leave(false, "/timer")}>
+                <span aria-hidden>⏱</span> {levelLine}
               </button>
-            );
-          })}
+              <button type="button" className={`tb-line${cartAt !== null && cartAt <= ms ? " tb-due" : ""}`} onClick={() => leave(false, "/cart")}>
+                <span aria-hidden>🛒</span> {cartLine}
+              </button>
+            </>
+          )}
         </div>
       )}
       <div className="tb-buttons">

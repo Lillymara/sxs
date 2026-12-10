@@ -2384,3 +2384,16 @@ html.fa-on, html.fa-on body { overflow: hidden; }
 .dlg-ok, .dlg-danger { padding: 9px 18px; border-radius: 10px; border: 0; font-weight: 700; cursor: pointer; }
 .dlg-ok { background: var(--accent); color: var(--on-accent); }
 .dlg-danger { background: #dc2626; color: #fff; }
+/* Timers bar with several accounts: a line each, level and Cart side by side. */
+.tb-row { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; }
+.tb-row .acc-dot { width: 8px; height: 8px; flex: none; box-shadow: none; }
+.tb-row:not(.tb-active) { color: #c9c9d1; }
+.tb-row:not(.tb-active) b { color: #ededed; }
+.tb-seg {
+  min-width: 0; flex: 0 1 auto; border: 0; background: none; color: inherit; font: inherit; padding: 2px 3px; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; border-radius: 6px;
+}
+.tb-seg + .tb-seg { margin-left: 4px; }
+.tb-active .tb-seg b { color: var(--accent); }
+.tb-seg.tb-due { animation: tb-due 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .tb-seg.tb-due { animation: none; background: color-mix(in srgb, var(--accent) 25%, transparent); } }
