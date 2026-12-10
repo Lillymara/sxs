@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType } from "react";
+import { AutoAlarms } from "./components/AutoAlarms";
 import { askConfirm } from "./components/Dialog";
 import { CharacterForm, type Character } from "./components/CharacterForm";
 import { Results } from "./components/Results";
@@ -287,6 +288,8 @@ export default function App() {
   // While the bar is up, the page is just the bar: the app has shrunk its panel to fit it.
   if (timersBar)
     return (
+      <>
+      <AutoAlarms level={levelTimes} />
       <TimersBar
         level={levelTimes}
         now={now}
@@ -299,10 +302,12 @@ export default function App() {
         }}
         onExit={() => setTimersBar(false)}
       />
+      </>
     );
 
   return (
     <div className="app">
+      <AutoAlarms level={levelTimes} />
       <AppSelects />
       <Sidebar pages={pages} current={page} footer={footerTools} />
       <div className="app-main">

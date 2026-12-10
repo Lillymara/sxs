@@ -2400,3 +2400,9 @@ html.fa-on, html.fa-on body { overflow: hidden; }
 /* The Cart countdown is short: it never shrinks, the level line gives way first. */
 .tb-seg.tb-cart { flex-shrink: 0; }
 .tb-row .tb-lv { font-size: 0.72em; color: #9a9aa3; margin-right: 1px; }
+
+/* Automatic alarms (AutoAlarms.tsx) */
+.auto-alarm { margin-top: 10px; }
+.auto-alarm label { display: flex; align-items: flex-start; gap: 8px; font-size: 0.9rem; cursor: pointer; line-height: 1.4; }
+.auto-alarm input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+.auto-alarm .hint { margin: 4px 0 0 26px; }

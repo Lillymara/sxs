@@ -1,5 +1,6 @@
 // Level-up alarm under the Level Timer: rings when you'll reach your next level, or your next even
 // level (when new areas usually open to explore).
+import { AutoAlarmToggle } from "./AutoAlarms";
 import { useEffect } from "react";
 import type { CalcOutcome } from "../lib/xp";
 import { formatDuration, formatEta } from "../lib/xp";
@@ -116,6 +117,7 @@ export function LevelAlarm({ times, now }: Props) {
           <p className="la-when">{t("la.when", { n: level, time: formatDuration(left), eta: formatEta(left, now) })}</p>
           <p className="hint">{t(explore ? "la.hintExplore" : "la.hint")}</p>
           <AlarmControls id="level" url="/timer" at={at} title={title} text={text} now={now} />
+          <AutoAlarmToggle kind="level" />
           <KeepOnScreen />
         </>
       ) : (

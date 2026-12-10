@@ -100,6 +100,12 @@ function AppAlarm({ id, at, title, text, now, every }: Props) {
   const [error, setError] = useState("");
   // The app is the one that knows: refresh whenever the clock ticks (it may have rung meanwhile).
   useEffect(() => setState(alarmAt(id)), [id, now]);
+  // An automatic alarm (AutoAlarms.tsx) shows here as soon as it's set.
+  useEffect(() => {
+    const update = () => setState(alarmAt(id));
+    window.addEventListener("sxs-auto-alarms", update);
+    return () => window.removeEventListener("sxs-auto-alarms", update);
+  }, [id]);
   // Anything that would keep the alarm from being heard, checked again as settings may change.
   const [problems, setProblems] = useState<AlarmProblem[]>(() => alarmProblems());
   useEffect(() => setProblems(alarmProblems()), [now, sound]);
@@ -195,6 +201,11 @@ function PushAlarm({ id, at, title, text, url, now, every }: Props) {
     };
   }, [id]);
   useEffect(() => setState(pushAlarmAt(id)), [id, now]);
+  useEffect(() => {
+    const update = () => setState(pushAlarmAt(id));
+    window.addEventListener("sxs-auto-alarms", update);
+    return () => window.removeEventListener("sxs-auto-alarms", update);
+  }, [id]);
 
   const fail = (e: unknown) => setError(t(`al.push.${e instanceof PushError ? e.code : "server"}` as MessageKey));
 

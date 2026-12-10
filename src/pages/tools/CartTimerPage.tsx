@@ -1,5 +1,6 @@
 // Cart Upgrade Timer: reads the Cart and an item's Furniture Upgrade screen, says when you'll have the
 // materials for that upgrade, and sets a phone alarm for it through the SxS Overlay app.
+import { AutoAlarmToggle } from "../../components/AutoAlarms";
 import { useEffect, useRef, useState } from "react";
 import { rich, useT } from "../../i18n";
 import { usePersistentState } from "../../lib/storage";
@@ -279,7 +280,12 @@ export function CartTimerPage({ now }: ToolProps) {
         {wait.hours !== null && wait.hours > 0 && <p className="hint">{t("ct.rounding")}</p>}
         {wait.hours !== null && wait.hours > 30 && <p className="hint warn">{t("ct.cartFull")}</p>}
 
-        {readyAt !== null && left !== null && left > 0 && <AlarmControls id="cart" url="/cart" at={readyAt} title={alarmTitle} text={alarmText} now={now} />}
+        {readyAt !== null && left !== null && left > 0 && (
+          <>
+            <AlarmControls id="cart" url="/cart" at={readyAt} title={alarmTitle} text={alarmText} now={now} />
+            <AutoAlarmToggle kind="cart" />
+          </>
+        )}
         {readyAt !== null && <KeepOnScreen />}
       </section>
     </div>
