@@ -57,7 +57,7 @@ const USE_KEYS: Record<string, MessageKey> = {
   "Clears boulder blockades": "wm.use.boulder",
 };
 
-const lootName = (n: string) => (n === "料理锅" ? "Cooking Pot" : n === "Rolla" ? "Rola" : n);
+const lootName = (n: string) => (n === "料理锅" ? "Cooking Pot" : n);
 const lootGlyph = (n: string) =>
   /chest/i.test(n) ? "🧰" : /ore|iron|stone|sand|gem|amber/i.test(n) ? "⛏️" : /wood|vine|spore|fruit|pear|chestnut|grain/i.test(n) ? "🌿" : /treat|riceball|food|cooking/i.test(n) ? "🍱" : /badge|trinket/i.test(n) ? "✨" : "📦";
 

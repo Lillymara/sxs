@@ -5,7 +5,7 @@ import { S2_PROGRESSION_CAPS, type SeasonRule } from "../../data/seasons";
 
 const FANTOMON_EXP = fantomonData as Record<string, { start: number; exp: number[] }>;
 
-/** Ore to raise one gear piece to level L (Rola is twice this). null = unknown. */
+/** Ore to raise one gear piece to level L (Rolla is twice this). null = unknown. */
 export function gearStepCost(rule: SeasonRule, L: number): number | null {
   const bless = L - rule.floor;
   if (!rule.costs || bless < 1 || bless > 300) return null;

@@ -24,7 +24,7 @@ describe("upgrade costs", () => {
   it("prices the first scored level of each category", () => {
     expect(gearStepCost(s2, 131)).toBe(16630);
     expect(skillStepCost(s2, 131)).toBe(12025);
-    // Every relic level also costs Rola: matches the game's relic tables (28,800 and 60,750).
+    // Every relic level also costs Rolla: matches the game's relic tables (28,800 and 60,750).
     expect(relicStepCost(s2, 14)).toEqual({ blue: 0, purple: 1350, white: 33750, rola: 60750 });
     expect(relicStepCost(s1, 11)).toEqual({ blue: 3200, purple: 0, white: 16000, rola: 28800 });
     expect(fantomonStepExp(s2, 131)).toBe(57370);
@@ -35,7 +35,7 @@ describe("upgrade costs", () => {
     expect(skillStepCost(s2, 281)).toBeNull();
   });
 
-  it("charges Rola at twice Ore and a forging stone every 5th gear level", () => {
+  it("charges Rolla at twice Ore and a forging stone every 5th gear level", () => {
     const c = upgradeCosts(s2, { gear: [{ current: 130, planned: 135 }], skills: [], fantomons: [], relics: [] });
     expect(c.rola).toBe(c.ore * 2);
     expect(c.forgeStones).toBe(510);
@@ -209,7 +209,7 @@ describe("planSeason", () => {
     expect(r.gatherPerStamina.essence).toBeCloseTo((150 * 11.8) / 5);
   });
 
-  it("adds daily-task Rola and Rola bought with Dawnium", () => {
+  it("adds daily-task Rolla and Rolla bought with Dawnium", () => {
     const off = planSeason({ ...base, dailyTasks: false })!;
     const on = planSeason({ ...base, rolaBuys: 5 })!;
     const rola = (r: typeof on) => r.materials.find((m) => m.key === "rola")!.passive;
@@ -218,19 +218,19 @@ describe("planSeason", () => {
     expect(on.dawniumPerDay).toBe(5 * 30);
   });
 
-  it("only spends spare Rola in the Home Shop", () => {
-    // No Rola income at all (daily tasks off, so no daily Rola or free Pickaxes): nothing is bought.
+  it("only spends spare Rolla in the Home Shop", () => {
+    // No Rolla income at all (daily tasks off, so no daily Rolla or free Pickaxes): nothing is bought.
     const broke = planSeason({ ...base, dailyTasks: false, gear: slots(5, 130, 132), shopRefreshes: 2 })!;
     expect(broke.materials.find((m) => m.key === "ore")!.fromShop).toBe(0);
     const rich = { ...base.income, rola: { have: 1e6, cartPerHour: 0, perDay: 0 } };
     const some = planSeason({ ...base, income: rich, dailyTasks: false, gear: slots(5, 130, 132), shopRefreshes: 2 })!;
     const rolaLine = some.materials.find((m) => m.key === "rola")!;
-    // Spends at most the spare: Rola never goes negative because of the shop.
+    // Spends at most the spare: Rolla never goes negative because of the shop.
     expect(rolaLine.balance).toBeGreaterThanOrEqual(-0.01);
     expect(some.materials.find((m) => m.key === "ore")!.fromShop).toBeGreaterThan(0);
   });
 
-  it("buys what's still short in the Home Shop and charges it in Rola", () => {
+  it("buys what's still short in the Home Shop and charges it in Rolla", () => {
     const rich = { ...base.income, rola: { have: 1e9, cartPerHour: 0, perDay: 0 } };
     const r = planSeason({ ...base, income: rich, gear: slots(5, 130, 132), shopRefreshes: 2 })!;
     const ore = r.materials.find((m) => m.key === "ore")!;
@@ -239,7 +239,7 @@ describe("planSeason", () => {
     expect(ore.shopSupply).toBeCloseTo(1.5 * 3 * 10 * 1500);
     expect(ore.fromShop).toBe(Math.min(ore.need, ore.shopSupply));
     expect(ore.shopRola).toBeCloseTo(ore.fromShop * 10 * 0.8);
-    // Rola need = gear Rola + shop purchases + 10 days of refreshes (4k + 8k).
+    // Rolla need = gear Rolla + shop purchases + 10 days of refreshes (4k + 8k).
     expect(rola.need).toBeCloseTo(r.costs.rola + ore.shopRola + 10 * 12000);
   });
 

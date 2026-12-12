@@ -89,7 +89,7 @@ export function shotTime(file: { name: string; lastModified: number }, now = Dat
 }
 
 /** Cart item names as the game writes them (they stay English in every language). */
-export const CART_NAMES: Record<CartItem, string> = { rola: "Rola", wood: "Wood", stone: "Stone", ore: "Ore", essence: "Essence", sand: "Sand", treats: "Treats" };
+export const CART_NAMES: Record<CartItem, string> = { rola: "Rolla", wood: "Wood", stone: "Stone", ore: "Ore", essence: "Essence", sand: "Sand", treats: "Treats" };
 
 /**
  * What a read screen changes in the plan: the Cart's hourly rates, or an upgrade screen's item,

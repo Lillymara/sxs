@@ -34,6 +34,6 @@ export const REALM_PRESETS: { label: "Free to play" | "Spender" | "Whale"; plan:
   { label: "Whale", plan: { ore: 10, rola: 10, essence: 10, sand: 10 } },
 ];
 
-/** Rola budgeting tips (dw.rola1…) and things to avoid spending Dawnium on (dw.avoid1…). */
+/** Rolla budgeting tips (dw.rola1…) and things to avoid spending Dawnium on (dw.avoid1…). */
 export const ROLA_TIPS = 2;
 export const AVOID = 3;

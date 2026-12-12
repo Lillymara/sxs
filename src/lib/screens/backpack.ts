@@ -249,7 +249,7 @@ export function trimNumber(img: Ink): Ink | null {
 }
 
 /**
- * The first amount in the top bar (Rola), as ink. The bar is a row of dark pills, each with an icon,
+ * The first amount in the top bar (Rolla), as ink. The bar is a row of dark pills, each with an icon,
  * a white amount and a yellow + button. White text inside the dark band is kept; light page showing
  * between the pills touches the band's edge and is dropped. Characters are then taken left to right
  * until the gap before the next pill.
@@ -313,7 +313,7 @@ export function firstPillNumber(p: Pixels): Ink | null {
   return { width, height, ink };
 }
 
-/** First number in the top bar, e.g. "529K+36.3K+112" -> "529K" (Rola). */
+/** First number in the top bar, e.g. "529K+36.3K+112" -> "529K" (Rolla). */
 export function firstAmount(text: string): string | undefined {
   const m = text.replace(/\s/g, "").match(/\d[\d.,]*[KMB]?/);
   return m ? m[0] : undefined;

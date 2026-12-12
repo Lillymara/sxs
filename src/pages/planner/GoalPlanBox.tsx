@@ -9,7 +9,7 @@ import { ASTRAL_PACT, PACT_BONUSES } from "../../data/astralPact";
 import { rich, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 
-const SPEND_LABELS: Record<Spend, string> = { ore: "Ore", rola: "Rola", essence: "Essence", sand: "Sand", fantomonExp: "Fantomon EXP" };
+const SPEND_LABELS: Record<Spend, string> = { ore: "Ore", rola: "Rolla", essence: "Essence", sand: "Sand", fantomonExp: "Fantomon EXP" };
 /** System names in the chosen language (the planner summary's keys). */
 const sysLabel = (t: ReturnType<typeof useT>["t"], k: SlotCategory) => t(`sum.cat.${k}` as MessageKey);
 const ORDER: SlotCategory[] = ["gear", "skill", "fantomon", "relic"];

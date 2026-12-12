@@ -98,7 +98,7 @@ const PAGES: { id: Page; group: Group; label: string; icon: IconName; blurb: str
   { id: "changes", group: "Info", label: "What's New", icon: "changes", blurb: "", title: "What's New", lede: "Recent changes to the site, newest first.", wide: true, hidden: true },
   { id: "prep", group: "Guides", label: "Season Prep", icon: "prep", blurb: "Island openings and season changes", title: "Season Prep", lede: "Step-by-step guides for each new island and season change, timed for your server.", wide: true },
   { id: "spending", group: "Guides", label: "Spending Guide", icon: "spending", blurb: "Which deals are worth it", title: "Spending Guide", lede: "If you do spend: which deals give you the most, and which to skip.", wide: true },
-  { id: "dawnium", group: "Guides", label: "Dawnium Guide", icon: "dawnium", blurb: "Where Dawnium does the most good", title: "Dawnium Guide", lede: "Where your Dawnium (and Rola) does the most good, and what to skip.", wide: true },
+  { id: "dawnium", group: "Guides", label: "Dawnium Guide", icon: "dawnium", blurb: "Where Dawnium does the most good", title: "Dawnium Guide", lede: "Where your Dawnium (and Rolla) does the most good, and what to skip.", wide: true },
 ];
 
 const pageFromPath = (): Page => {

@@ -48,7 +48,7 @@ export interface ScreenRead {
   levels?: SeasonLevels;
   /** Backpack: amounts of the items the planner uses. */
   bag?: Partial<Record<BagItem, number>>;
-  /** Backpack top bar: Rola on hand. */
+  /** Backpack top bar: Rolla on hand. */
   rola?: number;
   /** Skill screen: the technique and charm in each slot (null where unsure). */
   skillSlots?: SkillsRead;
@@ -540,7 +540,7 @@ function inkCanvas(ink: Ink): HTMLCanvasElement {
 
 /**
  * Backpack: find every item icon, identify the ones the planner uses, and read each one's count from
- * its corner plate. Rola comes from the first number in the top bar.
+ * its corner plate. Rolla comes from the first number in the top bar.
  */
 async function readBackpack(full: HTMLCanvasElement, lane: number): Promise<Pick<ScreenRead, "bag" | "rola">> {
   const work = newCanvas();
@@ -584,7 +584,7 @@ async function readBackpack(full: HTMLCanvasElement, lane: number): Promise<Pick
 }
 
 /**
- * Rola: the first amount in the top bar. The K/M after it sits right against a + button and is
+ * Rolla: the first amount in the top bar. The K/M after it sits right against a + button and is
  * sometimes dropped, so try the bar as is and enlarged, and prefer a read that keeps its K/M/B.
  */
 async function readTopRola(full: HTMLCanvasElement, lane: number): Promise<number | undefined> {

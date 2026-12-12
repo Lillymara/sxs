@@ -47,7 +47,7 @@ interface Props {
 }
 
 const MATERIAL_LABELS: Record<Material, string> = {
-  rola: "Rola",
+  rola: "Rolla",
   ore: "Ore",
   essence: "Essence",
   sand: "Sand (White eq.)",
@@ -59,7 +59,7 @@ const fmt = (x: number) => Math.round(x).toLocaleString(formatLocale());
 
 type SlotField = "gear" | "skills" | "fantomons" | "relics";
 const SYSTEMS: { field: SlotField; key: SlotCategory; label: string; icon: string; material: string; noun: string; one: string; plus?: boolean }[] = [
-  { field: "gear", key: "gear", label: "Gear", icon: "⚔️", material: "Ore & Rola", noun: "gear", one: "gear piece" },
+  { field: "gear", key: "gear", label: "Gear", icon: "⚔️", material: "Ore & Rolla", noun: "gear", one: "gear piece" },
   { field: "skills", key: "skill", label: "Skills & Charms", icon: "✨", material: "Essence", noun: "skills", one: "skill" },
   { field: "fantomons", key: "fantomon", label: "Fantomons", icon: "🐾", material: "Treats", noun: "Fantomons", one: "Fantomon" },
   { field: "relics", key: "relic", label: "Relics", icon: "💎", material: "Sand", noun: "relics", one: "relic", plus: true },

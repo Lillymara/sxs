@@ -86,7 +86,7 @@ export function Summary({
       <h3 className="subhead">{t("sum.costs")}</h3>
       <dl className="stats two">
         <div><dt>Ore</dt><dd>{short(costs.ore)}</dd></div>
-        <div><dt>Rola</dt><dd>{short(costs.rola)}</dd></div>
+        <div><dt>Rolla</dt><dd>{short(costs.rola)}</dd></div>
         <div><dt>Refined Ore</dt><dd>{fmt(costs.forgeStones)}</dd></div>
         <div><dt>Essence</dt><dd>{short(costs.essence)}</dd></div>
         <div><dt>Fantomon EXP</dt><dd>{short(costs.fantomonExp)}</dd></div>
@@ -214,7 +214,7 @@ export function Summary({
         <div><dt>{t("sum.dawniumDay")}</dt><dd>{fmt(result.dawniumPerDay)}</dd></div>
         <div><dt>{t("sum.stamina")}</dt><dd>{fmt(result.stamina)}</dd></div>
         {result.rolaBoughtPerDay > 0 && <div><dt>{t("sum.rolaBought")}</dt><dd>{short(result.rolaBoughtPerDay)}</dd></div>}
-        {result.shopRefreshRolaPerDay > 0 && <div><dt>{t("sum.shopRefreshes")}</dt><dd>{short(result.shopRefreshRolaPerDay)} Rola</dd></div>}
+        {result.shopRefreshRolaPerDay > 0 && <div><dt>{t("sum.shopRefreshes")}</dt><dd>{short(result.shopRefreshRolaPerDay)} Rolla</dd></div>}
       </dl>
     </section>
   );

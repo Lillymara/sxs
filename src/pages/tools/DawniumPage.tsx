@@ -13,7 +13,7 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
 const REALMS = [
   ["ore", "Ore"],
-  ["rola", "Rola"],
+  ["rola", "Rolla"],
   ["essence", "Essence"],
   ["sand", "Sand"],
 ] as const;

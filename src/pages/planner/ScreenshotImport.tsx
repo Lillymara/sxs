@@ -10,7 +10,7 @@ import type { MessageKey } from "../../i18n/en";
 import { dataUrlFile, overlay, type OverlayShot } from "../../lib/overlay";
 import { readerCached, warmReadersSoon } from "../../lib/screens/warm";
 
-const CART_LABELS: Record<CartKey, string> = { rola: "Rola", ore: "Ore", essence: "Essence", sand: "Sand", treats: "Treats" };
+const CART_LABELS: Record<CartKey, string> = { rola: "Rolla", ore: "Ore", essence: "Essence", sand: "Sand", treats: "Treats" };
 const TOOL_LABELS = { ore: "Iron Hammers", rola: "Gold Pickaxes", essence: "Worn Knuckles", sand: "Sand Shovels" } as const;
 const LEVEL_LABELS = { gear: "Gear", skill: "Skills", fantomon: "Fantomons", relic: "Relics" } as const;
 
@@ -41,7 +41,7 @@ const GUIDE = [
     title: "Cart",
     img: "cart.jpg",
     where: "tap Home (the house icon in the middle of the bottom bar), then tap the Cart.",
-    fills: "hourly Rola, Ore, Essence, Sand and Treats.",
+    fills: "hourly Rolla, Ore, Essence, Sand and Treats.",
     reads: "Reads every row's +amount/h. Rows are matched by their place in the list, so keep the whole Cart panel in view.",
   },
   {
@@ -57,7 +57,7 @@ const GUIDE = [
     title: "Backpack",
     img: "backpack.jpg",
     where: "open your Backpack (the Item screen). Scroll so your materials and Realm tools show; take more than one screenshot if they don't fit.",
-    fills: "Rola, Ore, Refined Ore, Essence, Sand and Treats on hand, plus saved Realm tools.",
+    fills: "Rolla, Ore, Refined Ore, Essence, Sand and Treats on hand, plus saved Realm tools.",
     reads: "Recognises the outlined items by their icons and reads each count. Chrono Sand grades are added as White Sand, and treat grades as Basic Treats.",
   },
 ];

@@ -41,11 +41,11 @@ export interface PlannerForm {
   savedEntries: Record<RealmMaterial, string>;
   realmTier: "auto" | "1" | "2" | "3";
   expPerTreat: string;
-  /** Count the daily tasks' Stamina, Realm tools and Rola. Missing in old saves = on. */
+  /** Count the daily tasks' Stamina, Realm tools and Rolla. Missing in old saves = on. */
   dailyTasks?: boolean;
   /** Home Shop refreshes a day. */
   shopRefreshes?: string;
-  /** Rola bought with Dawnium a day. */
+  /** Rolla bought with Dawnium a day. */
   rolaBuys?: string;
   /** Refined Ore on hand. */
   refinedOre?: string;

@@ -74,7 +74,7 @@ describe("screenshot parsing", () => {
     expect(parseCartValue("+992/h")).toBe(992);
   });
 
-  it("takes Rola from the start of the Backpack top bar", () => {
+  it("takes Rolla from the start of the Backpack top bar", () => {
     expect(firstAmount("529K+136.3K+11124")).toBe("529K");
     expect(firstAmount("378K+ 43.82K+")).toBe("378K");
   });
@@ -102,7 +102,7 @@ describe("screenshot parsing", () => {
     const rows = cartRowCentres(words)!;
     expect(rows.pitch).toBeGreaterThan(100);
     expect(rows.pitch).toBeLessThan(140);
-    // Rola is the first row, Treats the last.
+    // Rolla is the first row, Treats the last.
     expect(Math.abs(rows.centres[0] - 1004)).toBeLessThan(30);
     expect(Math.abs(rows.centres[7] - 1876)).toBeLessThan(40);
   });

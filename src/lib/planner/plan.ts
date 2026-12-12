@@ -68,18 +68,18 @@ export interface PlannerInput extends TimeInput {
   relics: Slot[];
   income: Record<Material, MaterialIncome>;
   overworld: OverworldInput;
-  /** Realm refreshes bought per day by type (0–10), order Ore-Rola-Essence-Sand. */
+  /** Realm refreshes bought per day by type (0–10), order Ore-Rolla-Essence-Sand. */
   refreshes: Record<RealmMaterial, number>;
   savedEntries: Record<RealmMaterial, number>;
   /** Realm rank tier 1–3. */
   realmTier: number;
   /** Fantomon feed EXP per treat. */
   expPerTreat: number;
-  /** Whether the daily tasks are done (Stamina, Realm tools and Rola). */
+  /** Whether the daily tasks are done (Stamina, Realm tools and Rolla). */
   dailyTasks: boolean;
   /** Home Shop refreshes bought per day (0–10). */
   shopRefreshes: number;
-  /** Rola bought with Dawnium per day. */
+  /** Rolla bought with Dawnium per day. */
   rolaBuys: number;
   /** Refined Ore on hand (optional in older callers). */
   refinedOre?: number;
@@ -118,7 +118,7 @@ export interface MaterialLine {
   unknownCost: boolean;
   /** Covered by the Realm entries you'll have. */
   fromRealm: number;
-  /** Bought in the Home Shop, and the Rola it costs. */
+  /** Bought in the Home Shop, and the Rolla it costs. */
   fromShop: number;
   shopRola: number;
   /** What the Home Shop would list over the season, if bought out. */
@@ -139,13 +139,13 @@ export interface PlannerResult {
   realmEntriesNeeded: number | null;
   dawniumPerDay: number;
   stamina: number;
-  /** Rank scale used for gathering, the shop and Rola purchases. */
+  /** Rank scale used for gathering, the shop and Rolla purchases. */
   scale: number;
   /** Material per Stamina used when no override is given. */
   gatherPerStamina: Record<Gathered, number>;
   /** Gathered in the overworld by season end (Stamina gathers, shared Grand Mines and dungeon Ore). */
   gathered: Record<Gathered, number>;
-  /** Rola spent on Home Shop refreshes per day, and Rola bought with Dawnium per day. */
+  /** Rolla spent on Home Shop refreshes per day, and Rolla bought with Dawnium per day. */
   shopRefreshRolaPerDay: number;
   rolaBoughtPerDay: number;
   /** Realm tools over the season, by Realm. */
@@ -169,7 +169,7 @@ export interface PlannerResult {
 
 const LABELS: Record<Material, string> = {
   ore: "Ore",
-  rola: "Rola",
+  rola: "Rolla",
   essence: "Essence",
   sand: "Sand (White eq.)",
   treats: "Treats",
@@ -345,7 +345,7 @@ export function planSeason(input: PlannerInput): PlannerResult | null {
   };
   const overworld = overworldGains(input.overworld, perStamina, perGather, stamina, time.realDays / 7, resets);
 
-  // Daily Rola: the daily tasks pay 2,000 x scale; Dawnium buys 1,500 x scale a purchase.
+  // Daily Rolla: the daily tasks pay 2,000 x scale; Dawnium buys 1,500 x scale a purchase.
   const rolaBoughtPerDay = Math.max(0, input.rolaBuys) * ROLA_BUY.base * scale;
   const extraRola = resets * ((daily ? DAILY_TASKS.rolaBase * scale : 0) + rolaBoughtPerDay);
 
@@ -432,8 +432,8 @@ export function planSeason(input: PlannerInput): PlannerResult | null {
     };
   };
 
-  // The Home Shop only spends spare Rola: what's left after upgrades and refreshes, counting the
-  // Rola Realm runs you'll have. If that can't buy everything still short, every purchase shrinks
+  // The Home Shop only spends spare Rolla: what's left after upgrades and refreshes, counting the
+  // Rolla Realm runs you'll have. If that can't buy everything still short, every purchase shrinks
   // by the same share.
   const refreshRola = shopRefreshRolaPerDay * resets;
   const rolaBase = line("rola", needs.rola + refreshRola);
