@@ -2419,3 +2419,5 @@ html.fa-on, html.fa-on body { overflow: hidden; }
 .tb-top .tb-buttons { gap: 4px; }
 .tb-top .tb-buttons button { width: 28px; height: 26px; border-radius: 7px; font-size: 13px; }
 .tb-row .tb-seg .acc-dot { display: inline-block; margin-right: 5px; vertical-align: 1px; }
+/* The tracked Cart upgrade's material in the timers bar, where 🛒 was. */
+.tb-mat .game-icon { width: 19px; height: 19px; object-fit: contain; vertical-align: -4px; margin: -4px 0; }

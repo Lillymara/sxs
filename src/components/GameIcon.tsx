@@ -1,7 +1,10 @@
 // Small item and system icons (public/art/icons). Game art by Boltray Games: materials and
-// Primostar from the game files as posted on purrwikimania.com; system badges cut from screenshots.
+// Primostar (and Wood and Stone) from the game files as posted on purrwikimania.com; system badges cut
+// from screenshots.
 export type GameIconName =
   | "rola"
+  | "wood"
+  | "stone"
   | "ore"
   | "essence"
   | "sand"

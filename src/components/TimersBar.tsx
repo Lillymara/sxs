@@ -15,6 +15,8 @@ import { formatLocale } from "../i18n/format";
 import { levelTarget, savedLevelTarget, type LevelTimes } from "./LevelAlarm";
 import { readAccount, switchAccount } from "../lib/accounts";
 import { accountColor, accountLabel, useAccounts } from "./AccountSwitcher";
+import { GameIcon } from "./GameIcon";
+import type { CartItem } from "../lib/screens/upgrade";
 
 /** Asks App to show the bar (from the Level Timer or the Cart Upgrade Timer). */
 export const TIMERS_BAR_EVENT = "sxs-timers-bar";
@@ -133,12 +135,12 @@ export function TimersBar({ level, now, season, onLevelRead, onExit }: Props) {
       const lvl = savedLevelTarget(readAccount("sxs.levelAlarm", a.id));
       const saved = readAccount<CartPlan>("sxs.cartTimer", a.id);
       const cart = saved ? cartReadyAt({ ...EMPTY_PLAN, ...saved }, ms) : null;
-      return { a, lvl, cart, due: (!!lvl && lvl.at <= ms) || (cart !== null && cart <= ms) };
+      return { a, lvl, cart, item: saved?.item, due: (!!lvl && lvl.at <= ms) || (cart !== null && cart <= ms) };
     });
   // One line per account, the one you're on first.
   const rows = [
-    { id: accounts.active, active: true, name: "", lvl: level.usable ? lv : null, cart: cartAt },
-    ...others.map((o) => ({ id: o.a.id, active: false, name: accountLabel(accounts, o.a, t), lvl: o.lvl, cart: o.cart })),
+    { id: accounts.active, active: true, name: "", lvl: level.usable ? lv : null, cart: cartAt, item: plan.item },
+    ...others.map((o) => ({ id: o.a.id, active: false, name: accountLabel(accounts, o.a, t), lvl: o.lvl, cart: o.cart, item: o.item })),
   ];
   const left = (at: number) => (at > ms ? formatDuration((at - ms) / 3_600_000, 2) : t("bar.ready"));
   const dot = (id: string) => many && <span className="acc-dot" style={{ background: accountColor(accounts, id) }} aria-hidden />;
@@ -176,9 +178,12 @@ export function TimersBar({ level, now, season, onLevelRead, onExit }: Props) {
       onClick={() => (r.active ? leave(false, "/cart") : switchAccount(r.id))}
       title={r.active ? undefined : t("bar.switchTo", { name: r.name })}
     >
-      <span aria-hidden>🛒</span> {r.cart !== null ? left(r.cart) : <span className="tb-muted">–</span>}
+      {cartIcon(r.item)} {r.cart !== null ? left(r.cart) : <span className="tb-muted">–</span>}
     </button>
   );
+
+  // The upgrade being saved for (its material's icon), or the cart when none is picked.
+  const cartIcon = (item?: CartItem | "") => (item ? <span className="tb-mat" title={CART_NAMES[item]}><GameIcon name={item} /></span> : <span aria-hidden>🛒</span>);
 
   // The app's face: asleep while the countdowns run, eyes open when one is due (or while reading).
   const awake = (level.usable && lv.at <= ms) || (cartAt !== null && cartAt <= ms) || others.some((o) => o.due) || status === "reading";
@@ -278,7 +283,7 @@ export function TimersBar({ level, now, season, onLevelRead, onExit }: Props) {
                 <span aria-hidden>⏱</span> {levelLine}
               </button>
               <button type="button" className={`tb-line${cartAt !== null && cartAt <= ms ? " tb-due" : ""}`} onClick={() => leave(false, "/cart")}>
-                <span aria-hidden>🛒</span> {cartLine}
+                {cartIcon(plan.item)} {cartLine}
               </button>
             </>
           )}
