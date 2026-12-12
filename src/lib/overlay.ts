@@ -11,7 +11,9 @@
 // - captureText() is capture() that also reads the screen's words with Android's text reader and
 //   sends them with the picture (app 0.4.4+);
 // - barHole() says where the camera hole is while the timers bar sits at the very top of the screen,
-//   and "sxs-bar-hole" fires when that changes (app 0.4.6+).
+//   and "sxs-bar-hole" fires when that changes (app 0.4.6+);
+// - setTopStrip(dp) is setStrip at the very top of the screen, beside the camera hole, which
+//   barHole() then describes (app 0.4.7+).
 
 /** A word Android's text reader found, its box in the picture's pixels. */
 export type ShotWord = { t: string; x0: number; y0: number; x1: number; y1: number };
@@ -29,6 +31,7 @@ type Bridge = {
   setAlarmSound?: (sound: string) => boolean;
   playAlarmSound?: (sound: string) => void;
   setStrip?: (heightDp: number) => void;
+  setTopStrip?: (heightDp: number) => void;
   setBar?: (heightDp: number) => void;
   barHole?: () => string;
   hidePanel?: () => void;
@@ -169,6 +172,20 @@ export const canStrip = () => typeof overlay()?.setStrip === "function";
 export function setStrip(heightPx: number) {
   try {
     overlay()?.setStrip?.(Math.round(heightPx));
+  } catch {
+    /* the app went away */
+  }
+}
+
+/**
+ * Like setStrip, but at the very top of the screen beside the camera hole (app 0.4.7+), where
+ * barHole() says where the hole is; older apps put the strip below the camera instead.
+ */
+export function setTopStrip(heightPx: number) {
+  const o = overlay();
+  try {
+    if (typeof o?.setTopStrip === "function") o.setTopStrip(Math.round(heightPx));
+    else o?.setStrip?.(Math.round(heightPx));
   } catch {
     /* the app went away */
   }

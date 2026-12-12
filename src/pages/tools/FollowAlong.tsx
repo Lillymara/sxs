@@ -1,11 +1,14 @@
 // Follow along: in the SxS Overlay app, the panel shrinks to a strip across the top of the screen
 // (over the game's name and power bar) and walks through a loadout one slot at a time, so it can be
 // put together on the game's Skill screen without opening and closing the panel for every slot.
+// From app 0.4.7 the strip starts at the very top of the screen: its first line sits beside the
+// camera hole (where the slot is, and the buttons), and one more line has the skill, the progress and
+// Next, so it covers about half as much of the game.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { GameArt } from "../../components/GameArt";
 import { useT } from "../../i18n";
-import { hidePanel, setStrip } from "../../lib/overlay";
+import { BAR_HOLE_EVENT, barHole, hidePanel, setStrip, setTopStrip, type BarHole } from "../../lib/overlay";
 import { readGameScreen } from "../../lib/gameShot";
 
 export interface FollowStep {
@@ -31,6 +34,14 @@ export function FollowAlong({ title, steps, onExit }: Props) {
   const [matched, setMatched] = useState<Set<number>>(new Set());
   const [check, setCheck] = useState<"" | "reading" | "notSkills" | "failed" | { same: number; of: number }>("");
   const root = useRef<HTMLDivElement>(null);
+  const prog = useRef<HTMLDivElement>(null);
+  // At the very top of the screen the app says where the camera hole is.
+  const [hole, setHole] = useState<BarHole | null>(barHole);
+  useEffect(() => {
+    const update = () => setHole(barHole());
+    window.addEventListener(BAR_HOLE_EVENT, update);
+    return () => window.removeEventListener(BAR_HOLE_EVENT, update);
+  }, []);
   const done = at >= steps.length;
   const skills = steps.filter((s) => s.kind === "skill").length;
   const charms = steps.filter((s) => s.kind === "charm").length;
@@ -38,8 +49,8 @@ export function FollowAlong({ title, steps, onExit }: Props) {
   // The app sizes the strip to fit; the page underneath stays still while it's up.
   useLayoutEffect(() => {
     const h = root.current?.offsetHeight;
-    if (h) setStrip(h + 2);
-  }, [done]);
+    if (h) setTopStrip(h + 2);
+  }, [done, hole]);
   useEffect(() => {
     document.documentElement.classList.add("fa-on");
     return () => document.documentElement.classList.remove("fa-on");
@@ -96,6 +107,114 @@ export function FollowAlong({ title, steps, onExit }: Props) {
         : t("fa.pet");
   const tab = t(s.kind === "skill" ? "fa.tabSkill" : s.kind === "charm" ? "fa.tabCharm" : "fa.tabPet");
 
+  // Keeps the step you're on in view along the row of slots.
+  useEffect(() => {
+    const row = prog.current;
+    const now = row?.querySelector<HTMLElement>(".fa-dot.now");
+    if (!row || !now) return;
+    row.scrollTo({ left: now.offsetLeft - row.clientWidth / 2 + now.offsetWidth / 2, behavior: "smooth" });
+  }, [at, hole]);
+
+  const checkText =
+    check === "reading"
+      ? t("fa.checking")
+      : check === "notSkills"
+        ? t("fa.notSkills")
+        : check === "failed"
+          ? t("bar.failed")
+          : check
+            ? t("fa.same", { n: check.same, total: check.of })
+            : "";
+  const dots = (
+    <div className="fa-prog" ref={prog}>
+      {steps.map((x, i) => (
+        <span key={i} className="fa-dot-wrap">
+          {i > 0 && x.kind !== steps[i - 1].kind && <span className="fa-sep" />}
+          <button
+            type="button"
+            className={`fa-dot${i < at || matched.has(i) ? " done" : ""}${i === at ? " now" : ""}`}
+            onClick={() => setAt(i)}
+            aria-label={x.name}
+            aria-current={i === at ? "step" : undefined}
+          >
+            <GameArt path={x.art} name={x.name} alt="" />
+          </button>
+        </span>
+      ))}
+    </div>
+  );
+
+  if (hole) {
+    // Line 1 beside the camera hole: where the slot is on one side, the buttons on the other (or both
+    // beside it when it's near an edge). The columns are in the page's pixels, as the app measured it.
+    const pad = 8;
+    const w = window.innerWidth;
+    const none = hole.r <= hole.l;
+    const left = hole.l - 6 - pad;
+    const right = w - pad - (hole.r + 6);
+    const btnW = 136;
+    const split = !none && left >= 96 && right >= btnW;
+    const cols = none
+      ? "minmax(0, 1fr) auto"
+      : split
+        ? `${left}px ${hole.r - hole.l + 12}px minmax(0, 1fr)`
+        : left > right
+          ? `minmax(0, 1fr) auto ${w - pad - (hole.l - 6)}px` // where, buttons | hole
+          : `${hole.r + 6 - pad}px minmax(0, 1fr) auto`; // hole | where, buttons
+    const col = none ? { where: 1, btn: 2 } : split ? { where: 1, btn: 3 } : left > right ? { where: 1, btn: 2 } : { where: 2, btn: 3 };
+    return createPortal(
+      <div className="fa fa-top" ref={root} role="dialog" aria-label={`${t("fa.title")} · ${title}`} style={{ padding: `0 ${pad}px 6px` }}>
+        <div className="fa-top-line" style={{ gridTemplateColumns: cols, minHeight: Math.max(30, hole.b + 2) }}>
+          <div className="fa-where" style={{ gridColumn: col.where }} role="status">
+            {checkText ? (
+              <span className="fa-tab">{checkText}</span>
+            ) : done ? (
+              <span className="fa-step fa-wrap">{t("fa.allSetText")}</span>
+            ) : (
+              <>
+                <span className="fa-step">{where}</span>
+                <span className="fa-tab">{tab}</span>
+              </>
+            )}
+          </div>
+          <div className="fa-top-btns" style={{ gridColumn: col.btn }}>
+            <button type="button" onClick={checkGame} disabled={check === "reading"} aria-label={t("fa.check")} title={t("fa.check")}>
+              ↻
+            </button>
+            <button type="button" onClick={() => setAt((a) => Math.max(0, a - 1))} disabled={at === 0} aria-label={t("fa.back")} title={t("fa.back")}>
+              ‹
+            </button>
+            <button type="button" onClick={() => leave(false)} aria-label={t("fa.expand")} title={t("fa.expand")}>
+              ⤢
+            </button>
+            <button type="button" onClick={() => leave(true)} aria-label={t("fa.close")} title={t("fa.close")}>
+              ✕
+            </button>
+          </div>
+        </div>
+        <div className="fa-main">
+          {done ? (
+            <span className="fa-big fa-check" aria-hidden>
+              ✓
+            </span>
+          ) : (
+            <GameArt path={s.art} name={s.name} alt="" className="fa-big" key={at} />
+          )}
+          <div className="fa-info">
+            <div className="fa-name">{done ? t("fa.allSet") : s.name}</div>
+            {dots}
+          </div>
+          {!done && (
+            <button type="button" className="fa-next" onClick={() => setAt((a) => nextFrom(a + 1))}>
+              ✓ {nextFrom(at + 1) >= steps.length ? t("fa.done") : t("fa.next")}
+            </button>
+          )}
+        </div>
+      </div>,
+      document.body,
+    );
+  }
+
   return createPortal(
     <div className="fa" ref={root} role="dialog" aria-label={t("fa.title")}>
       <div className="fa-head">
@@ -150,22 +269,7 @@ export function FollowAlong({ title, steps, onExit }: Props) {
           </button>
         </div>
       )}
-      <div className="fa-prog">
-        {steps.map((x, i) => (
-          <span key={i} className="fa-dot-wrap">
-            {i > 0 && x.kind !== steps[i - 1].kind && <span className="fa-sep" />}
-            <button
-              type="button"
-              className={`fa-dot${i < at || matched.has(i) ? " done" : ""}${i === at ? " now" : ""}`}
-              onClick={() => setAt(i)}
-              aria-label={x.name}
-              aria-current={i === at ? "step" : undefined}
-            >
-              <GameArt path={x.art} name={x.name} alt="" />
-            </button>
-          </span>
-        ))}
-      </div>
+      {dots}
     </div>,
     document.body,
   );
