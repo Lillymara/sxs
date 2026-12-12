@@ -2406,3 +2406,16 @@ html.fa-on, html.fa-on body { overflow: hidden; }
 .auto-alarm label { display: flex; align-items: flex-start; gap: 8px; font-size: 0.9rem; cursor: pointer; line-height: 1.4; }
 .auto-alarm input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
 .auto-alarm .hint { margin: 4px 0 0 26px; }
+
+/* Timers bar at the very top of the screen, beside the camera hole (app 0.4.6+) */
+.tb.tb-top { display: grid; align-items: center; column-gap: 0; row-gap: 0; }
+.tb-top .tb-seg { font-size: 13px; padding: 3px 4px; }
+.tb-top .tb-seg + .tb-seg { margin-left: 0; }
+.tb-top .tb-seg .acc-dot { display: inline-block; width: 8px; height: 8px; margin-right: 4px; vertical-align: 1px; box-shadow: none; }
+.tb-top .tb-seg:not(.tb-act) { color: #c9c9d1; }
+.tb-top .tb-seg.tb-act b { color: var(--accent); }
+.tb-top .tb-status { min-height: 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-top-btns { padding-left: 4px; }
+.tb-top .tb-buttons { gap: 4px; }
+.tb-top .tb-buttons button { width: 28px; height: 26px; border-radius: 7px; font-size: 13px; }
+.tb-row .tb-seg .acc-dot { display: inline-block; margin-right: 5px; vertical-align: 1px; }

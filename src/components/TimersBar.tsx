@@ -1,11 +1,12 @@
 // Timers bar: in the SxS Overlay app, the panel shrinks to a slim bar with your level-up and Cart
 // upgrade countdowns, which you can drag up or down (by the app's ⠿ handle) to wherever it covers
-// nothing you need. ↻ reads the game screen behind it and updates whichever timer that screen feeds.
+// nothing you need, up to the very top of the screen beside the camera (app 0.4.6+), where it's one
+// line per account with a gap where the camera hole is. ↻ reads the game screen behind it and updates whichever timer that screen feeds.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { CART_NAMES, cartReadyAt, EMPTY_PLAN, applyCartRead, type CartPlan } from "../lib/cartTimer";
-import { canBar, dataUrlFile, hidePanel, overlay, setBar, type OverlayShot } from "../lib/overlay";
+import { BAR_HOLE_EVENT, barHole, canBar, dataUrlFile, hidePanel, overlay, setBar, type BarHole, type OverlayShot } from "../lib/overlay";
 import { navigate } from "../lib/router";
 import type { ScreenRead } from "../lib/screens/read";
 import { usePersistentState } from "../lib/storage";
@@ -45,12 +46,19 @@ export function TimersBar({ level, now, season, onLevelRead, onExit }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const accounts = useAccounts();
   const many = accounts.list.length > 1;
+  // At the very top of the screen the app says where the camera hole is.
+  const [hole, setHole] = useState<BarHole | null>(barHole);
+  useEffect(() => {
+    const update = () => setHole(barHole());
+    window.addEventListener(BAR_HOLE_EVENT, update);
+    return () => window.removeEventListener(BAR_HOLE_EVENT, update);
+  }, []);
 
   // The bar grows a line per other account; the app's panel follows its height.
   useLayoutEffect(() => {
     const h = root.current?.offsetHeight;
     if (h) setBar(h + 2);
-  }, [accounts.list.length]);
+  }, [accounts.list.length, hole]);
   useEffect(() => {
     document.documentElement.classList.add("fa-on");
     return () => document.documentElement.classList.remove("fa-on");
@@ -135,8 +143,111 @@ export function TimersBar({ level, now, season, onLevelRead, onExit }: Props) {
   const left = (at: number) => (at > ms ? formatDuration((at - ms) / 3_600_000, 2) : t("bar.ready"));
   const dot = (id: string) => many && <span className="acc-dot" style={{ background: accountColor(accounts, id) }} aria-hidden />;
 
+  // One account's two countdowns: tapping the one you're on opens its page, another account's switches to it.
+  type Row = (typeof rows)[number];
+  const levelSeg = (r: Row, style?: React.CSSProperties) => (
+    <button
+      key={`l${r.id}`}
+      type="button"
+      style={style}
+      className={`tb-seg${r.active ? " tb-act" : ""}${r.lvl && r.lvl.at <= ms ? " tb-due" : ""}`}
+      onClick={() => (r.active ? leave(false, "/timer") : switchAccount(r.id))}
+      title={r.active ? undefined : t("bar.switchTo", { name: r.name })}
+    >
+      {dot(r.id)}
+      <span aria-hidden>⏱</span>{" "}
+      {r.lvl ? (
+        // The time first: if the line is too long it's the level that gets cut short.
+        <>
+          {left(r.lvl.at)} <small className="tb-lv">{t("bar.level", { n: "" }).trim()}</small>
+          <b>{r.lvl.level}</b>
+        </>
+      ) : (
+        <span className="tb-muted">–</span>
+      )}
+    </button>
+  );
+  const cartSeg = (r: Row, style?: React.CSSProperties) => (
+    <button
+      key={`c${r.id}`}
+      type="button"
+      style={style}
+      className={`tb-seg tb-cart${r.active ? " tb-act" : ""}${r.cart !== null && r.cart <= ms ? " tb-due" : ""}`}
+      onClick={() => (r.active ? leave(false, "/cart") : switchAccount(r.id))}
+      title={r.active ? undefined : t("bar.switchTo", { name: r.name })}
+    >
+      <span aria-hidden>🛒</span> {r.cart !== null ? left(r.cart) : <span className="tb-muted">–</span>}
+    </button>
+  );
+
   // The app's face: asleep while the countdowns run, eyes open when one is due (or while reading).
   const awake = (level.usable && lv.at <= ms) || (cartAt !== null && cartAt <= ms) || others.some((o) => o.due) || status === "reading";
+
+  const buttons = (
+    <div className="tb-buttons">
+      <button
+        type="button"
+        onClick={() => {
+          setStatus("reading");
+          overlay()?.capture();
+        }}
+        disabled={status === "reading"}
+        aria-label={t("bar.refresh")}
+        title={t("bar.refresh")}
+      >
+        ↻
+      </button>
+      {/* At the top there's less room; tapping a countdown opens its page anyway. */}
+      {!hole && (
+        <button type="button" onClick={() => leave(false)} aria-label={t("fa.expand")} title={t("fa.expand")}>
+          ⤢
+        </button>
+      )}
+      <button type="button" onClick={() => leave(true)} aria-label={t("fa.close")} title={t("fa.close")}>
+        ✕
+      </button>
+    </div>
+  );
+
+  if (hole) {
+    // At the very top of the screen: one line per account, the level-up countdowns on one side of the
+    // camera hole and the Cart's on the other (or both beside it when it's near an edge), so nothing
+    // sits under the camera. The columns are in the page's pixels, as the app measured the hole.
+    const pad = 6;
+    const gapL = Math.max(0, hole.l - 4 - pad);
+    const gapR = Math.max(0, hole.r + 4 - pad);
+    const room = window.innerWidth - 2 * pad - 66; // what's left of the line beside ↻ and ✕
+    const none = hole.r <= hole.l;
+    const cols = none
+      ? "auto minmax(0, 1fr) auto"
+      : gapL >= 96 && room - gapR >= 70
+        ? `${gapL}px ${gapR - gapL}px minmax(0, 1fr) auto` // level | hole | Cart, buttons
+        : gapL < 96
+          ? `${gapR}px auto minmax(0, 1fr) auto` // hole | level, Cart, buttons
+          : `auto minmax(0, 1fr) ${Math.max(0, gapR - Math.min(gapL, room))}px auto`; // level, Cart | hole | buttons
+    const at = none
+      ? { lvl: 1, cart: 2, btn: 3 }
+      : gapL >= 96 && room - gapR >= 70
+        ? { lvl: 1, cart: 3, btn: 4 }
+        : gapL < 96
+          ? { lvl: 2, cart: 3, btn: 4 }
+          : { lvl: 1, cart: 2, btn: 4 };
+    return (
+      <div className="tb tb-top" ref={root} role="region" aria-label={t("bar.aria")} style={{ gridTemplateColumns: cols, padding: `3px ${pad}px` }}>
+        {status ? (
+          <p className="tb-status" role="status" style={{ gridColumn: at.lvl, gridRow: `1 / span ${rows.length}` }}>
+            {t(`bar.${status}` as MessageKey)}
+          </p>
+        ) : (
+          rows.map((r, i) => levelSeg(r, { gridColumn: at.lvl, gridRow: i + 1 }))
+        )}
+        {rows.map((r, i) => cartSeg(r, { gridColumn: at.cart, gridRow: i + 1 }))}
+        <div className="tb-top-btns" style={{ gridColumn: at.btn, gridRow: `1 / span ${rows.length}` }}>
+          {buttons}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="tb" ref={root} role="region" aria-label={t("bar.aria")}>
@@ -157,40 +268,8 @@ export function TimersBar({ level, now, season, onLevelRead, onExit }: Props) {
             // more room than one did. The dot is the account's color from the account menu.
             rows.map((r) => (
               <div key={r.id} className={`tb-row${r.active ? " tb-active" : ""}`}>
-                {dot(r.id)}
-                <button
-                  type="button"
-                  className={`tb-seg${r.lvl && r.lvl.at <= ms ? " tb-due" : ""}`}
-                  onClick={() => (r.active ? leave(false, "/timer") : switchAccount(r.id))}
-                  title={r.active ? undefined : t("bar.switchTo", { name: r.name })}
-                >
-                  <span aria-hidden>⏱</span>{" "}
-                  {r.lvl ? (
-                    // The time first: if the line is too long it's the level that gets cut short.
-                    <>
-                      {left(r.lvl.at)}{" "}
-                      <small className="tb-lv">{t("bar.level", { n: "" }).trim()}</small>
-                      <b>{r.lvl.level}</b>
-                    </>
-                  ) : (
-                    <span className="tb-muted">–</span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  className={`tb-seg tb-cart${r.cart !== null && r.cart <= ms ? " tb-due" : ""}`}
-                  onClick={() => (r.active ? leave(false, "/cart") : switchAccount(r.id))}
-                  title={r.active ? undefined : t("bar.switchTo", { name: r.name })}
-                >
-                  <span aria-hidden>🛒</span>{" "}
-                  {r.cart !== null ? (
-                    <>
-{left(r.cart)}
-                    </>
-                  ) : (
-                    <span className="tb-muted">–</span>
-                  )}
-                </button>
+                {levelSeg(r)}
+                {cartSeg(r)}
               </div>
             ))
           ) : (
@@ -205,26 +284,7 @@ export function TimersBar({ level, now, season, onLevelRead, onExit }: Props) {
           )}
         </div>
       )}
-      <div className="tb-buttons">
-        <button
-          type="button"
-          onClick={() => {
-            setStatus("reading");
-            overlay()?.capture();
-          }}
-          disabled={status === "reading"}
-          aria-label={t("bar.refresh")}
-          title={t("bar.refresh")}
-        >
-          ↻
-        </button>
-        <button type="button" onClick={() => leave(false)} aria-label={t("fa.expand")} title={t("fa.expand")}>
-          ⤢
-        </button>
-        <button type="button" onClick={() => leave(true)} aria-label={t("fa.close")} title={t("fa.close")}>
-          ✕
-        </button>
-      </div>
+      {buttons}
     </div>
   );
 }

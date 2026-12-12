@@ -9,7 +9,9 @@
 // - alarmProblems() says what would keep alarms from being heard, openAlarmSettings(which) opens the
 //   settings screen that fixes it, and testAlarm() rings one in 10 seconds (app 0.4.3+);
 // - captureText() is capture() that also reads the screen's words with Android's text reader and
-//   sends them with the picture (app 0.4.4+).
+//   sends them with the picture (app 0.4.4+);
+// - barHole() says where the camera hole is while the timers bar sits at the very top of the screen,
+//   and "sxs-bar-hole" fires when that changes (app 0.4.6+).
 
 /** A word Android's text reader found, its box in the picture's pixels. */
 export type ShotWord = { t: string; x0: number; y0: number; x1: number; y1: number };
@@ -28,6 +30,7 @@ type Bridge = {
   playAlarmSound?: (sound: string) => void;
   setStrip?: (heightDp: number) => void;
   setBar?: (heightDp: number) => void;
+  barHole?: () => string;
   hidePanel?: () => void;
   alarmProblems?: () => string;
   openAlarmSettings?: (which: string) => void;
@@ -189,6 +192,21 @@ export function setBar(heightPx: number) {
     overlay()?.setBar?.(Math.round(heightPx));
   } catch {
     /* the app went away */
+  }
+}
+
+/** The camera hole beside a timers bar at the very top of the screen, in the page's pixels. */
+export type BarHole = { l: number; r: number; b: number };
+export const BAR_HOLE_EVENT = "sxs-bar-hole";
+/** Where the camera hole is while the bar sits at the top ({l:0,r:0} when there's none); null otherwise. */
+export function barHole(): BarHole | null {
+  try {
+    const raw = overlay()?.barHole?.();
+    if (!raw) return null;
+    const h = JSON.parse(raw) as BarHole;
+    return typeof h.l === "number" && typeof h.r === "number" ? h : null;
+  } catch {
+    return null;
   }
 }
 
