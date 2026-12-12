@@ -2,8 +2,8 @@
 // (over the game's name and power bar) and walks through a loadout one slot at a time, so it can be
 // put together on the game's Skill screen without opening and closing the panel for every slot.
 // From app 0.4.7 the strip starts at the very top of the screen: its first line sits beside the
-// camera hole (where the slot is, and the buttons), and one more line has the skill, the progress and
-// Next, so it covers about half as much of the game.
+// camera hole (the skill you picked, where it goes, and the buttons), and one more line has the whole
+// loadout as icons to tap, so it covers about half as much of the game.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { GameArt } from "../../components/GameArt";
@@ -132,7 +132,7 @@ export function FollowAlong({ title, steps, onExit }: Props) {
           {i > 0 && x.kind !== steps[i - 1].kind && <span className="fa-sep" />}
           <button
             type="button"
-            className={`fa-dot${i < at || matched.has(i) ? " done" : ""}${i === at ? " now" : ""}`}
+            className={`fa-dot${(!hole && i < at) || matched.has(i) ? " done" : ""}${i === at ? " now" : ""}`}
             onClick={() => setAt(i)}
             aria-label={x.name}
             aria-current={i === at ? "step" : undefined}
@@ -145,44 +145,46 @@ export function FollowAlong({ title, steps, onExit }: Props) {
   );
 
   if (hole) {
-    // Line 1 beside the camera hole: where the slot is on one side, the buttons on the other (or both
-    // beside it when it's near an edge). The columns are in the page's pixels, as the app measured it.
+    // Line 1 beside the camera hole: the skill you picked (its name, where it goes) on one side, the
+    // buttons on the other (or both beside it when it's near an edge). Line 2 is the whole loadout as
+    // icons: tap one to see its name. The columns are in the page's pixels, as the app measured them.
     const pad = 8;
     const w = window.innerWidth;
     const none = hole.r <= hole.l;
     const left = hole.l - 6 - pad;
     const right = w - pad - (hole.r + 6);
-    const btnW = 136;
+    const btnW = 102;
     const split = !none && left >= 96 && right >= btnW;
     const cols = none
       ? "minmax(0, 1fr) auto"
       : split
         ? `${left}px ${hole.r - hole.l + 12}px minmax(0, 1fr)`
         : left > right
-          ? `minmax(0, 1fr) auto ${w - pad - (hole.l - 6)}px` // where, buttons | hole
-          : `${hole.r + 6 - pad}px minmax(0, 1fr) auto`; // hole | where, buttons
+          ? `minmax(0, 1fr) auto ${w - pad - (hole.l - 6)}px` // name, buttons | hole
+          : `${hole.r + 6 - pad}px minmax(0, 1fr) auto`; // hole | name, buttons
     const col = none ? { where: 1, btn: 2 } : split ? { where: 1, btn: 3 } : left > right ? { where: 1, btn: 2 } : { where: 2, btn: 3 };
     return createPortal(
-      <div className="fa fa-top" ref={root} role="dialog" aria-label={`${t("fa.title")} · ${title}`} style={{ padding: `0 ${pad}px 6px` }}>
-        <div className="fa-top-line" style={{ gridTemplateColumns: cols, minHeight: Math.max(30, hole.b + 2) }}>
+      <div className="fa fa-top" ref={root} role="dialog" aria-label={`${t("fa.title")} · ${title}`} style={{ padding: `0 ${pad}px 7px` }}>
+        <div className="fa-top-line" style={{ gridTemplateColumns: cols, minHeight: Math.max(32, hole.b + 2) }}>
           <div className="fa-where" style={{ gridColumn: col.where }} role="status">
             {checkText ? (
               <span className="fa-tab">{checkText}</span>
             ) : done ? (
-              <span className="fa-step fa-wrap">{t("fa.allSetText")}</span>
+              <>
+                <span className="fa-name">{t("fa.allSet")}</span>
+                <span className="fa-step">{t("fa.title")} · {title}</span>
+              </>
             ) : (
               <>
-                <span className="fa-step">{where}</span>
-                <span className="fa-tab">{tab}</span>
+                <span className="fa-name">{s.name}</span>
+                {/* The slot says which tab it's on; the Fantomon's tip is what helps. */}
+                <span className={s.kind === "pet" ? "fa-tab" : "fa-step"}>{s.kind === "pet" ? tab : where}</span>
               </>
             )}
           </div>
           <div className="fa-top-btns" style={{ gridColumn: col.btn }}>
             <button type="button" onClick={checkGame} disabled={check === "reading"} aria-label={t("fa.check")} title={t("fa.check")}>
               ↻
-            </button>
-            <button type="button" onClick={() => setAt((a) => Math.max(0, a - 1))} disabled={at === 0} aria-label={t("fa.back")} title={t("fa.back")}>
-              ‹
             </button>
             <button type="button" onClick={() => leave(false)} aria-label={t("fa.expand")} title={t("fa.expand")}>
               ⤢
@@ -192,24 +194,7 @@ export function FollowAlong({ title, steps, onExit }: Props) {
             </button>
           </div>
         </div>
-        <div className="fa-main">
-          {done ? (
-            <span className="fa-big fa-check" aria-hidden>
-              ✓
-            </span>
-          ) : (
-            <GameArt path={s.art} name={s.name} alt="" className="fa-big" key={at} />
-          )}
-          <div className="fa-info">
-            <div className="fa-name">{done ? t("fa.allSet") : s.name}</div>
-            {dots}
-          </div>
-          {!done && (
-            <button type="button" className="fa-next" onClick={() => setAt((a) => nextFrom(a + 1))}>
-              ✓ {nextFrom(at + 1) >= steps.length ? t("fa.done") : t("fa.next")}
-            </button>
-          )}
-        </div>
+        {dots}
       </div>,
       document.body,
     );
