@@ -75,6 +75,7 @@ const de: Messages = {
 
   "footer.whatsNew": "Neuigkeiten",
   "footer.guide": "Planer-Anleitung",
+  "footer.android": "Android-App",
   "footer.discord": "Discord: News, Fehlermeldungen und Ideen",
   "footer.about":
     "Sundials & Seasons von LM Things (Lilly Maras Sachen). Inoffizielles Fan-Tool, nicht mit Boltray Games verbunden. Sword x Staff sowie alle Grafiken und Symbole gehören Boltray Games. Deine Eingaben werden nur in diesem Browser gespeichert. Seitenaufrufe werden anonym gezählt (keine Cookies, nichts Persönliches). Wecker, die als Benachrichtigung kommen, liegen mit Zeit und Text auf unserem Push-Dienst, bis sie klingeln.",

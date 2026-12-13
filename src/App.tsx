@@ -20,7 +20,7 @@ import { Brand, Sidebar, TabBar } from "./components/Nav";
 import type { IconName } from "./components/Icon";
 import { HomePage } from "./pages/HomePage";
 import { currentPath, listen } from "./lib/router";
-import { DISCORD_URL } from "./data/site";
+import { APP_DOWNLOAD, DISCORD_URL } from "./data/site";
 import { LanguagePicker } from "./components/LanguagePicker";
 import { useT } from "./i18n";
 import type { MessageKey } from "./i18n/en";
@@ -32,7 +32,7 @@ import { mergeReads } from "./pages/planner/fromScreens";
 import { AppSelects } from "./components/AppSelects";
 import { AccountSwitcher } from "./components/AccountSwitcher";
 import { accountKey } from "./lib/accounts";
-import { AppUpdate } from "./components/AppUpdate";
+import { AppUpdate, appVersion } from "./components/AppUpdate";
 import { formatLocale } from "./i18n/format";
 
 // The calendar carries the full server roster, so it loads only when opened.
@@ -425,6 +425,12 @@ page in SIMPLE_PAGES ? (
         <p className="footer-links">
           <a href="/changes">{t("footer.whatsNew")}</a>
           <a href="/guide">{t("footer.guide")}</a>
+          {/* Android phones outside the app: where to get the overlay app. */}
+          {/android/i.test(navigator.userAgent) && !appVersion() ? (
+            <a href={APP_DOWNLOAD} target="_blank" rel="noreferrer">
+              {t("footer.android")}
+            </a>
+          ) : null}
           <a href={DISCORD_URL} target="_blank" rel="noreferrer">
             {t("footer.discord")}
           </a>

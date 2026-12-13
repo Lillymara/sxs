@@ -11,10 +11,9 @@ import type { MessageKey } from "../i18n/en";
 import type { PlannerResult } from "../lib/planner/plan";
 import { formatDuration, type CalcOutcome } from "../lib/xp";
 import { CHANGES, changeKey } from "./tools/ChangesPage";
-import { DISCORD_URL } from "../data/site";
+import { APP_DOWNLOAD, DISCORD_URL } from "../data/site";
 import { appVersion } from "../components/AppUpdate";
 
-const APP_DOWNLOAD = "https://github.com/Lillymara/sxs-overlay/releases/latest";
 import { formatLocale } from "../i18n/format";
 
 const BASE = import.meta.env.BASE_URL;

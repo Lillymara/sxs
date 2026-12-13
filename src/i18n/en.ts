@@ -87,6 +87,7 @@ export const en = {
 
   "footer.whatsNew": "What's new",
   "footer.guide": "Planner guide",
+  "footer.android": "Android app",
   "footer.discord": "Discord: news, bug reports and ideas",
   "footer.discordShort": "Discord",
   "footer.about":

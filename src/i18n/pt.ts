@@ -75,6 +75,7 @@ const pt: Messages = {
 
   "footer.whatsNew": "Novidades",
   "footer.guide": "Guia do planejador",
+  "footer.android": "App para Android",
   "footer.discord": "Discord: notícias, relatos de bugs e ideias",
   "footer.about":
     "Sundials & Seasons por LM Things (as coisas da Lilly Mara). Ferramenta não oficial feita por fãs, sem vínculo com a Boltray Games. Sword x Staff e toda a sua arte e ícones pertencem à Boltray Games. Seus dados ficam salvos só neste navegador. As visitas são contadas de forma anônima (sem cookies, nada pessoal). Alarmes enviados como notificação guardam a hora e o texto no nosso serviço de notificações até tocarem.",
