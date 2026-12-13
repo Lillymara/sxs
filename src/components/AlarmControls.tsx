@@ -236,9 +236,7 @@ function PushAlarm({ id, at, title, text, url, now, every }: Props) {
       {!isIos() && (
         <p className="hint">
           {t("al.appTip")}{" "}
-          <a href={APP_LINK} target="_blank" rel="noreferrer">
-            {t("al.getApp")}
-          </a>
+          <a href="/android">{t("al.getApp")}</a>
         </p>
       )}
       {error && <p className="error">{error}</p>}
