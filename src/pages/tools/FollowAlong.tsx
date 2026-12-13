@@ -37,6 +37,8 @@ export function FollowAlong({ title, steps, onExit }: Props) {
   const prog = useRef<HTMLDivElement>(null);
   // At the very top of the screen the app says where the camera hole is.
   const [hole, setHole] = useState<BarHole | null>(barHole);
+  // Icon size in the top strip, so the whole loadout fits across the screen (34px when there's room).
+  const [dotPx, setDotPx] = useState(34);
   useEffect(() => {
     const update = () => setHole(barHole());
     window.addEventListener(BAR_HOLE_EVENT, update);
@@ -107,6 +109,23 @@ export function FollowAlong({ title, steps, onExit }: Props) {
         : t("fa.pet");
   const tab = t(s.kind === "skill" ? "fa.tabSkill" : s.kind === "charm" ? "fa.tabCharm" : "fa.tabPet");
 
+  // Shrinks the icons in the top strip until every slot fits across the row. Each change of kind adds
+  // a divider (1px line, 3px margins, 4px gap), and the slot you're on is drawn 12% bigger.
+  useLayoutEffect(() => {
+    if (!hole) return;
+    const fit = () => {
+      const row = prog.current;
+      if (!row) return;
+      const n = steps.length;
+      const seps = steps.filter((x, i) => i > 0 && x.kind !== steps[i - 1].kind).length;
+      const room = row.clientWidth - 8 - seps * 11 - 5 * (n - 1);
+      setDotPx(Math.max(20, Math.min(34, Math.floor(room / Math.max(1, n)))));
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [hole, steps]);
+
   // Keeps the step you're on in view along the row of slots.
   useEffect(() => {
     const row = prog.current;
@@ -126,7 +145,7 @@ export function FollowAlong({ title, steps, onExit }: Props) {
             ? t("fa.same", { n: check.same, total: check.of })
             : "";
   const dots = (
-    <div className="fa-prog" ref={prog}>
+    <div className="fa-prog" ref={prog} style={hole ? ({ "--dot": `${dotPx}px` } as React.CSSProperties) : undefined}>
       {steps.map((x, i) => (
         <span key={i} className="fa-dot-wrap">
           {i > 0 && x.kind !== steps[i - 1].kind && <span className="fa-sep" />}

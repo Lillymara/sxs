@@ -2250,10 +2250,10 @@ html.fa-on, html.fa-on body { overflow: hidden; }
 .fa-top-btns button:active { background: rgb(255 255 255 / 0.22); }
 .fa-top-btns button:disabled { opacity: 0.3; }
 .fa-where .fa-name { font-size: 14px; line-height: 1.2; }
-.fa-top .fa-prog { justify-content: safe center; padding: 4px 0 0; gap: 5px; }
-.fa-top .fa-dot { width: 34px; height: 34px; position: relative; transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s; }
+.fa-top .fa-prog { justify-content: safe center; padding: 4px 4px 0; gap: 5px; }
+.fa-top .fa-dot { width: var(--dot, 34px); height: var(--dot, 34px); position: relative; transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s; }
 .fa-top .fa-dot.now {
-  width: 34px; height: 34px; border-color: var(--accent); transform: scale(1.12);
+  width: var(--dot, 34px); height: var(--dot, 34px); border-color: var(--accent); transform: scale(1.12);
   box-shadow: 0 0 0 2px var(--accent), 0 0 12px rgb(from var(--accent) r g b / 0.55);
 }
 .fa-top .fa-dot.done { opacity: 0.3; }
