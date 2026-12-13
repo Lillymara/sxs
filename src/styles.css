@@ -2493,3 +2493,9 @@ h3, .card-title, .brand, .stat-value, .clock-big, .proj-num, .big, .countdown, .
 .logo .logo-awake, html[data-awake] .logo .logo-sleep { display: none; }
 html[data-awake] .logo .logo-awake { display: block; animation: tb-wake 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { html[data-awake] .logo .logo-awake { animation: none; } }
+/* On narrow phones the name ("Sundials & Seasons") takes two lines beside the face, so the header buttons fit. */
+@media (max-width: 460px) {
+  .topbar .brand { min-width: 0; gap: 8px; }
+  .topbar .brand > span { white-space: normal; line-height: 1.05; max-width: 6.2em; font-size: 1.05rem; }
+  .topbar .brand small { display: none; }
+}

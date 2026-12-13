@@ -77,7 +77,7 @@ const es: Messages = {
   "footer.guide": "Guía del planificador",
   "footer.discord": "Discord: noticias, reportes de errores e ideas",
   "footer.about":
-    "Snooze & Sword de LM Things (las cosas de Lilly Mara). Herramienta no oficial hecha por fans, sin relación con Boltray Games. Sword x Staff y todo su arte e iconos pertenecen a Boltray Games. Tus datos se guardan solo en este navegador. Las visitas se cuentan de forma anónima (sin cookies, nada personal). Las alarmas enviadas como notificaciones guardan su hora y texto en nuestro servicio de notificaciones hasta que suenan.",
+    "Sundials & Seasons de LM Things (las cosas de Lilly Mara). Herramienta no oficial hecha por fans, sin relación con Boltray Games. Sword x Staff y todo su arte e iconos pertenecen a Boltray Games. Tus datos se guardan solo en este navegador. Las visitas se cuentan de forma anónima (sin cookies, nada personal). Las alarmas enviadas como notificaciones guardan su hora y texto en nuestro servicio de notificaciones hasta que suenan.",
 
   "loading": "Cargando…",
   "loadingCalendar": "Cargando calendario…",
@@ -1685,9 +1685,9 @@ const es: Messages = {
 
   "ch.2026-11-28.6": "Temporizador de nivel: una alarma de subida de nivel para tu siguiente nivel, o tu siguiente nivel par, cuando suelen abrirse zonas nuevas para explorar. En SxS Overlay puedes elegir entre 8 sonidos de alarma.",
 
-  "al.pushHint": "Llega como notificación de Snooze & Sword, con el sonido de notificación de tu móvil. La hora y el texto de la alarma se guardan en nuestro servicio de notificaciones hasta que suena, y luego se borran.",
+  "al.pushHint": "Llega como notificación de Sundials & Seasons, con el sonido de notificación de tu móvil. La hora y el texto de la alarma se guardan en nuestro servicio de notificaciones hasta que suena, y luego se borran.",
   "al.appTip": "En Android, la app SxS Overlay hace sonar las alarmas con 8 sonidos a elegir.",
-  "al.install": "Para tener alarmas en iPhone, añade este sitio a tu pantalla de inicio: en Safari toca <b>Compartir</b> (el cuadrado con una flecha) y luego <b>Añadir a pantalla de inicio</b>. Abre Snooze & Sword desde ahí y pon la alarma. O añádela a tu calendario.",
+  "al.install": "Para tener alarmas en iPhone, añade este sitio a tu pantalla de inicio: en Safari toca <b>Compartir</b> (el cuadrado con una flecha) y luego <b>Añadir a pantalla de inicio</b>. Abre Sundials & Seasons desde ahí y pon la alarma. O añádela a tu calendario.",
   "al.denied": "Las notificaciones están bloqueadas para este sitio. Permítelas en los ajustes del móvil o del navegador para tener alarmas, o añádela a tu calendario.",
   "al.push.denied": "No se permitieron las notificaciones, así que la alarma no está puesta. Permítelas en los ajustes del móvil o del navegador y vuelve a intentarlo.",
   "al.push.server": "No se pudo poner la alarma ahora. Revisa tu conexión y vuelve a intentarlo.",

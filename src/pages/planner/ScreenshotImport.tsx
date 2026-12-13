@@ -233,7 +233,7 @@ export function ScreenshotImport({ season, onApply, scope = "planner" }: { seaso
   const copyDetails = async () => {
     const nav = navigator as Navigator & { deviceMemory?: number };
     const lines = [
-      `Snooze & Sword screenshot report (${new Date().toISOString()})`,
+      `Sundials & Seasons screenshot report (${new Date().toISOString()})`,
       `Browser: ${navigator.userAgent}`,
       `Screen: ${screen.width}×${screen.height} @${devicePixelRatio}x${nav.deviceMemory ? `, ~${nav.deviceMemory} GB memory` : ""}`,
       ...(crashed ? [`Last batch stopped (CRASH) after ${crashed.done} of ${crashed.n}: ${crashed.files.join(", ")}`] : []),

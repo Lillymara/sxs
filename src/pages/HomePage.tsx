@@ -120,7 +120,7 @@ export function HomePage({ tiles, level, outcome, plan, server, now }: Props) {
 
   return (
     <div className="home">
-      <h1 className="sr-only">Snooze & Sword</h1>
+      <h1 className="sr-only">Sundials & Seasons</h1>
       <section className="card season-card" aria-label={t("home.yourSeason")}>
         <div className="season-head">
           <h2 className="card-title">{t("home.yourSeason")}</h2>
