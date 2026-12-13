@@ -1,6 +1,6 @@
-// SxS Tools on iPhone (/iphone): installing the site from Safari to the Home Screen, where it opens like an
+// SxS Tools on iPhone (/iphone): there is no iPhone app (Apple's developer fees), so this is installing the site from Safari to the Home Screen, where it opens like an
 // app and can ring alarms as notifications. No App Store: iOS doesn't let an app float over the game or read
-// its screen, so the site itself is the iPhone app.
+// its screen, so the site on the Home Screen stands in for one.
 import { rich, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { isIos, standalone } from "../../lib/push";

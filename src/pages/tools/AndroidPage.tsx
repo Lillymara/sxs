@@ -40,7 +40,7 @@ export function AndroidPage() {
       {appVersion() ? <p className="ok-text ios-status">{t("and.inApp")}</p> : null}
       {isIos() ? (
         <p className="hint ios-status">
-          {t("and.iphone")} <a href="/iphone">{t("footer.iphone")}</a>
+          {t("and.iphone")} <a href="/iphone">{t("inst.guide")}</a>
         </p>
       ) : null}
       <section className="card and-get">
