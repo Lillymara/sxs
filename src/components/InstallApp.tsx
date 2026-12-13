@@ -49,12 +49,6 @@ export function InstallApp() {
       {help && (
         <span className="install-help">
           {rich(t(isIos() ? "inst.ios" : "inst.other"))}
-          {isIos() && (
-            <>
-              {" "}
-              <a href="/iphone">{t("inst.guide")}</a>
-            </>
-          )}
         </span>
       )}
     </span>

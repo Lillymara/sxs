@@ -47,8 +47,6 @@ const PlannerGuidePage = lazy(() => import("./pages/tools/PlannerGuidePage").the
 const PrepPage = lazy(() => import("./pages/tools/PrepPage").then((m) => ({ default: m.PrepPage })));
 const ChangesPage = lazy(() => import("./pages/tools/ChangesPage").then((m) => ({ default: m.ChangesPage })));
 const CartTimerPage = lazy(() => import("./pages/tools/CartTimerPage").then((m) => ({ default: m.CartTimerPage })));
-const AndroidPage = lazy(() => import("./pages/tools/AndroidPage").then((m) => ({ default: m.AndroidPage })));
-const IphonePage = lazy(() => import("./pages/tools/IphonePage").then((m) => ({ default: m.IphonePage })));
 const WorldMapPage = lazy(() => import("./pages/tools/WorldMapPage").then((m) => ({ default: m.WorldMapPage })));
 
 /** Self-contained reference tools, each loaded only when opened. */
@@ -65,8 +63,6 @@ const SIMPLE_PAGES = {
   guide: PlannerGuidePage,
   prep: PrepPage,
   changes: ChangesPage,
-  iphone: IphonePage,
-  android: AndroidPage,
 };
 
 const DEFAULT_CHARACTER: Character = {
@@ -96,8 +92,6 @@ const PAGES: { id: Page; group: Group; label: string; icon: IconName; blurb: str
   { id: "companions", group: "Info", label: "Companions", icon: "companions", blurb: "Bonuses, gifts and best classes", title: "Companions", lede: "Companion stat bonuses by friendship level, favorite gifts, unlocks and the classes they suit.", wide: true },
   { id: "map", group: "Info", label: "World Map", icon: "map", blurb: "Lucky Wheels and unlockable areas", title: "World Map", lede: "Lucky Wheels, unlockable areas and their loot, region by region.", wide: true },
   { id: "guide", group: "Plan", label: "Planner Guide", icon: "guide", blurb: "", title: "How to use the Season Planner", lede: "Step by step: what each part of the planner asks for, what it does, and how to read the results.", wide: true, hidden: true },
-  { id: "android", group: "Guides", label: "Android App", icon: "guide", blurb: "", title: "SxS Overlay for Android", lede: "A free app that floats SxS Tools over the game on Android.", hidden: true },
-  { id: "iphone", group: "Guides", label: "On iPhone", icon: "guide", blurb: "", title: "SxS Tools on iPhone", lede: "No iPhone app: save the site to your Home Screen from Safari instead.", hidden: true },
   { id: "changes", group: "Info", label: "What's New", icon: "changes", blurb: "", title: "What's New", lede: "Recent changes to the site, newest first.", wide: true, hidden: true },
   { id: "prep", group: "Guides", label: "Season Prep", icon: "prep", blurb: "Island openings and season changes", title: "Season Prep", lede: "Step-by-step guides for each new island and season change, timed for your server.", wide: true },
   { id: "spending", group: "Guides", label: "Spending Guide", icon: "spending", blurb: "Which deals are worth it", title: "Spending Guide", lede: "If you do spend: which deals give you the most, and which to skip.", wide: true },
@@ -420,8 +414,6 @@ page in SIMPLE_PAGES ? (
         <p className="footer-links">
           <a href="/changes">{t("footer.whatsNew")}</a>
           <a href="/guide">{t("footer.guide")}</a>
-          <a href="/android">{t("footer.android")}</a>
-          <a href="/iphone">{t("footer.iphone")}</a>
           <a href={DISCORD_URL} target="_blank" rel="noreferrer">
             {t("footer.discord")}
           </a>

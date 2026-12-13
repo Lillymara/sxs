@@ -236,7 +236,9 @@ function PushAlarm({ id, at, title, text, url, now, every }: Props) {
       {!isIos() && (
         <p className="hint">
           {t("al.appTip")}{" "}
-          <a href="/android">{t("al.getApp")}</a>
+          <a href={APP_LINK} target="_blank" rel="noreferrer">
+            {t("al.getApp")}
+          </a>
         </p>
       )}
       {error && <p className="error">{error}</p>}
@@ -256,12 +258,6 @@ function NoAlarm({ at, title, text, reason, every }: Props & { reason: "oldApp" 
     <div className="ct-alarm">
       <p className="hint">
         {rich(t(key))}
-        {reason === "install" && (
-          <>
-            {" "}
-            <a href="/iphone">{t("inst.guide")}</a>
-          </>
-        )}
         {(reason === "oldApp" || reason === "unsupported") && (
           <>
             {" "}

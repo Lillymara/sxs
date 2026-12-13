@@ -13,6 +13,9 @@ import type { PlannerResult } from "../lib/planner/plan";
 import { formatDuration, type CalcOutcome } from "../lib/xp";
 import { CHANGES, changeKey } from "./tools/ChangesPage";
 import { DISCORD_URL } from "../data/site";
+import { appVersion } from "../components/AppUpdate";
+
+const APP_DOWNLOAD = "https://github.com/Lillymara/sxs-overlay/releases/latest";
 import { formatLocale } from "../i18n/format";
 
 const BASE = import.meta.env.BASE_URL;
@@ -148,6 +151,15 @@ export function HomePage({ tiles, level, outcome, plan, server, now }: Props) {
               {t("home.timerLink")}
             </a>
           </div>
+          {/* On an Android phone, outside the app: where to get the overlay app. */}
+          {/android/i.test(navigator.userAgent) && !appVersion() ? (
+            <p className="hero-app">
+              📱 {t("home.appTip")}{" "}
+              <a href={APP_DOWNLOAD} target="_blank" rel="noreferrer">
+                {t("home.appGet")}
+              </a>
+            </p>
+          ) : null}
         </div>
         <div className="hero-art" aria-hidden>
           {HERO.map((f) => (
