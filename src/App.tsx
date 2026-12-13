@@ -80,7 +80,7 @@ type Page = "home" | "timer" | "planner" | "calendar" | keyof typeof SIMPLE_PAGE
 type Group = "" | "Plan" | "Info" | "Guides";
 /** `hidden` pages are reached by link only, not the menu. `blurb` is the home page tile's line. */
 const PAGES: { id: Page; group: Group; label: string; icon: IconName; blurb: string; title: string; lede: string; wide?: boolean; hidden?: boolean }[] = [
-  { id: "home", group: "", label: "Home", icon: "home", blurb: "", title: "SxS Tools", lede: "", wide: true },
+  { id: "home", group: "", label: "Home", icon: "home", blurb: "", title: "Snooze & Sword", lede: "", wide: true },
   { id: "timer", group: "Plan", label: "Level Timer", icon: "timer", blurb: "When you'll reach your next level", title: "Level Timer", lede: "Enter your character and XP rate to see when you'll reach your next level." },
   { id: "planner", group: "Plan", label: "Season Planner", icon: "planner", blurb: "Primostars, upgrades and materials for the season", title: "Season Planner", lede: "Plan your season's Primostars, upgrades and materials, from now until the season ends.", wide: true },
   { id: "calendar", group: "Plan", label: "Server Calendar", icon: "calendar", blurb: "Your server's seasons, dungeons and events", title: "Server Calendar", lede: "Your server's day, season dates, dungeon releases, weekly events and their rewards." },
@@ -269,7 +269,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    document.title = page === "home" ? "SxS Tools · Sword x Staff Tools by LM Things" : `${current.title} · SxS Tools`;
+    document.title = page === "home" ? "Snooze & Sword · Sword x Staff planner and timers by LM Things" : `${current.title} · Snooze & Sword`;
     window.scrollTo(0, 0);
   }, [current.title, page]);
 

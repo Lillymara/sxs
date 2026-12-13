@@ -138,7 +138,7 @@ export function downloadCalendarEvent(at: number, title: string, text: string, e
   const ics = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//LM Things//SxS Tools//EN",
+    "PRODID:-//LM Things//Snooze and Sword//EN",
     "BEGIN:VEVENT",
     `UID:${at}-${Math.random().toString(36).slice(2)}@sxs.lmthings.com`,
     `DTSTAMP:${icsTime(Date.now())}`,

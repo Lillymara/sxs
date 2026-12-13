@@ -77,7 +77,7 @@ const pt: Messages = {
   "footer.guide": "Guia do planejador",
   "footer.discord": "Discord: notícias, relatos de bugs e ideias",
   "footer.about":
-    "SxS Tools por LM Things (as coisas da Lilly Mara). Ferramenta não oficial feita por fãs, sem vínculo com a Boltray Games. Sword x Staff e toda a sua arte e ícones pertencem à Boltray Games. Seus dados ficam salvos só neste navegador. As visitas são contadas de forma anônima (sem cookies, nada pessoal). Alarmes enviados como notificação guardam a hora e o texto no nosso serviço de notificações até tocarem.",
+    "Snooze & Sword por LM Things (as coisas da Lilly Mara). Ferramenta não oficial feita por fãs, sem vínculo com a Boltray Games. Sword x Staff e toda a sua arte e ícones pertencem à Boltray Games. Seus dados ficam salvos só neste navegador. As visitas são contadas de forma anônima (sem cookies, nada pessoal). Alarmes enviados como notificação guardam a hora e o texto no nosso serviço de notificações até tocarem.",
 
   "loading": "Carregando…",
   "loadingCalendar": "Carregando calendário…",
@@ -1685,9 +1685,9 @@ const pt: Messages = {
 
   "ch.2026-11-28.6": "Cronômetro de nível: um alarme de subir de nível para o próximo nível, ou o próximo nível par, quando costumam abrir áreas novas para explorar. No SxS Overlay você escolhe entre 8 sons de alarme.",
 
-  "al.pushHint": "Chega como notificação do SxS Tools, com o som de notificação do seu celular. A hora e o texto do alarme ficam no nosso serviço de notificações até ele tocar, e depois são apagados.",
+  "al.pushHint": "Chega como notificação do Snooze & Sword, com o som de notificação do seu celular. A hora e o texto do alarme ficam no nosso serviço de notificações até ele tocar, e depois são apagados.",
   "al.appTip": "No Android, o app SxS Overlay toca os alarmes com 8 sons à escolha.",
-  "al.install": "Para ter alarmes no iPhone, adicione este site à Tela de Início: no Safari toque em <b>Compartilhar</b> (o quadrado com uma seta) e depois em <b>Adicionar à Tela de Início</b>. Abra o SxS Tools por lá e coloque o alarme. Ou adicione à sua agenda.",
+  "al.install": "Para ter alarmes no iPhone, adicione este site à Tela de Início: no Safari toque em <b>Compartilhar</b> (o quadrado com uma seta) e depois em <b>Adicionar à Tela de Início</b>. Abra o Snooze & Sword por lá e coloque o alarme. Ou adicione à sua agenda.",
   "al.denied": "As notificações estão bloqueadas para este site. Permita nas configurações do celular ou do navegador para ter alarmes, ou adicione à sua agenda.",
   "al.push.denied": "As notificações não foram permitidas, então o alarme não foi colocado. Permita nas configurações do celular ou do navegador e tente de novo.",
   "al.push.server": "Não deu para colocar o alarme agora. Confira sua conexão e tente de novo.",

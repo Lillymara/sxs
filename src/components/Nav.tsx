@@ -25,7 +25,7 @@ export function Brand() {
     <a className="brand" href="/">
       <Logo size={34} />
       <span>
-        SxS Tools
+        {"Snooze & Sword"}
         <small>{t("brand.by")}</small>
       </span>
     </a>

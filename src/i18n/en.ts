@@ -13,7 +13,7 @@ export const en = {
   "group.Guides": "Guides",
 
   "page.home.label": "Home",
-  "page.home.title": "SxS Tools",
+  "page.home.title": "Snooze & Sword",
   "page.timer.label": "Level Timer",
   "page.timer.blurb": "When you'll reach your next level",
   "page.timer.title": "Level Timer",
@@ -90,7 +90,7 @@ export const en = {
   "footer.discord": "Discord: news, bug reports and ideas",
   "footer.discordShort": "Discord",
   "footer.about":
-    "SxS Tools by LM Things (Lilly Mara's things). Unofficial fan tool, not affiliated with Boltray Games. Sword x Staff and all its art and icons belong to Boltray Games. Your inputs are saved only in this browser. Page visits are counted anonymously (no cookies, nothing personal). Alarms sent as notifications keep their time and text on our push service until they ring.",
+    "Snooze & Sword by LM Things (Lilly Mara's things). Unofficial fan tool, not affiliated with Boltray Games. Sword x Staff and all its art and icons belong to Boltray Games. Your inputs are saved only in this browser. Page visits are counted anonymously (no cookies, nothing personal). Alarms sent as notifications keep their time and text on our push service until they ring.",
 
   "loading": "Loading…",
   "loadingCalendar": "Loading calendar…",
@@ -1693,9 +1693,9 @@ export const en = {
   "ch.2026-10-17.1": "The site opens: Level Timer, Season Planner, Server Calendar, Class Change, Fantomons, Companions and World Map.",
   "ch.open": "Open →",
 
-  "al.pushHint": "Arrives as a notification from SxS Tools, with your phone's notification sound. The alarm's time and text are kept on our push service until it rings, then deleted.",
+  "al.pushHint": "Arrives as a notification from Snooze & Sword, with your phone's notification sound. The alarm's time and text are kept on our push service until it rings, then deleted.",
   "al.appTip": "On Android, the SxS Overlay app rings alarms with a choice of 8 sounds.",
-  "al.install": "To get alarms on iPhone, add this site to your Home Screen: in Safari tap <b>Share</b> (the square with an arrow), then <b>Add to Home Screen</b>. Open SxS Tools from there and set the alarm. Or add it to your calendar.",
+  "al.install": "To get alarms on iPhone, add this site to your Home Screen: in Safari tap <b>Share</b> (the square with an arrow), then <b>Add to Home Screen</b>. Open Snooze & Sword from there and set the alarm. Or add it to your calendar.",
   "al.denied": "Notifications are blocked for this site. Allow them in your phone's or browser's settings to get alarms, or add it to your calendar.",
   "al.push.denied": "Notifications weren't allowed, so the alarm isn't set. Allow them in your phone's or browser's settings and try again.",
   "al.push.server": "The alarm couldn't be set just now. Check your connection and try again.",

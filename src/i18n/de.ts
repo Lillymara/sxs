@@ -77,7 +77,7 @@ const de: Messages = {
   "footer.guide": "Planer-Anleitung",
   "footer.discord": "Discord: News, Fehlermeldungen und Ideen",
   "footer.about":
-    "SxS Tools von LM Things (Lilly Maras Sachen). Inoffizielles Fan-Tool, nicht mit Boltray Games verbunden. Sword x Staff sowie alle Grafiken und Symbole gehören Boltray Games. Deine Eingaben werden nur in diesem Browser gespeichert. Seitenaufrufe werden anonym gezählt (keine Cookies, nichts Persönliches). Wecker, die als Benachrichtigung kommen, liegen mit Zeit und Text auf unserem Push-Dienst, bis sie klingeln.",
+    "Snooze & Sword von LM Things (Lilly Maras Sachen). Inoffizielles Fan-Tool, nicht mit Boltray Games verbunden. Sword x Staff sowie alle Grafiken und Symbole gehören Boltray Games. Deine Eingaben werden nur in diesem Browser gespeichert. Seitenaufrufe werden anonym gezählt (keine Cookies, nichts Persönliches). Wecker, die als Benachrichtigung kommen, liegen mit Zeit und Text auf unserem Push-Dienst, bis sie klingeln.",
 
   "loading": "Wird geladen…",
   "loadingCalendar": "Kalender wird geladen…",
@@ -1685,9 +1685,9 @@ const de: Messages = {
 
   "ch.2026-11-28.6": "Level-Timer: ein Level-up-Wecker für dein nächstes Level oder dein nächstes gerades Level, wenn sich meist neue Gebiete zum Erkunden öffnen. In SxS Overlay kannst du aus 8 Wecktönen wählen.",
 
-  "al.pushHint": "Kommt als Benachrichtigung von SxS Tools, mit dem Benachrichtigungston deines Handys. Zeit und Text des Weckers liegen auf unserem Push-Dienst, bis er klingelt, und werden dann gelöscht.",
+  "al.pushHint": "Kommt als Benachrichtigung von Snooze & Sword, mit dem Benachrichtigungston deines Handys. Zeit und Text des Weckers liegen auf unserem Push-Dienst, bis er klingelt, und werden dann gelöscht.",
   "al.appTip": "Auf Android klingelt die App SxS Overlay mit einem von 8 Tönen deiner Wahl.",
-  "al.install": "Für Wecker auf dem iPhone füg diese Seite zu deinem Home-Bildschirm hinzu: Tippe in Safari auf <b>Teilen</b> (das Quadrat mit Pfeil), dann auf <b>Zum Home-Bildschirm</b>. Öffne SxS Tools von dort und stell den Wecker. Oder trag es in deinen Kalender ein.",
+  "al.install": "Für Wecker auf dem iPhone füg diese Seite zu deinem Home-Bildschirm hinzu: Tippe in Safari auf <b>Teilen</b> (das Quadrat mit Pfeil), dann auf <b>Zum Home-Bildschirm</b>. Öffne Snooze & Sword von dort und stell den Wecker. Oder trag es in deinen Kalender ein.",
   "al.denied": "Benachrichtigungen sind für diese Seite blockiert. Erlaube sie in den Einstellungen deines Handys oder Browsers, um Wecker zu bekommen, oder trag es in deinen Kalender ein.",
   "al.push.denied": "Benachrichtigungen wurden nicht erlaubt, daher ist kein Wecker gestellt. Erlaube sie in den Einstellungen deines Handys oder Browsers und versuch es noch einmal.",
   "al.push.server": "Der Wecker ließ sich gerade nicht stellen. Prüf deine Verbindung und versuch es noch einmal.",
