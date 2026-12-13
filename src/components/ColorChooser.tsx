@@ -97,7 +97,7 @@ export function ColorChooser() {
   });
   const backgroundOptions: Option[] = [
     ...BACKGROUNDS.map((b) => ({ id: b.id, name: b.name, swatch: split(b.bg, b.surface2) })),
-    { id: SYSTEM_BACKGROUND, name: t("theme.device"), swatch: split(resolveBackground("midnight").bg, resolveBackground("daylight").bg) },
+    { id: SYSTEM_BACKGROUND, name: t("theme.device"), swatch: split(resolveBackground("ink").bg, resolveBackground("paper").bg) },
   ];
 
   return (

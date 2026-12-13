@@ -2,7 +2,6 @@
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "../components/Icon";
 import { GameIcon } from "../components/GameIcon";
-import { ProgressRing } from "../components/ProgressRing";
 import { hrefOf } from "../components/Nav";
 import { RESET_UTC_HOUR } from "../data/calendar";
 import { buildEntries } from "../lib/calendar";
@@ -85,30 +84,15 @@ function whenText(start: Date, end: Date | null, now: Date, timeZone: string, { 
 /** The headline of a changelog line: the part before its first colon. */
 const headline = (t: string) => (t.indexOf(":") > 0 && t.indexOf(":") < 70 ? t.slice(0, t.indexOf(":")).trim() : t.length > 90 ? `${t.slice(0, 88)}…` : t);
 
-function Stat({ href, ring, label, value, sub, empty, cta, center }: { href: string; ring: number | null; label: string; value: ReactNode; sub?: ReactNode; empty?: string; cta?: string; center?: ReactNode }) {
-  if (ring === null)
-    return (
-      <a className="dash-cell empty" href={href}>
-        <ProgressRing value={0} size={84} stroke={8}>
-          <small>—</small>
-        </ProgressRing>
-        <span className="dash-text">
-          <small>{label}</small>
-          <span className="dash-empty">{empty}</span>
-          <b className="dash-cta">{cta} →</b>
-        </span>
-      </a>
-    );
+/** One line of "Your season": a label on the left, the number on the right, or a link to fill it in. */
+function Row({ href, label, value, sub, empty, cta, accent }: { href: string; label: string; value: ReactNode; sub?: ReactNode; empty?: string; cta?: string; accent?: boolean }) {
   return (
-    <a className="dash-cell" href={href}>
-      <ProgressRing value={ring} size={84} stroke={8}>
-        {center ?? <b className="dash-pct">{Math.round(ring * 100)}%</b>}
-      </ProgressRing>
-      <span className="dash-text">
-        <small>{label}</small>
-        <b className="dash-value">{value}</b>
-        {sub && <span className="dash-sub">{sub}</span>}
+    <a className={`season-row${value === null ? " empty" : ""}`} href={href}>
+      <span className="season-label">
+        {label}
+        {value === null ? <small>{empty}</small> : sub ? <small>{sub}</small> : null}
       </span>
+      {value === null ? <b className="season-cta">{cta} →</b> : <b className={`season-value${accent ? " accent" : ""}`}>{value}</b>}
     </a>
   );
 }
@@ -136,43 +120,10 @@ export function HomePage({ tiles, level, outcome, plan, server, now }: Props) {
 
   return (
     <div className="home">
-      <section className="hero">
-        <div className="hero-text">
-          <p className="eyebrow">Sword x Staff Tools</p>
-          <h1>
-            {t("home.title1")} <span className="grad">{t("home.title2")}</span>
-          </h1>
-          <p className="lede">{t("home.lede")}</p>
-          <div className="hero-actions">
-            <a className="spin-button" href={hrefOf("planner")}>
-              {t("home.openPlanner")}
-            </a>
-            <a className="hero-link" href={hrefOf("timer")}>
-              {t("home.timerLink")}
-            </a>
-          </div>
-          {/* On an Android phone, outside the app: where to get the overlay app. */}
-          {/android/i.test(navigator.userAgent) && !appVersion() ? (
-            <p className="hero-app">
-              📱 {t("home.appTip")}{" "}
-              <a href={APP_DOWNLOAD} target="_blank" rel="noreferrer">
-                {t("home.appGet")}
-              </a>
-            </p>
-          ) : null}
-        </div>
-        <div className="hero-art" aria-hidden>
-          {HERO.map((f) => (
-            <img key={f} src={`${BASE}art/companions/${f}.webp`} alt="" loading="lazy" />
-          ))}
-        </div>
-      </section>
-
-      <section className="card dash" aria-label={t("home.yourSeason")}>
-        <div className="dash-head">
-          <h2 className="card-title">
-            <Icon name="star" /> {t("home.yourSeason")}
-          </h2>
+      <h1 className="sr-only">SxS Tools</h1>
+      <section className="card season-card" aria-label={t("home.yourSeason")}>
+        <div className="season-head">
+          <h2 className="card-title">{t("home.yourSeason")}</h2>
           {server && (
             <span className="dash-server">
               {server.name || t("home.yourServer")} · {t("home.seasonN", { n: server.season })}
@@ -180,55 +131,66 @@ export function HomePage({ tiles, level, outcome, plan, server, now }: Props) {
             </span>
           )}
         </div>
-        <div className="dash-grid">
-          <Stat
-            href={hrefOf("timer")}
-            ring={next ? Math.min(1, next.progress) : null}
-            label={level ? t("home.level", { level }) : t("home.levelPlain")}
-            value={next ? (next.hoursToNext > 0 ? formatDuration(next.hoursToNext) : t("home.ready")) : null}
-            sub={next ? t("home.toLv", { n: Number(level) + 1 }) : undefined}
-            empty={t("home.levelEmpty")}
-            cta={t("home.fillScreens")}
-          />
-          <Stat
-            href={hrefOf("calendar")}
-            ring={server?.seasonDays ? Math.min(1, server.dayOfSeason / server.seasonDays) : null}
-            label={t("home.seasonLeft")}
-            value={seasonLeft !== null ? formatDuration(seasonLeft) : null}
-            sub={server?.seasonEnds ? t("home.ends", { date: shortDate(server.seasonEnds, locale) }) : undefined}
-            empty={t("home.seasonLeftEmpty")}
-            cta={t("home.pickServer")}
-          />
-          <Stat
-            href={hrefOf("planner")}
-            ring={plan && plan.score.goal > 0 ? Math.min(1, plan.score.projectedTotal / plan.score.goal) : null}
-            label={t("home.primostars")}
-            value={
-              plan ? (
-                <>
-                  <GameIcon name="primostar" /> {fmt(plan.score.projectedTotal)}
-                </>
-              ) : null
-            }
-            sub={plan && plan.score.goal > 0 ? t("home.ofGoal", { goal: fmt(plan.score.goal) }) : undefined}
-            empty={t("home.primostarsEmpty")}
-            cta={t("home.setGoal")}
-          />
-          <Stat
-            href={hrefOf("calendar")}
-            ring={1 - resetHours / 24}
-            label={t("home.dailyReset")}
-            center={<Icon name="timer" size={24} />}
-            value={formatDuration(resetHours)}
-            sub={t("home.at", { time: reset.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" }) })}
-          />
-        </div>
+        <Row
+          href={hrefOf("timer")}
+          label={level ? `${t("home.level", { level })} → ${Number(level) + 1}` : t("home.levelPlain")}
+          value={next ? (next.hoursToNext > 0 ? formatDuration(next.hoursToNext) : t("home.ready")) : null}
+          empty={t("home.levelEmpty")}
+          cta={t("home.fillScreens")}
+        />
+        <Row
+          href={hrefOf("calendar")}
+          label={t("home.seasonLeft")}
+          value={seasonLeft !== null ? formatDuration(seasonLeft) : null}
+          sub={server?.seasonEnds ? t("home.ends", { date: shortDate(server.seasonEnds, locale) }) : undefined}
+          empty={t("home.seasonLeftEmpty")}
+          cta={t("home.pickServer")}
+        />
+        <Row
+          href={hrefOf("calendar")}
+          label={t("home.dailyReset")}
+          value={formatDuration(resetHours)}
+          sub={t("home.at", { time: reset.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" }) })}
+        />
+        <Row
+          href={hrefOf("planner")}
+          label={t("home.primostars")}
+          accent
+          value={
+            plan ? (
+              <>
+                <GameIcon name="primostar" /> {fmt(plan.score.projectedTotal)}
+                {plan.score.goal > 0 ? <small> / {fmt(plan.score.goal)}</small> : null}
+              </>
+            ) : null
+          }
+          empty={t("home.primostarsEmpty")}
+          cta={t("home.setGoal")}
+        />
       </section>
+
+      <div className="home-actions">
+        <a className="spin-button" href={hrefOf("planner")}>
+          {t("page.planner.label")}
+        </a>
+        <a className="ghost-button" href={hrefOf("timer")}>
+          {t("home.timerLink").replace(/\s*→\s*$/, "")}
+        </a>
+      </div>
+      {/* On an Android phone, outside the app: where to get the overlay app. */}
+      {/android/i.test(navigator.userAgent) && !appVersion() ? (
+        <p className="hero-app">
+          {t("home.appTip")}{" "}
+          <a href={APP_DOWNLOAD} target="_blank" rel="noreferrer">
+            {t("home.appGet")}
+          </a>
+        </p>
+      ) : null}
 
       <div className="home-grid">
         <section className="card coming-up">
           <h2 className="card-title">
-            <Icon name="calendar" /> {t("home.comingUp")}
+            {t("home.comingUp")}
           </h2>
           {upcoming.length ? (
             <ol className="up-list">
@@ -265,7 +227,7 @@ export function HomePage({ tiles, level, outcome, plan, server, now }: Props) {
 
         <section className="card whats-new">
           <h2 className="card-title">
-            <Icon name="changes" /> {t("home.whatsNew")}
+            {t("home.whatsNew")}
           </h2>
           <ol className="new-list">
             {changes.map((it) => (
@@ -302,17 +264,23 @@ export function HomePage({ tiles, level, outcome, plan, server, now }: Props) {
                     <b>{t.label}</b>
                     <small>{t.blurb}</small>
                   </span>
-                  <span className="tile-go" aria-hidden>→</span>
+                  <span className="tile-go" aria-hidden>›</span>
                 </a>
               ))}
           </div>
         </section>
       ))}
 
+      <div className="home-art" aria-hidden>
+        {HERO.map((f) => (
+          <img key={f} src={`${BASE}art/companions/${f}.webp`} alt="" loading="lazy" />
+        ))}
+      </div>
+
       <section className="card community">
         <div className="community-text">
           <h2 className="card-title">
-            <Icon name="chat" /> {t("home.community")}
+            {t("home.community")}
           </h2>
           <p>{rich(t("home.communityText"))}</p>
         </div>

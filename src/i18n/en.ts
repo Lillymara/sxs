@@ -1701,7 +1701,7 @@ export const en = {
   "al.push.server": "The alarm couldn't be set just now. Check your connection and try again.",
   "al.push.limit": "You have too many alarms set. Cancel one and try again.",
   "al.push.unsupported": "This browser can't show alarm notifications. Add it to your calendar instead.",
-  "inst.button": "📲 Install as an app",
+  "inst.button": "Install as an app",
   "inst.ios": "In Safari, tap <b>Share</b> (the square with an arrow), then <b>Add to Home Screen</b>.",
   "inst.other": "Open your browser's menu (⋮) and choose <b>Install app</b> or <b>Add to Home screen</b>. It then opens like an app and works offline.",
   "auto.level": "Set this alarm by itself for every new level-up time",

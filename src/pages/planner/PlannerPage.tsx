@@ -202,7 +202,6 @@ export function PlannerPage({ character, onCharacterChange, form, onChange, onCl
       <div className="planner-form">
         <div className="planner-top">
           <a className="guide-banner" href="/guide">
-            <span aria-hidden>📖</span>
             <span>
               {rich(tr("pl.newTo"))}
             </span>

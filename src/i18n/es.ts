@@ -1693,7 +1693,7 @@ const es: Messages = {
   "al.push.server": "No se pudo poner la alarma ahora. Revisa tu conexión y vuelve a intentarlo.",
   "al.push.limit": "Tienes demasiadas alarmas puestas. Cancela una y vuelve a intentarlo.",
   "al.push.unsupported": "Este navegador no puede mostrar notificaciones de alarma. Añádela a tu calendario.",
-  "inst.button": "📲 Instalar como app",
+  "inst.button": "Instalar como app",
   "inst.ios": "En Safari, toca <b>Compartir</b> (el cuadrado con una flecha) y luego <b>Añadir a pantalla de inicio</b>.",
   "inst.other": "Abre el menú del navegador (⋮) y elige <b>Instalar app</b> o <b>Añadir a pantalla de inicio</b>. Luego se abre como una app y funciona sin conexión.",
   "auto.level": "Poner esta alarma sola para cada nueva subida de nivel",

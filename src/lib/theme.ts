@@ -1,5 +1,4 @@
-import { logoSvg } from "./logo";
-/** Accent colors and background schemes. Ocean on Midnight is the default. */
+/** Accent colors and background schemes. Gold on Ink is the default. */
 export interface AccentTheme {
   id: string;
   name: string;
@@ -18,7 +17,7 @@ export const ACCENTS: AccentTheme[] = [
   { id: "seafoam", name: "Seafoam", light: ["#0d7f73", "#2bb39a"], dark: ["#7ae8cc", "#a5f3e0"] },
   { id: "emerald", name: "Emerald", light: ["#047857", "#65a30d"], dark: ["#34d399", "#a3e635"] },
   { id: "lime", name: "Lime", light: ["#4d7c0f", "#ca8a04"], dark: ["#a3e635", "#facc15"] },
-  { id: "gold", name: "Gold", light: ["#a16207", "#d97706"], dark: ["#facc15", "#fcd34d"] },
+  { id: "gold", name: "Gold", light: ["#8a5a00", "#b07a12"], dark: ["#e8b84a", "#f2d27f"] },
   { id: "amber", name: "Amber", light: ["#b45309", "#e11d48"], dark: ["#fbbf24", "#fb7185"] },
   { id: "coral", name: "Coral", light: ["#c2410c", "#f43f5e"], dark: ["#ff8a65", "#fda4af"] },
   { id: "crimson", name: "Crimson", light: ["#b91c1c", "#ea580c"], dark: ["#f87171", "#fb923c"] },
@@ -47,6 +46,7 @@ export interface BackgroundTheme {
 }
 
 export const BACKGROUNDS: BackgroundTheme[] = [
+  { id: "ink", name: "Ink", tone: "dark", bg: "#17131c", surface: "#211b27", surface2: "#2a2231", text: "#f1e9dc", muted: "#a89cab", line: "#3a3040" },
   { id: "midnight", name: "Midnight", tone: "dark", bg: "#0c0f1c", surface: "#141829", surface2: "#1b2036", text: "#e9ebf5", muted: "#9399b5", line: "#262c45" },
   { id: "charcoal", name: "Charcoal", tone: "dark", bg: "#111214", surface: "#1a1b1f", surface2: "#222328", text: "#ececef", muted: "#9b9ca4", line: "#2c2d33" },
   { id: "black", name: "Pure Black", tone: "dark", bg: "#000000", surface: "#000000", surface2: "#0d0d0d", text: "#ededed", muted: "#8f8f8f", line: "#2a2a2a" },
@@ -59,10 +59,10 @@ export const BACKGROUNDS: BackgroundTheme[] = [
   { id: "paper", name: "Paper", tone: "light", bg: "#f4f0e8", surface: "#fffdf8", surface2: "#efe9de", text: "#231f1a", muted: "#6f675c", line: "#e4dccd" },
 ];
 
-/** "system" follows the device: Daylight when it's in light mode, Midnight in dark mode. */
+/** "system" follows the device: Paper when it's in light mode, Ink in dark mode. */
 export const SYSTEM_BACKGROUND = "system";
-export const DEFAULT_ACCENT = "ocean";
-export const DEFAULT_BACKGROUND = "midnight";
+export const DEFAULT_ACCENT = "gold";
+export const DEFAULT_BACKGROUND = "ink";
 
 const ACCENT_KEY = "sxs.accent";
 const BACKGROUND_KEY = "sxs.background";
@@ -104,7 +104,7 @@ export const savedBackground = () =>
 const systemDark = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-color-scheme: dark)").matches;
 
 export function resolveBackground(id: string): BackgroundTheme {
-  if (id === SYSTEM_BACKGROUND) id = systemDark() ? "midnight" : "daylight";
+  if (id === SYSTEM_BACKGROUND) id = systemDark() ? "ink" : "paper";
   return ALL_BACKGROUNDS.find((b) => b.id === id) ?? BACKGROUNDS[0];
 }
 
@@ -128,11 +128,9 @@ function paint() {
     "--accent": a1,
     "--accent-2": a2,
     "--accent-soft": `color-mix(in srgb, ${a1} ${dark ? 20 : 11}%, ${bg.surface})`,
-    "--on-accent": dark && accent.id !== "onyx" ? bg.bg : "#ffffff",
+    "--on-accent": dark && accent.id !== "onyx" ? `color-mix(in srgb, ${a1} 18%, #000)` : "#ffffff",
     "--error": dark ? "#ff7d93" : "#c4314b",
-    "--shadow": dark
-      ? "0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -16px rgb(0 0 0 / 0.6)"
-      : "0 1px 2px rgb(23 26 44 / 0.04), 0 8px 24px -12px rgb(23 26 44 / 0.12)",
+    "--shadow": "none",
   };
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
   root.style.colorScheme = bg.tone;
@@ -140,12 +138,6 @@ function paint() {
   root.dataset.accent = accent.id;
   root.dataset.background = bg.id;
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bg.bg);
-  // The browser-tab icon is the logo in this theme's colours.
-  const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-  if (icon) {
-    icon.type = "image/svg+xml";
-    icon.href = `data:image/svg+xml,${encodeURIComponent(logoSvg(a1, a2, "fav", undefined, vars["--on-accent"]))}`;
-  }
 }
 
 export function applyAccent(id: string) {

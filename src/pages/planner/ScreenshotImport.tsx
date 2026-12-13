@@ -280,7 +280,7 @@ export function ScreenshotImport({ season, onApply, scope = "planner" }: { seaso
   if (!open) {
     return (
       <button type="button" className="shot-open" onClick={() => setOpen(true)}>
-        <span aria-hidden>📷</span> {t("si.open")}
+        {t("si.open")}
       </button>
     );
   }
@@ -311,7 +311,7 @@ export function ScreenshotImport({ season, onApply, scope = "planner" }: { seaso
     <section className="card shot-card">
       <div className="pcard-head">
         <h2>
-          <span aria-hidden>📷</span>{t("si.open")}
+          {t("si.open")}
         </h2>
         <button type="button" className="link-button" onClick={() => setOpen(false)}>
           {t("si.close")}

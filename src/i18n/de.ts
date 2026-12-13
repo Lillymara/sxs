@@ -1693,7 +1693,7 @@ const de: Messages = {
   "al.push.server": "Der Wecker ließ sich gerade nicht stellen. Prüf deine Verbindung und versuch es noch einmal.",
   "al.push.limit": "Du hast zu viele Wecker gestellt. Lösch einen und versuch es noch einmal.",
   "al.push.unsupported": "Dieser Browser kann keine Wecker-Benachrichtigungen zeigen. Trag es stattdessen in deinen Kalender ein.",
-  "inst.button": "📲 Als App installieren",
+  "inst.button": "Als App installieren",
   "inst.ios": "Tippe in Safari auf <b>Teilen</b> (das Quadrat mit Pfeil), dann auf <b>Zum Home-Bildschirm</b>.",
   "inst.other": "Öffne das Menü deines Browsers (⋮) und wähle <b>App installieren</b> oder <b>Zum Startbildschirm hinzufügen</b>. Dann öffnet sie sich wie eine App und funktioniert offline.",
   "auto.level": "Diesen Wecker bei jeder neuen Level-up-Zeit selbst stellen",

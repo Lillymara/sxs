@@ -1693,7 +1693,7 @@ const fr: Messages = {
   "al.push.server": "Impossible de régler l'alarme pour l'instant. Vérifie ta connexion et réessaie.",
   "al.push.limit": "Tu as trop d'alarmes réglées. Annules-en une et réessaie.",
   "al.push.unsupported": "Ce navigateur ne peut pas afficher de notifications d'alarme. Ajoute-la plutôt à ton agenda.",
-  "inst.button": "📲 Installer comme une app",
+  "inst.button": "Installer comme une app",
   "inst.ios": "Dans Safari, touche <b>Partager</b> (le carré avec une flèche), puis <b>Sur l'écran d'accueil</b>.",
   "inst.other": "Ouvre le menu du navigateur (⋮) et choisis <b>Installer l'application</b> ou <b>Ajouter à l'écran d'accueil</b>. Elle s'ouvre alors comme une app et marche hors ligne.",
   "auto.level": "Mettre cette alarme toute seule à chaque nouvelle montée de niveau",
