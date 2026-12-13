@@ -25,7 +25,8 @@ import { LanguagePicker } from "./components/LanguagePicker";
 import { useT } from "./i18n";
 import type { MessageKey } from "./i18n/en";
 import type { ToolProps } from "./pages/tools/props";
-import { LevelAlarm, useLevelTimes } from "./components/LevelAlarm";
+import { LevelAlarm, levelTarget, useLevelTimes } from "./components/LevelAlarm";
+import { cartReadyAt, EMPTY_PLAN, type CartPlan } from "./lib/cartTimer";
 import { TIMERS_BAR_EVENT, TimersBar, TimersBarButton } from "./components/TimersBar";
 import { mergeReads } from "./pages/planner/fromScreens";
 import { AppSelects } from "./components/AppSelects";
@@ -198,6 +199,16 @@ export default function App() {
   const levelKey = JSON.stringify({ ...character, name: "", goalLevel: "", goalAuto: undefined });
   const seasonMax = getRule(Number(character.season))?.floor;
   const levelTimes = useLevelTimes(outcome, hoursTo, levelKey, seasonMax);
+
+  // The face wakes up (logo and browser tab icon) once your level-up or the tracked Cart upgrade is due.
+  const [cartPlan] = usePersistentState<CartPlan>("sxs.cartTimer", EMPTY_PLAN);
+  const cartAt = cartReadyAt(cartPlan, now.getTime());
+  const awake = (levelTimes.usable && levelTarget(levelTimes).at <= now.getTime()) || (cartAt !== null && cartAt <= now.getTime());
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-awake", awake);
+    const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"][type="image/png"]');
+    if (icon) icon.href = awake ? "/icons/favicon-awake-64.png" : "/icons/favicon-64.png";
+  }, [awake]);
 
   // The goal fills in as the next even level (when new areas usually open), and follows your level
   // until you type a goal of your own; one you've already passed is replaced. From the season's max

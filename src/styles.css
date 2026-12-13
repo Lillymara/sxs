@@ -2487,3 +2487,9 @@ h3, .card-title, .brand, .stat-value, .clock-big, .proj-num, .big, .countdown, .
 .up-date b { font-family: var(--font-head); }
 .new-list { gap: 6px; }
 .home-actions > a { display: flex; align-items: center; justify-content: center; }
+/* The face logo: asleep, or eyes open once a timer is due (html[data-awake], set by App). */
+.logo { position: relative; display: inline-block; flex: none; }
+.logo img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.logo .logo-awake, html[data-awake] .logo .logo-sleep { display: none; }
+html[data-awake] .logo .logo-awake { display: block; animation: tb-wake 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { html[data-awake] .logo .logo-awake { animation: none; } }
