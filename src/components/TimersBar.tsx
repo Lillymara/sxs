@@ -300,7 +300,7 @@ export function TimersBarButton() {
   if (!canBar()) return null;
   return (
     <button type="button" className="secondary tb-open" onClick={openTimersBar} title={t("bar.start")} aria-label={t("bar.start")}>
-      <span aria-hidden>⏱</span> {t("bar.open")}
+      <span aria-hidden>⏱</span> <span className="tb-open-label">{t("bar.open")}</span>
     </button>
   );
 }

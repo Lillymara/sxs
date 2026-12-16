@@ -2499,3 +2499,15 @@ html[data-awake] .logo .logo-awake { display: block; animation: tb-wake 1.6s eas
   .topbar .brand > span { white-space: normal; line-height: 1.05; max-width: 6.2em; font-size: 1.05rem; }
   .topbar .brand small { display: none; }
 }
+/* The name only shows when it has room beside the header buttons (more accounts, or the app's Timers
+   button, take more space); otherwise the face stands alone, so the two never overlap. */
+.topbar .brand { flex: 1 1 0; min-width: 34px; overflow: hidden; container-type: inline-size; }
+.topbar .top-actions { flex: none; }
+@container (max-width: 118px) { .topbar .brand > span:not(.logo) { display: none; } }
+/* Narrow phones and the app's panel: the Timers button is just its clock (its label stays for screen
+   readers), and a long account name is cut short, so the face always fits. */
+@media (max-width: 460px) {
+  .tb-open .tb-open-label { display: none; }
+  .tb-open { padding: 4px 8px; }
+  .topbar .acc-chip .acc-name { max-width: 6.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
