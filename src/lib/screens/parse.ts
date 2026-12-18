@@ -11,22 +11,52 @@ export interface Word {
 export type ScreenKind = "bed" | "cart" | "progression" | "character" | "backpack" | "upgrade" | "skills" | "unknown";
 
 /**
- * A Portuguese game screen's text in the English words and K/M/B numbers the readers know
- * ("Nível" → "Level", "80,5 mi" → "80.5M", "619 mil" → "619K"). English text passes through unchanged.
- * shortcut: Character and Bed screens only; other screens and languages need their own words.
+ * A Portuguese or Spanish game screen's text in the English words and numbers the readers know
+ * ("Nível" → "Level", "Madera/h" → "Wood/Hr", "80,5 mi" → "80.5M", "1,69K" → "1.69K"). English
+ * passes through unchanged. Spanish: every screen; Portuguese: Character and Bed so far.
  */
-export function fromPortuguese(text: string): string {
-  return text
+const SEASON_LEVEL: [RegExp, string][] = [
+  [/personaje/, "Character"],
+  [/equipamiento/, "Gear"],
+  [/habilidad/, "Skill"],
+  [/fantomon/, "Fantomon"],
+  [/reliquia/, "Relic"],
+];
+const ITEMS: [RegExp, string][] = [
+  [/\bminerale?s?\s+brutos?\b/gi, "Raw Ore"],
+  [/\besencia\s+de\s+batalla\b/gi, "Battle Essence"],
+  [/\bcronoarena\b/gi, "Chrono Sand"],
+  [/\bgolosinas\b/gi, "Treats"],
+  [/\bmadera\b/gi, "Wood"],
+  [/\bpiedra\b/gi, "Stone"],
+];
+export function toEnglish(text: string): string {
+  let t = text
     .replace(/(\d[\d.,]*)\s*(mil|mi|bi)\b/gi, (_, n: string, u: string) =>
       // Portuguese writes 80,5 (a dot only separates thousands); a misread 80.5 is left alone.
       `${n.includes(",") ? n.replace(/\./g, "").replace(",", ".") : n}${{ mil: "K", mi: "M", bi: "B" }[u.toLowerCase() as "mil"]}`)
-    .replace(/\bn[iíl1]vel\b/gi, "Level")
-    .replace(/\bNv\.(?=\s*\d)/g, "Lv.")
-    .replace(/\bATQ\b/g, "ATK")
-    .replace(/\bVELOCIDADE\b/gi, "SPD")
-    .replace(/\bEXP\s*\/\s*H\b(?!r)/gi, "EXP/Hr")
+    // A decimal comma before K/M/B (English writes 1.69K; 1,234 stays a thousands separator).
+    .replace(/(\d),(\d{1,2})(?=\s*[KMB](?![a-z]))/g, "$1.$2")
+    // "Nivel de Personaje de Temporada"; the reader often drops or garbles the "Temporada" line.
+    .replace(/\bnivel\s+de\s+(\p{L}+)\s+de\b(?:\W+(?:\p{Lu}\s+)?temporada\b)?/giu, (m, what: string) => {
+      const hit = SEASON_LEVEL.find(([re]) => re.test(what.toLowerCase()));
+      return hit ? `Season ${hit[1]} Level` : m;
+    })
+    .replace(/\bpuntos\b/gi, "pts")
+    .replace(/\bmejora\s+de\s+inmobiliario\b/gi, "Furniture Upgrade")
+    .replace(/\bprogres(?:o|so)\s+d[eo]\s+(?:producci[oó]n|rendimento)\b/gi, "Yield Progress")
     .replace(/\bEXP\s+B[aá]sica\s+Obtida\b/gi, "Base EXP Yield")
-    .replace(/\bProgresso\s+do\s+Rendimento\b/gi, "Yield Progress");
+    .replace(/\breclamar\s+todo\b/gi, "Claim All")
+    .replace(/\bobtener\s+todo\b/gi, "Quick Claim")
+    .replace(/carro\b/gi, "Cart")
+    .replace(/\breserva\s+de\b/gi, "Reserve")
+    .replace(/\bn[iíl1]vel\b/gi, "Level")
+    .replace(/\bNv\.(?=\s*\d|\s*$)/gm, "Lv.")
+    .replace(/\bATQ\b/g, "ATK")
+    .replace(/\b(?:VELOCIDADE|VEL)\b/g, "SPD");
+  for (const [re, en] of ITEMS) t = t.replace(re, en);
+  // "Wood/h", "EXP/H" → "/Hr"; Cart rates ("+13K/h") keep their /h.
+  return t.replace(/(\p{L}{3,})\s*\/\s*h\b(?!r)/giu, "$1/Hr");
 }
 
 /** Which game screen this is, from its words. */
@@ -38,7 +68,7 @@ export function classify(text: string): ScreenKind {
   if (/season (gear|skill|relic|fantomon|character) level/.test(t)) return "progression";
   // A Cart item's Furniture Upgrade screen ("Base Wood Yield", "Wood/Hr", "Upgrade Cost").
   // The item's name can be more than one word ("Base Chrono Sand Yield").
-  if (/base (\w+ ){1,3}yield/.test(t) && /\/\s*hr\b/.test(t)) return "upgrade";
+  if ((/base (\w+ ){1,3}yield/.test(t) || /furniture upgrade/.test(t)) && /\/\s*hr\b/.test(t)) return "upgrade";
   // "Quick Claim" and "Claim All" are on the Cart panel only; they still read when its rows don't.
   if (/cart/.test(t) && (/\/h\b/.test(t) || /quick\s*claim|claim\s*all/.test(t))) return "cart";
   // The season's Gear tab also lists ATK/DEF/SPD bonuses, but isn't the Character screen.
@@ -343,7 +373,8 @@ export const CART_RATE = /^\+\d[\d,.]*[kmb]?\/h$/i;
 export function parseCartValue(text: string): number | undefined {
   const m = text.replace(/\s/g, "").match(/\+?(\d[\d,.]*)([kmb]?)/i);
   if (!m) return undefined;
-  const digits = m[2] ? m[1].replace(/,/g, "") : m[1].replace(/[.,](?=\d{3}(?!\d))/g, "");
+  // With K/M/B a comma before one or two digits is a decimal comma ("+1,69K/h"); otherwise commas group thousands.
+  const digits = m[2] ? m[1].replace(/,(?=\d{1,2}$)/, ".").replace(/,/g, "") : m[1].replace(/[.,](?=\d{3}(?!\d))/g, "");
   const v = parseAmount(digits.replace(/\.$/, "") + m[2]);
   return Number.isFinite(v) ? v : undefined;
 }

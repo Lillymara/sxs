@@ -29,7 +29,14 @@ export function upgradeItem(text: string): CartItem | undefined {
 
 /** "Lv.82 → Lv.83": the two big level numbers, which sit on one line under the item's name. */
 export function upgradeLevels(words: Word[]): { from?: number; to?: number } {
-  const lv = words
+  // "Lv." and its number sometimes read as two words: join them.
+  const joined = words.flatMap((w, i) => {
+    const next = words[i + 1];
+    if (/^lv\.?$/i.test(w.text.trim()) && next && /^\d{1,3}$/.test(next.text.trim()))
+      return [{ text: `Lv.${next.text.trim()}`, bbox: { x0: w.bbox.x0, y0: Math.min(w.bbox.y0, next.bbox.y0), x1: next.bbox.x1, y1: Math.max(w.bbox.y1, next.bbox.y1) } }];
+    return [w];
+  });
+  const lv = joined
     .map((w) => ({ w, n: /^lv\.?\s*(\d{1,3})$/i.exec(w.text.replace(/\s/g, ""))?.[1] }))
     .filter((x): x is { w: Word; n: string } => !!x.n);
   // The tab strip along the top also says "Lv. 77" for every item; the big pair is the tallest.

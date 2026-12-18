@@ -201,6 +201,8 @@ const SUFFIXES: Record<string, number> = { k: 1e3, m: 1e6, b: 1e9, t: 1e12 };
  */
 export function parseAmount(value: string): number {
   const match = value
+    // "3,01K" (a decimal comma, as many languages write it) is 3.01K; "1,234" groups thousands.
+    .replace(/,(\d{1,2})(?=\s*[kmbt]\s*$)/i, ".$1")
     .replace(/[,\s_]/g, "")
     .toLowerCase()
     .match(/^(\d*\.?\d+)([kmbt]?)$/);

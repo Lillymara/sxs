@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { firstAmount } from "./backpack";
-import { cartValuesInOrder, cartRowCentres, parseGearBadges, classify, fromPortuguese, parseAvatarLevel, levelFromNeed, parseLevelShown, pickLevel, parseBed, parseCartValue, parseCharacterXp, parseProgression, parseSeason, type Word } from "./parse";
+import { cartValuesInOrder, cartRowCentres, parseGearBadges, classify, toEnglish, parseAvatarLevel, levelFromNeed, parseLevelShown, pickLevel, parseBed, parseCartValue, parseCharacterXp, parseProgression, parseSeason, type Word } from "./parse";
 
 const word = (text: string, x: number, y: number): Word => ({ text, bbox: { x0: x, y0: y, x1: x + 60, y1: y + 30 } });
 
@@ -150,18 +150,18 @@ describe("Cart rates shown with K", () => {
 
 describe("Portuguese screens", () => {
   it("reads the Character screen", () => {
-    const t = fromPortuguese("Nível 243/160 80,5 mi/113 mi\nATQ DEF HP VELOCIDADE\n12,7 mi 10,6 mi");
+    const t = toEnglish("Nível 243/160 80,5 mi/113 mi\nATQ DEF HP VELOCIDADE\n12,7 mi 10,6 mi");
     expect(classify(t)).toBe("character");
     expect(parseCharacterXp(t)).toEqual({ xp: "80.5M", need: "113M" });
   });
   it("reads the Bed screen", () => {
-    const t = fromPortuguese("Cama\nEXP Básica Obtida 4300361\nEXP/H 4816404\nReserva de EXP 173 mi\nProgresso do Rendimento\n619 mil/173 mi");
+    const t = toEnglish("Cama\nEXP Básica Obtida 4300361\nEXP/H 4816404\nReserva de EXP 173 mi\nProgresso do Rendimento\n619 mil/173 mi");
     expect(classify(t)).toBe("bed");
     expect(parseBed(t)).toEqual({ rate: 4816404, bedXp: "619K" });
   });
   it("leaves English alone", () => {
     const t = "Level 109/110 438K/1.53M EXP/Hr 1,234,567";
-    expect(fromPortuguese(t)).toBe(t);
+    expect(toEnglish(t)).toBe(t);
   });
 });
 
@@ -182,7 +182,7 @@ describe("level past the season cap", () => {
 
 describe("avatar level badge", () => {
   it("reads Lv. and the Portuguese Nv.", () => {
-    expect(parseAvatarLevel(fromPortuguese("(9) == 2,76 mi\nNv. 243 i\nDevastador"), "113M")).toBe(243);
+    expect(parseAvatarLevel(toEnglish("(9) == 2,76 mi\nNv. 243 i\nDevastador"), "113M")).toBe(243);
     expect(parseAvatarLevel("Lv. 109", "3.54M")).toBe(109);
     expect(parseAvatarLevel("Lv. 189", "3.54M")).toBeUndefined();
   });

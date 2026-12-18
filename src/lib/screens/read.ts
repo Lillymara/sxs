@@ -8,7 +8,7 @@ import {
   cartRowCentres,
   cartValuesInOrder,
   classify,
-  fromPortuguese,
+  toEnglish,
   parseLevelShown,
   parseAvatarLevel,
   pickLevel,
@@ -322,13 +322,14 @@ export function warmReaders(force = false) {
  * A second reader for digits only, so the page reader's settings never change. Every use sets both
  * of its settings first, so it never relies on defaults.
  */
+// Commas too: many languages write decimals with one ("1,69K").
 const DIGIT_MODES = {
-  cartRow: { tessedit_char_whitelist: "+0123456789/h", tessedit_pageseg_mode: SINGLE_LINE },
+  cartRow: { tessedit_char_whitelist: "+0123456789.,KMB/h", tessedit_pageseg_mode: SINGLE_LINE },
   gearBadges: { tessedit_char_whitelist: "+0123456789", tessedit_pageseg_mode: SPARSE },
   gearSlot: { tessedit_char_whitelist: "+0123456789", tessedit_pageseg_mode: SINGLE_LINE },
-  count: { tessedit_char_whitelist: "0123456789.KMB", tessedit_pageseg_mode: SINGLE_LINE },
-  topBar: { tessedit_char_whitelist: "0123456789.KMB+", tessedit_pageseg_mode: SINGLE_LINE },
-  cost: { tessedit_char_whitelist: "0123456789.KMB/", tessedit_pageseg_mode: SINGLE_LINE },
+  count: { tessedit_char_whitelist: "0123456789.,KMB", tessedit_pageseg_mode: SINGLE_LINE },
+  topBar: { tessedit_char_whitelist: "0123456789.,KMB+", tessedit_pageseg_mode: SINGLE_LINE },
+  cost: { tessedit_char_whitelist: "0123456789.,KMB/", tessedit_pageseg_mode: SINGLE_LINE },
 };
 export async function getDigitWorker(mode: keyof typeof DIGIT_MODES, lane = 0): Promise<Worker> {
   const p = (digits[lane] ??= makeWorker().catch(loadFailed));
@@ -357,8 +358,8 @@ async function getTopWorker(): Promise<Worker> {
 async function recognize(worker: Worker, canvas: HTMLCanvasElement): Promise<{ text: string; words: Word[] }> {
   const { data } = await worker.recognize(canvas, {}, { blocks: true, text: true });
   const words: Word[] = [];
-  for (const b of data.blocks ?? []) for (const p of b.paragraphs) for (const l of p.lines) for (const w of l.words) words.push({ text: fromPortuguese(w.text), bbox: w.bbox });
-  return { text: fromPortuguese(data.text ?? ""), words };
+  for (const b of data.blocks ?? []) for (const p of b.paragraphs) for (const l of p.lines) for (const w of l.words) words.push({ text: toEnglish(w.text), bbox: w.bbox });
+  return { text: toEnglish(data.text ?? ""), words };
 }
 
 /** Read each badge separately when the whole gear area misses a badge. */
@@ -432,7 +433,7 @@ async function readXpClose(file: File, canvas: HTMLCanvasElement, words: Word[],
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(full, sx, sy, sw, sh, 0, 0, big.width, big.height);
   const reader = await getDigitWorker("cost", lane);
-  return parseCharacterXp((await reader.recognize(big)).data.text);
+  return parseCharacterXp(toEnglish((await reader.recognize(big)).data.text));
 }
 
 /**
@@ -661,7 +662,7 @@ async function readCosts(full: HTMLCanvasElement, lane: number): Promise<Upgrade
       const img = ctx.getImageData(0, 0, big.width, big.height);
       img.data.set(clearEdgeInk(plateInk(img), { x: pad, y: pad, w: box.w * 2, h: ph * 2 }).data);
       ctx.putImageData(img, 0, 0);
-      const cost = parseCost((await reader.recognize(big)).data.text);
+      const cost = parseCost(toEnglish((await reader.recognize(big)).data.text));
       if (cost) {
         costs.push({ item, ...cost });
         break;
@@ -760,7 +761,11 @@ async function readOne(file: File, seasonHint: number, lane: number): Promise<Sc
       ...upgradeLevels(plain.words),
       costs: await readCosts(full, lane),
     };
-    if (out.upgrade.from === undefined) Object.assign(out.upgrade, upgradeLevels(sharp.words));
+    // The other pass when this one missed the pair ("Lv.108 → Lv.109"), or got only one side of it.
+    if (out.upgrade.to === undefined) {
+      const other = upgradeLevels(sharp.words);
+      if (other.to !== undefined || out.upgrade.from === undefined) Object.assign(out.upgrade, other);
+    }
   }
 
   if (kind === "bed") {

@@ -9,7 +9,10 @@ type Row = { lang: string; file: string; result: "pass" | "fail" | "new" | "erro
 
 const status = document.getElementById("status")!;
 const rows = document.getElementById("rows")!;
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+// Same value, whatever order the fields are in.
+const sorted = (v: unknown): unknown =>
+  Array.isArray(v) ? v.map(sorted) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)).map(([k, x]) => [k, sorted(x)])) : v;
+const same = (a: unknown, b: unknown) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
 
 function show(r: Row) {
   const tr = document.createElement("tr");
