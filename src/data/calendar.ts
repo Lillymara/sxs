@@ -39,7 +39,7 @@ export const SERVER_UTC_OFFSET_HOURS = -5;
 /** When a server resets: the UTC hour of its date (−1 = 23:00 UTC the day before) and its server clock's offset.
  *  SEA servers (nexus "SEA …") reset at 6:00 AM on their UTC+7 clock; the rest at 13:00 UTC (8:00 AM UTC−5). */
 export const resetRegion = (serverId = "") =>
-  serverId.startsWith("SEA")
+  /^(SEA|custom-sea-)/.test(serverId)
     ? { resetHour: -1, clockOffset: 7, utc: "23:00" }
     : { resetHour: RESET_UTC_HOUR, clockOffset: SERVER_UTC_OFFSET_HOURS, utc: "13:00" };
 export type ResetRegion = ReturnType<typeof resetRegion>;

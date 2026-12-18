@@ -32,3 +32,14 @@ describe("custom servers", () => {
     expect(withCustom(roster, [byNumber, byName, fresh]).map((s) => s.id)).toEqual(["70047-12", fresh.id]);
   });
 });
+
+describe("SEA servers added by hand", () => {
+  it("keep their SEA nexus and get the SEA reset", async () => {
+    const { resetRegion } = await import("../data/calendar");
+    const s = makeCustomServer({ name: "Crowcry Plain", opened: "2026-11-30", nexus: "SEA 8", number: 1 }, 0);
+    expect(s.id).toBe("custom-sea-0");
+    expect(s.nexus).toBe("SEA 8");
+    expect(resetRegion(s.id).utc).toBe("23:00");
+    expect(resetRegion(makeCustomServer({ name: "X", opened: "" }, 0).id).utc).toBe("13:00");
+  });
+});

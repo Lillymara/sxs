@@ -23,7 +23,7 @@ export function parseCustomServers(raw: string | null): Server[] {
         id,
         name: name.trim(),
         opened: typeof opened === "string" && /^\d{4}-\d{2}-\d{2}$/.test(opened) ? opened : "",
-        nexus: typeof nexus === "string" && /^\d{5}$/.test(nexus) ? nexus : "",
+        nexus: typeof nexus === "string" && /^(\d{5}|SEA( \d{1,3})?)$/.test(nexus) ? nexus : "",
         number: typeof number === "number" && Number.isInteger(number) && number > 0 ? number : 0,
         merges: [[], [], [], []],
         custom: true,
@@ -34,8 +34,10 @@ export function parseCustomServers(raw: string | null): Server[] {
   }
 }
 
+/** An SEA server's nexus is "SEA" or "SEA 8"; its id says so too, since the reset time goes by the id (resetRegion). */
 export function makeCustomServer(fields: { name: string; opened: string; nexus?: string; number?: number }, now = Date.now()): Server {
-  return parseCustomServers(JSON.stringify([{ ...fields, id: `${CUSTOM_PREFIX}${now.toString(36)}` }]))[0];
+  const sea = fields.nexus?.startsWith("SEA") ? "sea-" : "";
+  return parseCustomServers(JSON.stringify([{ ...fields, id: `${CUSTOM_PREFIX}${sea}${now.toString(36)}` }]))[0];
 }
 
 /** The roster's entry for a custom server, matched by Nexus and number, or by name. */

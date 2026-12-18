@@ -40,7 +40,7 @@ export function ServerSearch({ choice, onChange, className = "" }: { choice: Ser
   const { servers, custom } = useServers();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
-  const [adding, setAdding] = useState<{ name: string; opened: string; nexus: string; number: string } | null>(null);
+  const [adding, setAdding] = useState<{ name: string; opened: string; sea: boolean; nexus: string; number: string } | null>(null);
   const listId = useId();
   const formId = useId();
   const matches = useMemo(() => searchServers(servers, query), [servers, query]);
@@ -71,7 +71,7 @@ export function ServerSearch({ choice, onChange, className = "" }: { choice: Ser
   };
 
   const startAdding = () => {
-    setAdding({ name: query.trim(), opened: choice.serverId ? "" : choice.day1, nexus: "", number: "" });
+    setAdding({ name: query.trim(), opened: choice.serverId ? "" : choice.day1, sea: false, nexus: "", number: "" });
     setQuery("");
     setOpen(false);
   };
@@ -79,7 +79,8 @@ export function ServerSearch({ choice, onChange, className = "" }: { choice: Ser
   const save = (e: FormEvent) => {
     e.preventDefault();
     if (!adding?.name.trim()) return;
-    const server = makeCustomServer({ name: adding.name, opened: adding.opened, nexus: adding.nexus.trim(), number: Number(adding.number) || 0 });
+    const nexus = adding.sea ? `SEA${adding.nexus ? ` ${adding.nexus}` : ""}` : adding.nexus;
+    const server = makeCustomServer({ name: adding.name, opened: adding.opened, nexus, number: Number(adding.number) || 0 });
     const existing = rosterMatch(SERVERS, server);
     if (existing) pick(existing);
     else {
@@ -150,8 +151,16 @@ export function ServerSearch({ choice, onChange, className = "" }: { choice: Ser
             <input type="date" value={adding.opened} onChange={(e) => setAdding({ ...adding, opened: e.target.value })} />
           </label>
           <label className="field">
+            <span>{t("ss.region")}</span>
+            <select value={adding.sea ? "sea" : "global"} onChange={(e) => setAdding({ ...adding, sea: e.target.value === "sea", nexus: "" })}>
+              <option value="global">{t("ss.global")}</option>
+              <option value="sea">{t("ss.sea")}</option>
+            </select>
+          </label>
+          <label className="field">
             <span>{t("ss.nexus")} <em>{t("common.optional")}</em></span>
-            <input inputMode="numeric" pattern="\d{5}" placeholder="70048" value={adding.nexus} onChange={(e) => setAdding({ ...adding, nexus: e.target.value.replace(/\D/g, "").slice(0, 5) })} />
+            {/* Global Nexuses are 5 digits (70048); SEA ones are short (8). */}
+            <input inputMode="numeric" pattern={adding.sea ? "\\d{1,3}" : "\\d{5}"} placeholder={adding.sea ? "8" : "70048"} value={adding.nexus} onChange={(e) => setAdding({ ...adding, nexus: e.target.value.replace(/\D/g, "").slice(0, adding.sea ? 3 : 5) })} />
           </label>
           <label className="field">
             <span>{t("ss.number")} <em>{t("common.optional")}</em></span>
