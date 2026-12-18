@@ -50,11 +50,16 @@ export function upgradeLevels(words: Word[]): { from?: number; to?: number } {
 /** "13.2K/2.78K" → have 13 200, need 2 780, plus each as shown (the rounding matters). */
 export function parseCost(text: string): { have: number; need: number; haveText: string; needText: string } | undefined {
   // German "1,5 T./5 T." can read "1.57./57.": a 7 with a dot after it, at an amount's end, is the T.
-  const m = text.replace(/\s/g, "").replace(/[oO]/g, "0").replace(/(\d)7\.(?=\/|$|\D)/g, "$1K").match(/(\d[\d.,]*[KMB]?)\/(\d(?:[\d.,]*\d)?[KMB]?)/i);
-  if (!m) return undefined;
+  let t = text.replace(/\s/g, "").replace(/[oO]/g, "0").replace(/(\d)7\.(?=\/|$|\D)/g, "$1K");
+  // The slash after a unit can read as 7/ or, with no slash, 7 ("1.5K7/4.68K", "1.5K74.26K").
+  t = t.includes("/") ? t.replace(/([KMB])7(?=\/)/, "$1") : t.replace(/([KMB])7(?=\d)/, "$1/");
+  const m = t.match(/(\d[\d.,]*[KMB]?)\/(\d(?:[\d.,]*\d)?[KMB]?)/i);
+  // Right after a comma or letter, the amount was cut off or misread (",29M/21.7K" is 1,29 Mio.).
+  if (!m || /[.,]$|\d[A-Z]$/i.test(t.slice(0, m.index))) return undefined;
   const have = parseAmount(m[1].toUpperCase()), need = parseAmount(m[2].toUpperCase());
   // Under 1K the game shows whole numbers: "4,96" without its unit was cut off.
-  const cut = (t: string) => /[.,]/.test(t) && !/[KMB]$/i.test(t);
+  // The game shows at most 3 digits before K/M/B: "7109K" has a misread slash or a lost comma.
+  const cut = (t: string) => (/[.,]/.test(t) && !/[KMB]$/i.test(t)) || (/[KMB]$/i.test(t) && t.replace(/\D/g, "").length > 3);
   return Number.isFinite(have) && Number.isFinite(need) && need > 0 && !cut(m[1]) && !cut(m[2])
     ? { have, need, haveText: m[1].toUpperCase(), needText: m[2].toUpperCase() }
     : undefined;
@@ -114,8 +119,9 @@ export function findChips(p: Pixels): Chip[] {
     }
     const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
     // Long amounts (German, Portuguese) make the plates touch, joining the chips into one wide
-    // shape: split it at the light gaps between the round icons, above the plates.
-    if (cw > w * 0.25 && cw < w * 0.95 && ch > w * 0.1 && ch < w * 0.3) {
+    // shape (or one chip with a neighbour's plate end): split it at the light gaps between the
+    // round icons, above the plates.
+    if ((cw > w * 0.25 || cw > ch * 1.25) && cw < w * 0.95 && ch > w * 0.1 && ch < w * 0.3) {
       let run = -1;
       for (let x = x0; x <= x1 + 1; x++) {
         let col = 0;
@@ -201,7 +207,7 @@ export function plateInk(p: Pixels): Pixels {
  * just outside the plate's rounded ends turns into ink at the crop's edges, and the reader took the
  * left one for a "1" ("17.86K"); the numbers themselves never touch the edges.
  */
-export function clearEdgeInk(p: Pixels, rect: { x: number; y: number; w: number; h: number }): Pixels {
+export function clearEdgeInk(p: Pixels, rect: { x: number; y: number; w: number; h: number }, sides = true): Pixels {
   const { width: w, data } = p;
   const out = new Uint8ClampedArray(data);
   const x0 = Math.max(0, Math.round(rect.x)), y0 = Math.max(0, Math.round(rect.y));
@@ -210,7 +216,7 @@ export function clearEdgeInk(p: Pixels, rect: { x: number; y: number; w: number;
   const stack: number[] = [];
   const seed = (x: number, y: number) => { if (ink(x, y)) stack.push(x, y); };
   for (let x = x0; x <= x1; x++) { seed(x, y0); seed(x, y1); }
-  for (let y = y0; y <= y1; y++) { seed(x0, y); seed(x1, y); }
+  if (sides) for (let y = y0; y <= y1; y++) { seed(x0, y); seed(x1, y); }
   while (stack.length) {
     const y = stack.pop()!, x = stack.pop()!;
     if (x < x0 || x > x1 || y < y0 || y > y1 || !ink(x, y)) continue;
@@ -219,4 +225,89 @@ export function clearEdgeInk(p: Pixels, rect: { x: number; y: number; w: number;
     stack.push(x + 1, y, x - 1, y, x, y + 1, x, y - 1);
   }
   return { width: w, height: p.height, data: out };
+}
+
+/**
+ * Makes decimal commas bolder (black ink on white). The reader drops thin commas ("58,8 T." read
+ * "588T."), so a small mark hanging below the digits' baseline grows by `grow` px each way.
+ */
+export function boldCommas(p: Pixels, grow = 1): Pixels & { commas: number[] } {
+  const { width: w, height: h, data } = p;
+  // Ink is the darker half: the text may be grey on a light background.
+  let lo = 255, hi = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    lo = Math.min(lo, data[i]);
+    hi = Math.max(hi, data[i]);
+  }
+  const ink = (q: number) => data[q * 4] < (lo + hi) / 2;
+  const seen = new Uint8Array(w * h);
+  const marks: { y0: number; y1: number; px: number[] }[] = [];
+  for (let s = 0; s < w * h; s++) {
+    if (seen[s] || !ink(s)) continue;
+    const px: number[] = [], stack = [s];
+    seen[s] = 1;
+    let y0 = h, y1 = 0;
+    while (stack.length) {
+      const q = stack.pop()!, x = q % w, y = (q / w) | 0;
+      px.push(q);
+      y0 = Math.min(y0, y);
+      y1 = Math.max(y1, y);
+      for (const r of [x > 0 ? q - 1 : -1, x < w - 1 ? q + 1 : -1, q - w, q + w])
+        if (r >= 0 && r < w * h && !seen[r] && ink(r)) {
+          seen[r] = 1;
+          stack.push(r);
+        }
+    }
+    marks.push({ y0, y1, px });
+  }
+  const tallest = Math.max(0, ...marks.map((m) => m.y1 - m.y0));
+  const bottoms = marks.filter((m) => m.y1 - m.y0 > tallest * 0.6).map((m) => m.y1).sort((a, b) => a - b);
+  const baseline = bottoms[bottoms.length >> 1];
+  const out = new Uint8ClampedArray(data);
+  const commas: number[] = [];
+  for (const m of marks) {
+    if (m.y1 - m.y0 >= tallest * 0.45 || !(m.y1 > baseline + 2)) continue;
+    commas.push(m.px.reduce((a, q) => a + (q % w), 0) / m.px.length);
+    for (const q of m.px) {
+      const x = q % w, y = (q / w) | 0;
+      for (let dy = -grow; dy <= grow; dy++)
+        for (let dx = -grow; dx <= grow; dx++) {
+          const X = x + dx, Y = y + dy;
+          if (X >= 0 && Y >= 0 && X < w && Y < h) out.fill(0, (Y * w + X) * 4, (Y * w + X) * 4 + 3);
+        }
+    }
+  }
+  return { width: w, height: h, data: out, commas: commas.sort((a, b) => a - b) };
+}
+
+interface Symbol {
+  text: string;
+  bbox: { x0: number; y0: number; x1: number; y1: number };
+}
+/** True when the ink at the bottom of `b` is centred, as a T's stem is (a 7's stroke ends left of centre). */
+export function tShaped(p: Pixels, b: Symbol["bbox"]): boolean {
+  let sum = 0, n = 0;
+  for (let y = Math.round(b.y1 - (b.y1 - b.y0) * 0.25); y < b.y1; y++)
+    for (let x = b.x0; x < b.x1; x++)
+      if (p.data[(y * p.width + x) * 4] < 128) {
+        sum += x;
+        n++;
+      }
+  return n > 0 && (sum / n - b.x0) / (b.x1 - b.x0) > 0.4;
+}
+/**
+ * The reader's characters as text, with the commas it skipped put back (`commas`: their x, from
+ * boldCommas), a 7 read on top of a slash dropped ("T./10,9" read "T./7109"), and a 7 after a digit
+ * that `isT` says is T-shaped read as T ("29 T" read "297").
+ */
+export function symbolText(symbols: Symbol[], commas: number[], isT?: (b: Symbol["bbox"]) => boolean): string {
+  let out = "", prev: Symbol | undefined, c = 0;
+  for (const s of symbols) {
+    const { x0, x1 } = s.bbox;
+    for (; c < commas.length && commas[c] < (x0 + x1) / 2; c++) if (/\d$/.test(out) && /^\d/.test(s.text)) out += ",";
+    if (s.text === "7" && prev?.text === "/" && Math.min(x1, prev.bbox.x1) - Math.max(x0, prev.bbox.x0) > (x1 - x0) * 0.5) continue;
+    out += s.text === "7" && /\d$/.test(out) && isT?.(s.bbox) ? "T" : s.text;
+    prev = s;
+  }
+  return out;
 }

@@ -155,7 +155,10 @@ export function toEnglish(text: string): string {
     // A decimal comma before K/M/B (English writes 1.69K; 1,234 stays a thousands separator).
     .replace(/(\d),\.(?=\d)/g, "$1.")
     // German writes "884 T." and "4,75 Mio.", and "/Std." for per hour.
-    .replace(/(\d)\s*T\./g, "$1K")
+    // Its dot often reads 7 or 1 ("58,8T7."), or is cut off at a crop's edge ("4,96 T").
+    // A 7 can show up before it too: "33,4 T." read "33,47T." (amounts have 3 figures at most).
+    .replace(/(\d+,\d+)7\s*(?=T\.)/g, (m, n: string) => (n.replace(/\D/g, "").length >= 3 ? n : m))
+    .replace(/(\d)\s*T(?:[71]?\.|(?=\/|\s*$))/g, "$1K")
     .replace(/(\d)\s*Mi[o0]\.?/g, "$1M")
     .replace(/(\d)\s*Mrd\.?/g, "$1B")
     .replace(/\/\s*[S5]\s*td[.:!}]?/g, "/h")
@@ -172,7 +175,7 @@ export function toEnglish(text: string): string {
     .replace(/\bschnell\s+einfordern\b/gi, "Quick Claim")
     .replace(/\balle\s+beanspruchen\b/gi, "Claim All")
     .replace(/\bANGR\b/g, "ATK")
-    .replace(/\bVTD\b/g, "DEF")
+    .replace(/\bv?VTD\b/gi, "DEF")
     .replace(/\bGESCHW\b/g, "SPD")
     // French writes "884 k" and "1,69 k".
     .replace(/(\d)\s*k(?![\p{L}])/gu, "$1K")
@@ -338,7 +341,8 @@ export function parseLevelShown(text: string, need?: string): number | undefined
  */
 export function levelAmong(text: string, candidates: number[]): number | undefined {
   if (candidates.length < 2) return undefined;
-  const found = candidates.filter((c) => new RegExp(`(?<![\\d.,])${c}(?![\\d.,]|[KMB])`).test(text));
+  // "146/130" can lose its slash ("146130"): the season cap after it is a round 3-digit figure.
+  const found = candidates.filter((c) => new RegExp(`(?<![\\d.,])${c}(?:/?\\d\\d0)?(?![\\d.,]|[KMB])`).test(text));
   return found.length === 1 ? found[0] : undefined;
 }
 
@@ -401,7 +405,7 @@ export function parseProgression(words: Word[], season: number, loose = false, w
     if (loose) {
       const m = w.text.replace(/(?<=\d)[Oo](?=\d)/g, "0").match(/^(\d{3,6})(?![.,]\d)(\D.*)?$/);
       const after = m && (m[2] && /[a-z]/i.test(m[2]) ? m[2] : words[i + 1]?.text);
-      if (m && m[1].length <= 5 && after && /^\W{0,2}(p|ou|0u|оч|分)/i.test(after)) pts.push({ value: Number(m[1]), x: midX(w), y: midY(w) });
+      if (m && m[1].length <= 5 && after && /^\W{0,2}(p|ou|0u|оч|分|[fr]kt)/i.test(after)) pts.push({ value: Number(m[1]), x: midX(w), y: midY(w) });
       // Chinese 分 read as "%" ("3330%", "33284%" for 3328分). Read as digits ("175049") it isn't
       // used: a wrong cut can still divide evenly ("311656" → 3116 → Gear 82).
       else if (m && /^[%)]/.test(m[2] ?? ""))
@@ -427,7 +431,8 @@ export function parseProgression(words: Word[], season: number, loose = false, w
   const out: SeasonLevels = {};
   const fit = (p: (typeof pts)[number], weight: number) => {
     const v = p.alts ? p.alts.find((a) => a % weight === 0) : p.value;
-    return v !== undefined && v % weight === 0 ? v / weight : undefined;
+    // shortcut: no system reaches level 1000, a loose bound; use the seasons' real caps if misreads get past it.
+    return v !== undefined && v % weight === 0 && v / weight < 1000 ? v / weight : undefined;
   };
   const w = rule.weights;
   // Character is the top row on its own; with its points unread, a lone lower row isn't it.

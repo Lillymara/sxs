@@ -26,7 +26,7 @@ import {
 } from "./parse";
 import { BAG_ITEMS, THUMB, findIcons, findPlate, firstAmount, firstPillNumber, identify, trimNumber, whiteInk, type BagItem, type Ink } from "./backpack";
 import { parseAmount } from "../xp";
-import { findChips, iconColour, nearestItem, parseCost, parseCostRow, plateInk, clearEdgeInk, upgradeItem, upgradeLevels, type CartItem } from "./upgrade";
+import { boldCommas, findChips, symbolText, tShaped, iconColour, nearestItem, parseCost, parseCostRow, plateInk, clearEdgeInk, upgradeItem, upgradeLevels, type CartItem } from "./upgrade";
 
 /** One Upgrade Cost chip: the material, and what you have and need, as numbers and as the game shows them. */
 import { readSkillSlots, type SkillsRead } from "./skills";
@@ -524,7 +524,7 @@ async function readXpClose(file: File, canvas: HTMLCanvasElement, words: Word[],
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(full, sx, sy, sw, sh, 0, 0, big.width, big.height);
   const reader = await getDigitWorker("cost", lane);
-  const txt = (await reader.recognize(big)).data.text;
+  const txt = await readAmount(reader, big, lane);
   return parseCharacterXp(toEnglish(txt));
 }
 
@@ -679,12 +679,24 @@ async function readBackpack(full: HTMLCanvasElement, lane: number): Promise<Pick
     bctx.drawImage(plateCanvas, 0, 0, big.width, big.height);
     const number = trimNumber(whiteInk(pixels(big)));
     if (!number) continue;
-    const text = (await counter.recognize(inkCanvas(number))).data.text.replace(/\s/g, "");
+    const text = (await readAmount(counter, inkCanvas(number), lane)).replace(/\s/g, "");
     const value = parseAmount(text);
     if (Number.isFinite(value)) bag[item] = value;
   }
 
   return { bag, rola };
+}
+
+/** Reads an amount (black on white). With decimal commas ("3,01 T."), first makes them bolder and puts back any the reader skips. */
+async function readAmount(reader: Worker, canvas: HTMLCanvasElement, lane: number): Promise<string> {
+  if (!wordyNumbers[lane] || zhLane[lane]) return (await reader.recognize(canvas)).data.text;
+  const c = ctx2d(canvas), img = c.getImageData(0, 0, canvas.width, canvas.height);
+  const bold = boldCommas(img);
+  img.data.set(bold.data);
+  c.putImageData(img, 0, 0);
+  const { data } = await reader.recognize(canvas, {}, { blocks: true, text: true });
+  const symbols = (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines.flatMap((l) => l.words.flatMap((w) => w.symbols))));
+  return symbols.length ? toEnglish(symbolText(symbols, bold.commas, (b) => tShaped(bold, b))) : data.text;
 }
 
 /**
@@ -755,7 +767,10 @@ async function readCosts(full: HTMLCanvasElement, lane: number): Promise<Upgrade
     const x1 = Math.min(full.width, Math.max(box.x + box.w, k < chips.length - 1 ? (mids[k] + mids[k + 1]) / 2 : mids[k] + half * 1.2));
     // The plate is the chip's bottom quarter. Enlarge it on black, then keep the light text.
     // A plate longer than its share of the row: try again reaching a little into the next one's.
+    let cutLeft = false;
     for (const [share, more] of [[0.26, 0], [0.22, 0], [0.3, 0], [0.26, 0.35]]) {
+      // The first digit was cut at the plate's left edge (",29 Mio."): only reaching wider helps.
+      if (cutLeft && !more) continue;
       const ax = Math.max(0, x0 - half * more), pw = Math.min(full.width, x1 + half * more) - ax;
       const ph = box.h * share, pad = 12;
       const big = newCanvas();
@@ -767,9 +782,13 @@ async function readCosts(full: HTMLCanvasElement, lane: number): Promise<Upgrade
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(full, ax, box.y + box.h - ph, pw, ph, pad, pad, pw * 2, ph * 2);
       const img = ctx.getImageData(0, 0, big.width, big.height);
-      img.data.set(clearEdgeInk(plateInk(img), { x: pad, y: pad, w: pw * 2, h: ph * 2 }).data);
+      // Long amounts touch where plates meet, and a digit cut there ("1" of "1,29 Mio.") must stay:
+      // keep ink touching only the crop's sides.
+      const ink = clearEdgeInk(plateInk(img), { x: pad, y: pad, w: pw * 2, h: ph * 2 }, !wordyNumbers[lane] || zhLane[lane]);
+      img.data.set(ink.data);
       ctx.putImageData(img, 0, 0);
-      const raw = (await reader.recognize(big)).data.text;
+      const raw = await readAmount(reader, big, lane);
+      cutLeft ||= /^\s*[.,]/.test(raw);
       const cost = parseCost(toEnglish(raw));
       // Ending on a comma, the amount was cut off ("58,8 T./7,").
       if (cost && !/,\s*$/.test(raw)) {
@@ -953,8 +972,12 @@ async function readOne(file: File, seasonHint: number, lane: number): Promise<Sc
       // On a Chinese screen 分 reads as digits with the English reader.
       const reader = zhLane[lane] ? await langPage("chi_sim+eng", lane * 2 + 1) : two;
       const ow = (await recognize(reader, outlinedText(canvas))).words;
+      const set = (l: object) => Object.fromEntries(Object.entries(l).filter(([, v]) => v !== undefined));
+      // The plain pass, read loosely too: it can keep a figure the cleaned one lost ("2640 Pkt."). Not
+      // the Character's: any figure fits its points, so a misread digit can't be caught.
       const c = parseProgression(ow, season, true, canvas.width);
-      out.levels = { ...Object.fromEntries(Object.entries(c).filter(([, v]) => v !== undefined)), ...Object.fromEntries(Object.entries(out.levels).filter(([, v]) => v !== undefined)) };
+      const { character: _, ...d } = parseProgression(plain.words, season, true, canvas.width);
+      out.levels = { ...set(d), ...set(c), ...set(out.levels) };
     }
   }
 

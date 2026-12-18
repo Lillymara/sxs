@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { firstAmount } from "./backpack";
-import { parseCost, parseCostRow } from "./upgrade";
+import { boldCommas, parseCost, parseCostRow, symbolText } from "./upgrade";
 import { cartValuesInOrder, cartRowCentres, parseGearBadges, classify, toEnglish, parseAvatarLevel, levelAmong, levelFromNeed, parseLevelShown, pickLevel, parseBed, parseCartValue, parseCharacterXp, parseProgression, parseSeason, type Word } from "./parse";
 
 const word = (text: string, x: number, y: number): Word => ({ text, bbox: { x0: x, y0: y, x1: x + 60, y1: y + 30 } });
@@ -255,5 +255,38 @@ describe("parseProgression: Chinese 分 misread", () => {
     const words = [at("1644", 550, 845), at("分", 640, 845), at("3330%", 240, 1086), at("175049", 850, 1083), at("©08%3", 340, 1429), at("2640%5)", 750, 1440)];
     expect(parseProgression(words, 2, true, 1189)).toEqual({ character: 16.44, gear: 185, relic: 80 });
     expect(parseProgression([at("311656", 230, 1089), at("33284%", 850, 1091), at("2240", 340, 1441), at("分", 430, 1441)], 1, true, 1189)).toEqual({ skill: 256, fantomon: 160 });
+  });
+});
+
+describe("German misreads", () => {
+  it("reads T. whose dot became 7 or 1, or was cut off, and a 7 before it", () => {
+    expect(toEnglish("58,8T7./7,91T")).toBe("58.8K/7.91K");
+    expect(toEnglish("33,47T./21 Mio.")).toBe("33.4K/21M");
+    expect(toEnglish("ATK VvTD LP SPD")).toBe("ATK DEF LP SPD");
+  });
+  it("rejects cut or impossible cost amounts, and mends a misread slash", () => {
+    expect(parseCost(".29M/21.7K")).toBeUndefined();
+    expect(parseCost("1.5T7K/712K")).toBeUndefined();
+    expect(parseCost("1.5K/7109K")).toBeUndefined();
+    expect(parseCost("T1.29M/21.7K")).toMatchObject({ have: 1290000, need: 21700 });
+    expect(parseCost("1.5K7/4.68K")).toMatchObject({ have: 1500, need: 4680 });
+    expect(parseCost("1.5K74.26K")).toMatchObject({ have: 1500, need: 4260 });
+  });
+  it("finds the level when the slash before the season cap is lost", () => {
+    expect(levelAmong("Level 146130 516M/115", [145, 146])).toBe(146);
+  });
+  it("puts back skipped commas, drops a 7 on a slash, reads a T-shaped 7 as T", () => {
+    const s = (text: string, x0: number, x1: number) => ({ text, bbox: { x0, y0: 0, x1, y1: 10 } });
+    expect(symbolText([s("3", 0, 10), s("9", 20, 30)], [15])).toBe("3,9");
+    expect(symbolText([s("/", 0, 10), s("7", 2, 9), s("1", 12, 20)], [])).toBe("/1");
+    expect(symbolText([s("2", 0, 10), s("9", 12, 22), s("7", 30, 40)], [], (b) => b.x0 === 30)).toBe("29T");
+  });
+  it("finds comma marks hanging below the digits", () => {
+    // Two 10 px tall digits and a 4 px mark dropping 3 px below their baseline, black on white.
+    const w = 30, h = 16, data = new Uint8ClampedArray(w * h * 4).fill(255);
+    const ink = (x: number, y: number) => data.fill(0, (y * w + x) * 4, (y * w + x) * 4 + 3);
+    for (let y = 2; y < 12; y++) { ink(2, y); ink(20, y); }
+    for (let y = 11; y < 15; y++) ink(11, y);
+    expect(boldCommas({ width: w, height: h, data }).commas).toEqual([11]);
   });
 });
