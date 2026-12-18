@@ -14,6 +14,9 @@ export interface ServerChoice {
   timezone: string;
 }
 
+/** The serverId once the dates no longer match a saved server: "" (global), or "SEA" so an SEA player keeps the SEA reset. */
+export const unlinkedId = (serverId: string) => (resetRegion(serverId).resetHour === resetRegion("SEA").resetHour ? "SEA" : "");
+
 export const DEFAULT_SERVER: ServerChoice = { serverId: "", name: "", day1: "", offset: 0, timezone: "" };
 
 /** Servers whose timeline runs a day behind their opening date (Season 1 lasts a day longer), by roster id.

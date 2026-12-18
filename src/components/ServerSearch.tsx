@@ -3,7 +3,7 @@ import serverRows from "../data/servers.json";
 import manualRows from "../data/servers-manual.json";
 import { loadServers, searchServers, type Server } from "../lib/calendar";
 import { CUSTOM_PREFIX, makeCustomServer, rosterMatch, useCustomServers, withCustom } from "../lib/customServers";
-import { effectiveDay1, type ServerChoice } from "../pages/calendar/server";
+import { effectiveDay1, unlinkedId, type ServerChoice } from "../pages/calendar/server";
 import { useT } from "../i18n";
 
 /** Where the roster comes from (scripts/sync-servers.mjs pulls it); credited under the search box. */
@@ -71,7 +71,8 @@ export function ServerSearch({ choice, onChange, className = "" }: { choice: Ser
   };
 
   const startAdding = () => {
-    setAdding({ name: query.trim(), opened: choice.serverId ? "" : choice.day1, sea: false, nexus: "", number: "" });
+    const unlinked = choice.serverId === unlinkedId(choice.serverId);
+    setAdding({ name: query.trim(), opened: unlinked ? choice.day1 : "", sea: unlinked && !!choice.serverId, nexus: "", number: "" });
     setQuery("");
     setOpen(false);
   };
@@ -93,7 +94,7 @@ export function ServerSearch({ choice, onChange, className = "" }: { choice: Ser
   const remove = (s: Server) => {
     custom.remove(s.id);
     // Keep the dates the player set, just no longer tied to a saved server.
-    if (choice.serverId === s.id) onChange({ ...choice, serverId: "" });
+    if (choice.serverId === s.id) onChange({ ...choice, serverId: unlinkedId(s.id) });
   };
 
   return (

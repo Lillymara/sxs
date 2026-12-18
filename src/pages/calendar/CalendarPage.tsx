@@ -3,7 +3,7 @@ import { resetRegion, type EventType } from "../../data/calendar";
 import { nextResetAfter } from "../../lib/calendar";
 import { findServer, ServerSearch, useServers } from "../../components/ServerSearch";
 import { buildEntries, dungeonDifficulties, seasonStatus, type Entry } from "../../lib/calendar";
-import { effectiveDay1, type ServerChoice } from "./server";
+import { effectiveDay1, unlinkedId, type ServerChoice } from "./server";
 import { Reminders } from "./Reminders";
 import { countdown, localTime, serverClockTime, serverZoneLabel, unlockStatus, type Unlock } from "../../lib/unlockTime";
 import { rich, useT } from "../../i18n";
@@ -106,7 +106,7 @@ export function CalendarPage({ choice, onChange, now }: Props) {
                   custom.update(server.id, { opened: day1 });
                   onChange({ ...choice, day1 });
                 } else {
-                  onChange({ ...choice, day1, serverId: server && day1 === server.opened ? server.id : "", name: server && day1 === server.opened ? server.name : choice.name });
+                  onChange({ ...choice, day1, serverId: server && day1 === server.opened ? server.id : unlinkedId(choice.serverId), name: server && day1 === server.opened ? server.name : choice.name });
                 }
               }}
             />

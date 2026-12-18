@@ -63,3 +63,14 @@ describe("SEA reset", () => {
     expect(resetRegion("70008-1").resetHour).toBe(13);
   });
 });
+
+describe("SEA dates set by hand", () => {
+  it("keep the SEA reset once unlinked from the server", async () => {
+    const { unlinkedId } = await import("../pages/calendar/server");
+    expect(unlinkedId("SEA 8-1")).toBe("SEA");
+    expect(unlinkedId("custom-sea-abc")).toBe("SEA");
+    expect(unlinkedId("SEA")).toBe("SEA");
+    expect(unlinkedId("70008-1")).toBe("");
+    expect(effectiveDay1({ serverId: "SEA", name: "Crowcry Plain", day1: "2026-12-01", offset: 0, timezone: "" })?.toISOString()).toBe("2026-11-30T23:00:00.000Z");
+  });
+});
