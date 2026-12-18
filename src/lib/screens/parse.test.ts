@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { firstAmount } from "./backpack";
-import { boldCommas, parseCost, parseCostRow, symbolText } from "./upgrade";
+import { boldCommas, parseCost, parseCostRow, symbolText, upgradeLevels } from "./upgrade";
 import { cartValuesInOrder, cartRowCentres, parseGearBadges, classify, toEnglish, parseAvatarLevel, levelAmong, levelFromNeed, fillFromTotal, progressTotal, parseLevelShown, pickLevel, parseBed, parseCartValue, parseCharacterXp, parseProgression, parseSeason, type Word } from "./parse";
 
 const word = (text: string, x: number, y: number): Word => ({ text, bbox: { x0: x, y0: y, x1: x + 60, y1: y + 30 } });
@@ -213,7 +213,8 @@ describe("parseCharacterXp: German", () => {
 describe("levelAmong", () => {
   it("picks the candidate shown on its own", () => {
     expect(levelAmong("now 146 30  4.99M/11.5M", [145, 146])).toBe(146);
-    expect(levelAmong("1406 /- 30 516M/11.5M", [145, 146])).toBeUndefined();
+    expect(levelAmong("1406 /- 30 516M/11.5M", [145, 146])).toBe(146);
+    expect(levelAmong("1456 1466", [145, 146])).toBeUndefined();
     expect(levelAmong("146 145", [145, 146])).toBeUndefined();
     expect(levelAmong("146", [146])).toBeUndefined();
   });
@@ -322,5 +323,20 @@ describe("parseProgression: more misreads", () => {
     expect(parseProgression([...char, at("608", 340, 1440), at("ель", 420, 1440)], 2, true, 1189)).toEqual({ character: 16.44, fantomon: 76 });
     expect(parseProgression([at("1750", 860, 1086), at("分", 950, 1086), at("2640", 750, 1440), at("pts", 830, 1440)], 2, true, 1189)).toEqual({ skill: 250, relic: 80 });
     expect(parseProgression([...char, at("17500%,", 860, 1098)], 2, true, 1189)).toEqual({ character: 16.44, skill: 250 });
+  });
+});
+
+describe("Chinese misread amounts", () => {
+  it("leaves a 万 amount with too many figures unconverted, so the cost read is tried again", () => {
+    expect(toEnglish("129 万 /1.37 万")).toBe("1.29M /13.7K");
+    expect(parseCost(toEnglish("129 万 /1.357 万"))).toBeUndefined();
+    expect(toEnglish("2.935 万")).toBe("29.3K");
+  });
+});
+
+describe("upgradeLevels", () => {
+  it("reads a level with a stray mark stuck to it", () => {
+    const at = (text: string, x: number): Word => ({ text, bbox: { x0: x, y0: 800, x1: x + 150, y1: 860 } });
+    expect(upgradeLevels([at("Lv.72 呈", 290), at("Lv.73", 710)])).toEqual({ from: 72, to: 73 });
   });
 });

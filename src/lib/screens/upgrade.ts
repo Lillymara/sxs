@@ -37,7 +37,8 @@ export function upgradeLevels(words: Word[]): { from?: number; to?: number } {
     return [w];
   });
   const lv = joined
-    .map((w) => ({ w, n: /^lv\.?\s*(\d{1,3})$/i.exec(w.text.replace(/\s/g, ""))?.[1] }))
+    // A stray mark can stick to the number ("Lv.72呈").
+    .map((w) => ({ w, n: /^lv\.?\s*(\d{1,3})(?![\d.,])/i.exec(w.text.replace(/\s/g, ""))?.[1] }))
     .filter((x): x is { w: Word; n: string } => !!x.n);
   // The tab strip along the top also says "Lv. 77" for every item; the big pair is the tallest.
   const tall = lv.filter((x) => x.w.bbox.y1 - x.w.bbox.y0 >= 0.8 * Math.max(...lv.map((y) => y.w.bbox.y1 - y.w.bbox.y0)));

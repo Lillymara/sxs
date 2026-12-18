@@ -137,7 +137,15 @@ function shortAmount(v: number): string {
 function fromChinese(text: string): string {
   let t = text
     .replace(/([\u4e00-\u9fff])\s+(?=[\u4e00-\u9fff])/g, "$1")
-    .replace(/(\d[\d.]*)\s*(万|亿)/g, (_, n: string, u: string) => shortAmount(Number(n) * (u === "万" ? 1e4 : 1e8)))
+    // With a decimal point the game shows 3 figures at most. A 4th that is a 5 is 万 read twice
+    // ("2.935 万" = 2.93万); any other is a misread ("1.357 万" for 1.37万), left unconverted.
+    .replace(/(\d[\d.]*)\s*(万|亿)/g, (m, n: string, u: string) => {
+      if (n.includes(".") && n.replace(/\D/g, "").length > 3) {
+        if (!n.endsWith("5")) return m;
+        n = n.slice(0, -1);
+      }
+      return shortAmount(Number(n) * (u === "万" ? 1e4 : 1e8));
+    })
     // The second character often misreads ("幻曾").
     .replace(/(角.|装.|技.|幻.|古遗.)总?赛季(?:等级|强化)/g, (_, what: string) => ` Season ${ZH_SEASON.find(([k]) => k[0] === what[0])![1]} Level `)
     .replace(/(\d)\s*分/g, "$1 pts ")
@@ -344,7 +352,12 @@ export function levelAmong(text: string, candidates: number[]): number | undefin
   if (candidates.length < 2) return undefined;
   // "146/130" can lose its slash ("146130"): the season cap after it is a round 3-digit figure.
   const found = candidates.filter((c) => new RegExp(`(?<![\\d.,])${c}(?:/?\\d\\d0)?(?![\\d.,]|[KMB])`).test(text));
-  return found.length === 1 ? found[0] : undefined;
+  if (found.length === 1) return found[0];
+  // Not on its own: a 4-digit figure with one digit too many ("146" read "1406") still has its digits in order.
+  const fours = text.match(/(?<![\d.,])\d{4}(?![\d.,]|[KMB])/g) ?? [];
+  const inOrder = (c: number) => fours.some((f) => new RegExp(String(c).split("").join("\\d?")).test(f));
+  const loose = candidates.filter(inOrder);
+  return loose.length === 1 ? loose[0] : undefined;
 }
 
 /**

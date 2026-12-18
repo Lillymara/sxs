@@ -395,8 +395,11 @@ const digitMode = (mode: keyof typeof DIGIT_MODES, lane: number) => {
   if (!wordyNumbers[lane] || !/K/.test(m.tessedit_char_whitelist)) return m;
   return { ...m, tessedit_char_whitelist: m.tessedit_char_whitelist + (zhLane[lane] ? "万亿" : "kmilTo") };
 };
-/** Chinese amounts under 万 are whole numbers, so a decimal not followed by 万 is a misread 万 ("58.35" = 58.3万, "5.8873" = 5.88万). */
-const zhMisread万 = (t: string) => t.replace(/(\d+\.\d{1,2})\d{1,2}(?!\s*[\d万亿%])/g, "$1万");
+/**
+ * Chinese amounts under 万 are whole numbers, so a decimal not followed by 万 is a misread 万
+ * ("58.35" = 58.3万, "5.8873" = 5.88万, "1.373" = 1.3万: 万 often reads "73").
+ */
+const zhMisread万 = (t: string) => t.replace(/(\d+\.\d{1,2})73(?!\s*[\d万亿%])/g, "$1万").replace(/(\d+\.\d{1,2})\d{1,2}(?!\s*[\d万亿%])/g, "$1万");
 /** The reader, with its text turned into English amounts when the screenshot needs that. */
 const englishDigits = (w: Worker, lane: number): Worker =>
   !wordyNumbers[lane]
@@ -1032,7 +1035,9 @@ async function readOne(file: File, seasonHint: number, lane: number): Promise<Sc
             Math.abs((w.bbox.y0 + w.bbox.y1) / 2 - y) < rows.pitch * 0.4 &&
             ![...used].some((u) => Math.abs((u.bbox.y0 + u.bbox.y1) / 2 - (w.bbox.y0 + w.bbox.y1) / 2) < rows.pitch * 0.3),
         );
-        if (clean) {
+        // Amounts with words and decimal commas ("+1,41 k/h"): the whole-page read misreads them
+        // ("+1.40K/h") more often than the row read.
+        if (clean && !(wordyNumbers[lane] && !zhLane[lane])) {
           used.add(clean);
           out.cart[CART_ROWS[k]] = parseCartValue(clean.text);
           continue;
@@ -1045,7 +1050,8 @@ async function readOne(file: File, seasonHint: number, lane: number): Promise<Sc
           if (y + half > sharpCanvas.height) continue;
           const piece = crop(sharpCanvas, Math.max(0, rows.valueX - 15), y - half, sharpCanvas.width * 0.75, y + half);
           const text = (await rowWorker.recognize(piece)).data.text.replace(/\s/g, "");
-          const m = text.match(/\+?(\d[\d,.]*[kmb]?)\/h/i);
+          // The slash ends the number: "/h" reads differently in Russian ("/ч" as "/.") and Chinese ("/小时").
+          const m = text.match(/\+?(\d[\d,.]*[kmb]?)\//i);
           const v = m ? parseCartValue(m[1]) : undefined;
           if (v !== undefined) {
             out.cart[CART_ROWS[k]] = v;
