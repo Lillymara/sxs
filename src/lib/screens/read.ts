@@ -97,7 +97,10 @@ async function sniff(buf: ArrayBuffer): Promise<string> {
  * Opens a screenshot, trying the quick way first and then two slower ones. Some phone browsers hand
  * over picked files in a way the quick way can't always open.
  */
-async function bitmapOf(file: File): Promise<ImageBitmap> {
+/** Something drawImage takes, with its size and a close() to free it. */
+type Picture = CanvasImageSource & { width: number; height: number; close(): void };
+
+async function bitmapOf(file: File): Promise<Picture> {
   const steps: string[] = [];
   try {
     return await createImageBitmap(file);
@@ -119,17 +122,23 @@ async function bitmapOf(file: File): Promise<ImageBitmap> {
     steps.push(`bytes: ${(e as Error)?.name ?? ""} ${(e as Error)?.message ?? e}`);
   }
   const url = URL.createObjectURL(new Blob([buf], { type }));
+  const img = new Image();
   try {
-    const img = new Image();
     img.src = url;
     await img.decode();
-    return await createImageBitmap(img);
   } catch (e) {
-    steps.push(`img: ${(e as Error)?.name ?? ""} ${(e as Error)?.message ?? e}`);
-  } finally {
     URL.revokeObjectURL(url);
+    steps.push(`img: ${(e as Error)?.name ?? ""} ${(e as Error)?.message ?? e}`);
+    throw new ReadError("IMG", `${what}, ${Math.round(buf.byteLength / 1024)} KB, type "${file.type}". ${steps.join(" | ")}`);
   }
-  throw new ReadError("IMG", `${what}, ${Math.round(buf.byteLength / 1024)} KB, type "${file.type}". ${steps.join(" | ")}`);
+  try {
+    const bitmap = await createImageBitmap(img);
+    URL.revokeObjectURL(url);
+    return bitmap;
+  } catch {
+    // Decoded, but no room for a second copy (seen in Android's WebView): draw the picture itself.
+    return Object.assign(img, { close: () => URL.revokeObjectURL(url) });
+  }
 }
 
 const WIDTH = 1200;
