@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { firstAmount } from "./backpack";
 import { boldCommas, parseCost, parseCostRow, symbolText } from "./upgrade";
-import { cartValuesInOrder, cartRowCentres, parseGearBadges, classify, toEnglish, parseAvatarLevel, levelAmong, levelFromNeed, parseLevelShown, pickLevel, parseBed, parseCartValue, parseCharacterXp, parseProgression, parseSeason, type Word } from "./parse";
+import { cartValuesInOrder, cartRowCentres, parseGearBadges, classify, toEnglish, parseAvatarLevel, levelAmong, levelFromNeed, fillFromTotal, progressTotal, parseLevelShown, pickLevel, parseBed, parseCartValue, parseCharacterXp, parseProgression, parseSeason, type Word } from "./parse";
 
 const word = (text: string, x: number, y: number): Word => ({ text, bbox: { x0: x, y0: y, x1: x + 60, y1: y + 30 } });
 
@@ -294,5 +294,33 @@ describe("German misreads", () => {
 describe("Portuguese misreads", () => {
   it("reads Essência misread as Esséncia", () => {
     expect(toEnglish("Esséncia de Batalha/H 1,69 mil")).toContain("Battle Essence/Hr");
+  });
+});
+
+describe("Progress Rating total", () => {
+  const at = (text: string, x: number, y: number): Word => ({ text, bbox: { x0: x, y0: y, x1: x + 40, y1: y + 20 } });
+  it("reads the total under the bar or at the top right", () => {
+    expect(progressTotal([at("9972/10400", 900, 1840)], 1189, 2576)).toBe(9972);
+    expect(progressTotal([at("25000", 1000, 180)], 1189, 2576)).toBe(25000);
+    expect(progressTotal([at("1644", 550, 850)], 1189, 2576)).toBeUndefined();
+  });
+  it("fills in the one system missing, only when its points fit", () => {
+    expect(fillFromTotal({ character: 16.44, skill: 250, fantomon: 76, relic: 80 }, 2, 9972)).toMatchObject({ gear: 185 });
+    expect(fillFromTotal({ gear: 307, skill: 256, fantomon: 160, relic: 80 }, 1, 25000)).toMatchObject({ character: 32.06 });
+    expect(fillFromTotal({ character: 16.44, skill: 250, fantomon: 76, relic: 80 }, 2, 9973).gear).toBeUndefined();
+    expect(fillFromTotal({ character: 16.44, skill: 250, relic: 80 }, 2, 9972)).toEqual({ character: 16.44, skill: 250, relic: 80 });
+    // All five read but don't add up: the Character's is redone.
+    expect(fillFromTotal({ character: 18.43, gear: 185, skill: 250, fantomon: 76, relic: 80 }, 2, 9971)).toMatchObject({ character: 16.43 });
+  });
+});
+
+describe("parseProgression: more misreads", () => {
+  const at = (text: string, x: number, y: number): Word => ({ text, bbox: { x0: x - 20, y0: y - 10, x1: x + 20, y1: y + 10 } });
+  it("reads Q for 0, оч. read ель, and a lone right-hand row as Skill, not Character", () => {
+    const char = [at("1644", 600, 850), at("pts", 680, 850)];
+    expect(parseProgression([...char, at("6Q8puntes", 320, 1440)], 2, true, 1189)).toEqual({ character: 16.44, fantomon: 76 });
+    expect(parseProgression([...char, at("608", 340, 1440), at("ель", 420, 1440)], 2, true, 1189)).toEqual({ character: 16.44, fantomon: 76 });
+    expect(parseProgression([at("1750", 860, 1086), at("分", 950, 1086), at("2640", 750, 1440), at("pts", 830, 1440)], 2, true, 1189)).toEqual({ skill: 250, relic: 80 });
+    expect(parseProgression([...char, at("17500%,", 860, 1098)], 2, true, 1189)).toEqual({ character: 16.44, skill: 250 });
   });
 });

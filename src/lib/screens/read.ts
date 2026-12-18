@@ -15,6 +15,8 @@ import {
   levelsFromNeed,
   pickLevel,
   parseBed,
+  fillFromTotal,
+  progressTotal,
   parseCartValue,
   parseCharacterXp,
   parseGearBadges,
@@ -1002,6 +1004,7 @@ async function readOne(file: File, seasonHint: number, lane: number): Promise<Sc
       const c = parseProgression(ow, season, true, canvas.width);
       const { character: _, ...d } = parseProgression(plain.words, season, true, canvas.width);
       out.levels = { ...set(d), ...set(c), ...set(out.levels) };
+      out.levels = fillFromTotal(out.levels, season, progressTotal([...plain.words, ...sharp.words, ...ow], canvas.width, canvas.height));
     }
   }
 

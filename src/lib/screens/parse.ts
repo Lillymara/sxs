@@ -389,6 +389,36 @@ export interface SeasonLevels {
 }
 
 /**
+ * The Progress Rating: the five systems' points added up. Under the bar as "9972/10400" while the
+ * season runs, or the big figure at the top right ("25000").
+ */
+export function progressTotal(words: Word[], width: number, height: number): number | undefined {
+  const bar = words.map((w) => w.text.trim().match(/^(\d{3,6})\/(\d{4,6})$/)).find((m) => m && Number(m[1]) <= Number(m[2]));
+  if (bar) return Number(bar[1]);
+  const top = words.find((w) => /^\d{4,6}$/.test(w.text.trim()) && w.bbox.y1 < height * 0.12 && w.bbox.x0 > width * 0.6);
+  return top ? Number(top.text.trim()) : undefined;
+}
+
+/**
+ * The one system whose points didn't read, from the Progress Rating minus the others. When all five
+ * read but don't add up, the Character's is the one redone: the others are checked against their
+ * points per level, and any figure fits the Character's.
+ */
+export function fillFromTotal(levels: SeasonLevels, season: number, total: number | undefined): SeasonLevels {
+  const w = getRule(season)?.weights;
+  const keys = ["character", "gear", "skill", "fantomon", "relic"] as const;
+  if (w && total && keys.every((k) => levels[k] !== undefined) && keys.reduce((a, k) => a + Math.round(levels[k]! * w[k]), 0) !== total)
+    return fillFromTotal({ ...levels, character: undefined }, season, total);
+  const missing = keys.filter((k) => levels[k] === undefined);
+  if (!w || !total || missing.length !== 1) return levels;
+  const k = missing[0];
+  const left = total - keys.reduce((a, x) => a + (levels[x] === undefined ? 0 : Math.round(levels[x]! * w[x])), 0);
+  const v = Math.round((left / w[k]) * 100) / 100;
+  // Character levels carry the points' last two digits (32.06); the others are whole.
+  return left > 0 && v < 1000 && (k === "character" || Number.isInteger(v)) ? { ...levels, [k]: v } : levels;
+}
+
+/**
  * Progression screen: season levels per system, from each system's points (which read far more
  * reliably than the green level numbers). Layout: Character on top; Gear and Skill below it, left
  * and right; Fantomon and Relic at the bottom, left and right. Each total must divide by the
@@ -404,9 +434,9 @@ export function parseProgression(words: Word[], season: number, loose = false, w
     // `loose`: the points word itself misread ("3330 pumas", "608Pkt,", "1843 ou."): a number whose
     // next letters start like pts, puntos, pontos, points, Pkt. or оч. ("ou").
     if (loose) {
-      const m = w.text.replace(/(?<=\d)[Oo](?=\d)/g, "0").match(/^(\d{3,6})(?![.,]\d)(\D.*)?$/);
+      const m = w.text.replace(/(?<=\d)[OoQ](?=\d)/g, "0").match(/^(\d{3,6})(?![.,]\d)(\D.*)?$/);
       const after = m && (m[2] && /[a-z]/i.test(m[2]) ? m[2] : words[i + 1]?.text);
-      if (m && m[1].length <= 5 && after && /^\W{0,2}(p|ou|0u|оч|分|[fr]kt)/i.test(after)) pts.push({ value: Number(m[1]), x: midX(w), y: midY(w) });
+      if (m && m[1].length <= 5 && after && /^\W{0,2}(p|[оеo0][члu]|分|[fr]kt)/i.test(after)) pts.push({ value: Number(m[1]), x: midX(w), y: midY(w) });
       // Chinese 分 read as "%" ("3330%", "33284%" for 3328分). Read as digits ("175049") it isn't
       // used: a wrong cut can still divide evenly ("311656" → 3116 → Gear 82).
       else if (m && /^[%)]/.test(m[2] ?? ""))
@@ -419,7 +449,8 @@ export function parseProgression(words: Word[], season: number, loose = false, w
     const raw = own ? own[1] : prev && /^\d{2,6}$/.test(digits(prev.text)) ? digits(prev.text) : "";
     if (raw) pts.push({ value: Number(raw), x: midX(w), y: midY(w) });
   });
-  if (pts.length < 2) return {};
+  // One figure is enough when the width places it (it must then fit just one system).
+  if (pts.length < (width ? 1 : 2)) return {};
   // Group into rows by height: top row is Character, then Gear/Skill, then Fantomon/Relic.
   const sorted = [...pts].sort((a, b) => a.y - b.y);
   const rows: (typeof pts)[] = [];
@@ -431,13 +462,15 @@ export function parseProgression(words: Word[], season: number, loose = false, w
   rows.forEach((r) => r.sort((a, b) => a.x - b.x));
   const out: SeasonLevels = {};
   const fit = (p: (typeof pts)[number], weight: number) => {
-    const v = p.alts ? p.alts.find((a) => a % weight === 0) : p.value;
     // shortcut: no system reaches level 1000, a loose bound; use the seasons' real caps if misreads get past it.
-    return v !== undefined && v % weight === 0 && v / weight < 1000 ? v / weight : undefined;
+    const ok = (v: number) => v % weight === 0 && v / weight < 1000;
+    const v = p.alts ? p.alts.find(ok) : p.value;
+    return v !== undefined && ok(v) ? v / weight : undefined;
   };
   const w = rule.weights;
   // Character is the top row on its own; with its points unread, a lone lower row isn't it.
-  const charRow = rows[0]?.length === 1 && !rows[0][0].alts ? rows[0] : undefined;
+  // With the screen's width, it must also sit in the middle (a lone Skill row is on the right).
+  const charRow = rows[0]?.length === 1 && !rows[0][0].alts && (!width || Math.abs(rows[0][0].x - width / 2) < width * 0.15) ? rows[0] : undefined;
   const pairs = rows.filter((r) => r.length === 2);
   if (charRow) out.character = charRow[0].value / w.character;
   // With the screen's width, a pair tells itself apart: Gear and Skill sit about half the width
