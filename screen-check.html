@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Screenshot check (dev only)</title>
+    <style>
+      body { font: 14px system-ui, sans-serif; margin: 16px; background: #1b1712; color: #eee; }
+      table { border-collapse: collapse; width: 100%; }
+      td, th { border-bottom: 1px solid #444; padding: 4px 6px; text-align: left; vertical-align: top; }
+      .pass { color: #8f8; } .fail { color: #f88; } .new { color: #fd6; }
+      code { font-size: 12px; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <h1>Screenshot check</h1>
+    <p id="status">Loading…</p>
+    <table><thead><tr><th>Language</th><th>File</th><th>Result</th><th>Read</th><th>Differences</th></tr></thead><tbody id="rows"></tbody></table>
+    <script type="module" src="/src/dev/screenCheck.ts"></script>
+  </body>
+</html>

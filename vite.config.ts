@@ -1,5 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { homedir } from "node:os";
+import { join, resolve, sep } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -31,10 +32,50 @@ function readerFiles(): Plugin {
   };
 }
 
+/**
+ * Dev only: /screen-check.html runs every screenshot in ~/sxs-screens (or $SXS_SCREENS) through the
+ * reader and compares it with each folder's expected.json. The screenshots never leave this computer.
+ */
+const SCREENS = process.env.SXS_SCREENS || join(homedir(), "sxs-screens");
+function screenCheck(): Plugin {
+  return {
+    name: "screen-check",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use("/__screens", (req, res) => {
+        const url = decodeURIComponent((req.url ?? "/").split("?")[0]);
+        if (url === "/" || url === "/list") {
+          const langs = existsSync(SCREENS) ? readdirSync(SCREENS, { withFileTypes: true }).filter((d) => d.isDirectory()) : [];
+          const list = langs.map(({ name }) => {
+            const dir = join(SCREENS, name);
+            const exp = join(dir, "expected.json");
+            return {
+              lang: name,
+              files: readdirSync(dir).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)).sort(),
+              expected: existsSync(exp) ? JSON.parse(readFileSync(exp, "utf8")) : {},
+            };
+          });
+          res.setHeader("Content-Type", "application/json");
+          res.end(JSON.stringify({ folder: SCREENS, list }));
+          return;
+        }
+        // /file/<lang>/<name>: one screenshot, nothing outside the folder.
+        const path = resolve(SCREENS, "." + url.replace(/^\/file/, ""));
+        if (!path.startsWith(SCREENS + sep) || !existsSync(path)) {
+          res.statusCode = 404;
+          res.end();
+          return;
+        }
+        res.end(readFileSync(path));
+      });
+    },
+  };
+}
+
 // Served from the root of sxs.lmthings.com, with clean page addresses (/planner).
 export default defineConfig({
   base: "/",
-  plugins: [react(), readerFiles()],
+  plugins: [react(), readerFiles(), screenCheck()],
   // Stamped into data-file URLs so a new deploy isn't hidden behind GitHub Pages' 10-minute cache.
   define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)), __READER_DIR__: JSON.stringify(READER_DIR) },
   // Companions bundles ~1 MB of stat curves that gzip to ~25 KB.
