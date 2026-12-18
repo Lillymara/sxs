@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { firstAmount } from "./backpack";
-import { cartValuesInOrder, cartRowCentres, parseGearBadges, classify, levelFromNeed, parseLevelShown, pickLevel, parseBed, parseCartValue, parseCharacterXp, parseProgression, parseSeason, type Word } from "./parse";
+import { cartValuesInOrder, cartRowCentres, parseGearBadges, classify, fromPortuguese, levelFromNeed, parseLevelShown, pickLevel, parseBed, parseCartValue, parseCharacterXp, parseProgression, parseSeason, type Word } from "./parse";
 
 const word = (text: string, x: number, y: number): Word => ({ text, bbox: { x0: x, y0: y, x1: x + 60, y1: y + 30 } });
 
@@ -145,5 +145,22 @@ describe("Cart rates shown with K", () => {
     const texts = ["+19.1K/h", "+1K/h", "+992/h", "+2.17K/h", "+2.64K/h", "+2/h", "+1.53K/h", "+168/h"];
     const words = texts.map((t, i) => w(t, 770 + i * 97));
     expect(cartValuesInOrder(words)).toEqual({ rola: 19100, wood: 1000, stone: 992, ore: 2170, essence: 2640, gear: 2, sand: 1530, treats: 168 });
+  });
+});
+
+describe("Portuguese screens", () => {
+  it("reads the Character screen", () => {
+    const t = fromPortuguese("Nível 243/160 80,5 mi/113 mi\nATQ DEF HP VELOCIDADE\n12,7 mi 10,6 mi");
+    expect(classify(t)).toBe("character");
+    expect(parseCharacterXp(t)).toEqual({ xp: "80.5M", need: "113M" });
+  });
+  it("reads the Bed screen", () => {
+    const t = fromPortuguese("Cama\nEXP Básica Obtida 4300361\nEXP/H 4816404\nReserva de EXP 173 mi\nProgresso do Rendimento\n619 mil/173 mi");
+    expect(classify(t)).toBe("bed");
+    expect(parseBed(t)).toEqual({ rate: 4816404, bedXp: "619K" });
+  });
+  it("leaves English alone", () => {
+    const t = "Level 109/110 438K/1.53M EXP/Hr 1,234,567";
+    expect(fromPortuguese(t)).toBe(t);
   });
 });

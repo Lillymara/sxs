@@ -8,6 +8,7 @@ import {
   cartRowCentres,
   cartValuesInOrder,
   classify,
+  fromPortuguese,
   parseLevelShown,
   pickLevel,
   parseBed,
@@ -355,8 +356,8 @@ async function getTopWorker(): Promise<Worker> {
 async function recognize(worker: Worker, canvas: HTMLCanvasElement): Promise<{ text: string; words: Word[] }> {
   const { data } = await worker.recognize(canvas, {}, { blocks: true, text: true });
   const words: Word[] = [];
-  for (const b of data.blocks ?? []) for (const p of b.paragraphs) for (const l of p.lines) for (const w of l.words) words.push({ text: w.text, bbox: w.bbox });
-  return { text: data.text ?? "", words };
+  for (const b of data.blocks ?? []) for (const p of b.paragraphs) for (const l of p.lines) for (const w of l.words) words.push({ text: fromPortuguese(w.text), bbox: w.bbox });
+  return { text: fromPortuguese(data.text ?? ""), words };
 }
 
 /** Read each badge separately when the whole gear area misses a badge. */

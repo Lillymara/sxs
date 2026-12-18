@@ -10,6 +10,24 @@ export interface Word {
 
 export type ScreenKind = "bed" | "cart" | "progression" | "character" | "backpack" | "upgrade" | "skills" | "unknown";
 
+/**
+ * A Portuguese game screen's text in the English words and K/M/B numbers the readers know
+ * ("Nível" → "Level", "80,5 mi" → "80.5M", "619 mil" → "619K"). English text passes through unchanged.
+ * shortcut: Character and Bed screens only; other screens and languages need their own words.
+ */
+export function fromPortuguese(text: string): string {
+  return text
+    .replace(/(\d[\d.,]*)\s*(mil|mi|bi)\b/gi, (_, n: string, u: string) =>
+      // Portuguese writes 80,5 (a dot only separates thousands); a misread 80.5 is left alone.
+      `${n.includes(",") ? n.replace(/\./g, "").replace(",", ".") : n}${{ mil: "K", mi: "M", bi: "B" }[u.toLowerCase() as "mil"]}`)
+    .replace(/\bn[iíl1]vel\b/gi, "Level")
+    .replace(/\bATQ\b/g, "ATK")
+    .replace(/\bVELOCIDADE\b/gi, "SPD")
+    .replace(/\bEXP\s*\/\s*H\b(?!r)/gi, "EXP/Hr")
+    .replace(/\bEXP\s+B[aá]sica\s+Obtida\b/gi, "Base EXP Yield")
+    .replace(/\bProgresso\s+do\s+Rendimento\b/gi, "Yield Progress");
+}
+
 /** Which game screen this is, from its words. */
 export function classify(text: string): ScreenKind {
   const t = text.toLowerCase();
