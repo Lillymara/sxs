@@ -1,7 +1,7 @@
 // Reads planner values out of text recognized from game screenshots. Pure functions over
 // recognized words, so they can be tested without running the recognizer.
 import { getRule } from "../../data/seasons";
-import { getSeason, parseAmount } from "../xp";
+import { getSeason, parseAmount, seasons } from "../xp";
 
 export interface Word {
   text: string;
@@ -21,6 +21,7 @@ export function fromPortuguese(text: string): string {
       // Portuguese writes 80,5 (a dot only separates thousands); a misread 80.5 is left alone.
       `${n.includes(",") ? n.replace(/\./g, "").replace(",", ".") : n}${{ mil: "K", mi: "M", bi: "B" }[u.toLowerCase() as "mil"]}`)
     .replace(/\bn[iíl1]vel\b/gi, "Level")
+    .replace(/\bNv\.(?=\s*\d)/g, "Lv.")
     .replace(/\bATQ\b/g, "ATK")
     .replace(/\bVELOCIDADE\b/gi, "SPD")
     .replace(/\bEXP\s*\/\s*H\b(?!r)/gi, "EXP/Hr")
@@ -114,17 +115,31 @@ export function levelsFromNeed(season: number, need: string): number[] {
 
 /**
  * The level the Character screen shows in big digits, "Level 109/110" (the second number is the
- * level cap). Undefined when it doesn't read.
+ * level cap). Past the season's cap the level keeps going above it ("Level 243/160"); that only
+ * counts when the screen's EXP figure (`need`) fits that level in some season, since "189/110" is
+ * more often a misread "109/110". Undefined when it doesn't read.
  */
-export function parseLevelShown(text: string): number | undefined {
+export function parseLevelShown(text: string, need?: string): number | undefined {
   const labelled = text.match(/level\s*[:.]?\s*(\d{1,3})\s*\/\s*(\d{1,3})\b/i);
   const bare = [...text.matchAll(/(?:^|\s)(\d{1,3})\s*\/\s*(\d{1,3})(?=\s|$)/g)];
   for (const m of [labelled, ...bare]) {
     if (!m) continue;
     const a = Number(m[1]), b = Number(m[2]);
     if (a >= 1 && b >= a && b - a <= 30) return a;
+    if (need && a > b && b % 10 === 0 && seasons.some((t) => levelsFromNeed(t.season, need).includes(a))) return a;
   }
   return undefined;
+}
+
+/**
+ * The level on the Character screen's avatar badge ("Lv. 243"), small but plain text that reads more
+ * reliably than the big outlined number. With an EXP figure, only a level that figure fits in some season.
+ */
+export function parseAvatarLevel(text: string, need?: string): number | undefined {
+  const m = text.match(/\bLv\.\s*(\d{1,3})\b/);
+  const level = m ? Number(m[1]) : NaN;
+  if (!(level >= 1)) return undefined;
+  return !need || seasons.some((t) => levelsFromNeed(t.season, need).includes(level)) ? level : undefined;
 }
 
 /**

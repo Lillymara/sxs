@@ -10,6 +10,7 @@ import {
   classify,
   fromPortuguese,
   parseLevelShown,
+  parseAvatarLevel,
   pickLevel,
   parseBed,
   parseCartValue,
@@ -439,7 +440,7 @@ async function readXpClose(file: File, canvas: HTMLCanvasElement, words: Word[],
  * pass splits its digits ("Level 1 1 0, 20"): the digits sit just right of the word "Level", about
  * twice its height, on the same baseline.
  */
-async function readLevelClose(file: File, canvas: HTMLCanvasElement, words: Word[], lane: number): Promise<number | undefined> {
+async function readLevelClose(file: File, canvas: HTMLCanvasElement, words: Word[], lane: number, need?: string): Promise<number | undefined> {
   const word = words.find((w) => /^level$/i.test(w.text.trim()));
   if (!word) return undefined;
   const full = await fullCanvas(file);
@@ -460,7 +461,7 @@ async function readLevelClose(file: File, canvas: HTMLCanvasElement, words: Word
   ctx.drawImage(full, sx, sy, sw, sh, 0, 0, big.width, big.height);
   const reader = await getDigitWorker("cost", lane);
   const text = (await reader.recognize(big)).data.text.replace(/\s+/g, "");
-  return parseLevelShown(text.replace(/^(\d{1,3})\/?(\d{1,3})$/, "$1/$2").replace(/\//, " / ").trim());
+  return parseLevelShown(text.replace(/^(\d{1,3})\/?(\d{1,3})$/, "$1/$2").replace(/\//, " / ").trim(), need);
 }
 
 /** The screenshot at its own resolution (capped at 2000 px wide), for reading small text. */
@@ -776,7 +777,7 @@ async function readOne(file: File, seasonHint: number, lane: number): Promise<Sc
     const close = await readXpClose(file, canvas, [...plain.words, ...sharp.words], lane);
     if (close.need) xp = close;
     Object.assign(out, xp);
-    out.levelSeen = parseLevelShown(plain.text) ?? parseLevelShown(sharp.text) ?? (await readLevelClose(file, canvas, plain.words, lane));
+    out.levelSeen = parseLevelShown(plain.text, xp.need) ?? parseLevelShown(sharp.text, xp.need) ?? (await readLevelClose(file, canvas, plain.words, lane, xp.need)) ?? parseAvatarLevel(plain.text, xp.need) ?? parseAvatarLevel(sharp.text, xp.need);
     const level = pickLevel(seasonHint, xp.need, out.levelSeen);
     if (level) out.level = level;
     out.gear = await readGear(file, lane);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { firstAmount } from "./backpack";
-import { cartValuesInOrder, cartRowCentres, parseGearBadges, classify, fromPortuguese, levelFromNeed, parseLevelShown, pickLevel, parseBed, parseCartValue, parseCharacterXp, parseProgression, parseSeason, type Word } from "./parse";
+import { cartValuesInOrder, cartRowCentres, parseGearBadges, classify, fromPortuguese, parseAvatarLevel, levelFromNeed, parseLevelShown, pickLevel, parseBed, parseCartValue, parseCharacterXp, parseProgression, parseSeason, type Word } from "./parse";
 
 const word = (text: string, x: number, y: number): Word => ({ text, bbox: { x0: x, y0: y, x1: x + 60, y1: y + 30 } });
 
@@ -162,5 +162,28 @@ describe("Portuguese screens", () => {
   it("leaves English alone", () => {
     const t = "Level 109/110 438K/1.53M EXP/Hr 1,234,567";
     expect(fromPortuguese(t)).toBe(t);
+  });
+});
+
+describe("level past the season cap", () => {
+  it("reads a level above the cap", () => {
+    expect(parseLevelShown("Level 243/160", "113M")).toBe(243);
+    expect(parseLevelShown("243/160", "113M")).toBe(243);
+    expect(pickLevel(3, "113M", 243)).toBe(243);
+  });
+  it("still rejects pairs that aren't a level and cap", () => {
+    expect(parseLevelShown("243/157", "113M")).toBeUndefined();
+    expect(parseLevelShown("Level 243/160")).toBeUndefined();
+    // A misread "109/110" whose EXP figure only fits level 109.
+    expect(parseLevelShown("Level 189/110", "3.54M")).toBeUndefined();
+    expect(parseLevelShown("Level 80/113")).toBeUndefined();
+  });
+});
+
+describe("avatar level badge", () => {
+  it("reads Lv. and the Portuguese Nv.", () => {
+    expect(parseAvatarLevel(fromPortuguese("(9) == 2,76 mi\nNv. 243 i\nDevastador"), "113M")).toBe(243);
+    expect(parseAvatarLevel("Lv. 109", "3.54M")).toBe(109);
+    expect(parseAvatarLevel("Lv. 189", "3.54M")).toBeUndefined();
   });
 });
