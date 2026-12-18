@@ -393,6 +393,8 @@ const digitMode = (mode: keyof typeof DIGIT_MODES, lane: number) => {
   if (!wordyNumbers[lane] || !/K/.test(m.tessedit_char_whitelist)) return m;
   return { ...m, tessedit_char_whitelist: m.tessedit_char_whitelist + (zhLane[lane] ? "万亿" : "kmilTo") };
 };
+/** Chinese amounts under 万 are whole numbers, so a decimal not followed by 万 is a misread 万 ("58.35" = 58.3万, "5.8873" = 5.88万). */
+const zhMisread万 = (t: string) => t.replace(/(\d+\.\d{1,2})\d{1,2}(?!\s*[\d万亿%])/g, "$1万");
 /** The reader, with its text turned into English amounts when the screenshot needs that. */
 const englishDigits = (w: Worker, lane: number): Worker =>
   !wordyNumbers[lane]
@@ -400,8 +402,7 @@ const englishDigits = (w: Worker, lane: number): Worker =>
     : (Object.assign(Object.create(w), {
         recognize: async (...args: Parameters<Worker["recognize"]>) => {
           const r = await w.recognize(...args);
-          // Chinese amounts under 万 are whole numbers, so a third decimal is a misread 万 ("5.8873" = 5.88万).
-          const text = zhLane[lane] ? (r.data.text ?? "").replace(/(\d+\.\d{1,2})\d{1,2}(?!\d)/g, "$1万") : (r.data.text ?? "");
+          const text = zhLane[lane] ? zhMisread万(r.data.text ?? "") : (r.data.text ?? "");
           r.data.text = toEnglish(text);
           return r;
         },
@@ -432,21 +433,22 @@ async function getTopWorker(): Promise<Worker> {
 
 async function recognize(worker: Worker, canvas: HTMLCanvasElement): Promise<{ text: string; words: Word[]; raw: string }> {
   const { data } = await worker.recognize(canvas, {}, { blocks: true, text: true });
+  const zh = /[\u4e00-\u9fff]/.test(data.text ?? "");
   const words: Word[] = [];
   for (const b of data.blocks ?? [])
     for (const p of b.paragraphs)
       for (const l of p.lines) {
-        // Chinese reads one character per word: join the characters of a line ("小 推 车", "108 级").
+        // Chinese reads one character per word: join the characters of a line ("小 推 车", "108 级", "88.4 万").
         const line: { text: string; bbox: Word["bbox"] }[] = [];
         for (const w of l.words) {
           const prev = line[line.length - 1];
-          if (prev && /[\u4e00-\u9fff]$|^\d+$/.test(prev.text) && /^[\u4e00-\u9fff]/.test(w.text) && !(/^\d+$/.test(prev.text) && !w.text.startsWith("级")))
+          if (prev && /[\u4e00-\u9fff]$|^[\d.]+$/.test(prev.text) && /^[\u4e00-\u9fff]/.test(w.text) && !(/^[\d.]+$/.test(prev.text) && !/^[级万亿]/.test(w.text)))
             line[line.length - 1] = { text: prev.text + w.text, bbox: { x0: prev.bbox.x0, y0: Math.min(prev.bbox.y0, w.bbox.y0), x1: w.bbox.x1, y1: Math.max(prev.bbox.y1, w.bbox.y1) } };
           else line.push({ text: w.text, bbox: w.bbox });
         }
-        for (const w of line) words.push({ text: toEnglish(w.text), bbox: w.bbox });
+        for (const w of line) words.push({ text: toEnglish(zh ? zhMisread万(w.text) : w.text), bbox: w.bbox });
       }
-  return { text: toEnglish(data.text ?? ""), words, raw: data.text ?? "" };
+  return { text: toEnglish(zh ? zhMisread万(data.text ?? "") : (data.text ?? "")), words, raw: data.text ?? "" };
 }
 
 /** Read each badge separately when the whole gear area misses a badge. */
@@ -503,7 +505,8 @@ async function readGear(file: File, lane: number): Promise<number[] | undefined>
 async function readXpClose(file: File, canvas: HTMLCanvasElement, words: Word[], lane: number): Promise<{ xp?: string; need?: string }> {
   // The EXP figures carry K, M or B ("3.23M/3.54M"); the level beside it ("109/110") doesn't.
   // German "5,16 Mio./11,5" can lose the second unit: the first one is enough.
-  const word = words.find((w) => /\d[\d.,]*[KMB]?\s*\/\s*\d[\d.,]*[KMB]|\d[\d.,]*[KMB]\w{0,2}\s*\/\s*\d/i.test(w.text));
+  // Chinese "499万/1159万" can read "4995/11595", 万 as a 5.
+  const word = words.find((w) => /\d[\d.,]*[KMB]?\s*\/\s*\d[\d.,]*[KMB]|\d[\d.,]*[KMB]\w{0,2}\s*\/\s*\d/i.test(w.text) || (zhLane[lane] && /^\d{3,}\/\d{3,}$/.test(w.text.trim())));
   if (!word) return {};
   const full = await fullCanvas(file);
   const k = full.width / canvas.width;
@@ -521,7 +524,8 @@ async function readXpClose(file: File, canvas: HTMLCanvasElement, words: Word[],
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(full, sx, sy, sw, sh, 0, 0, big.width, big.height);
   const reader = await getDigitWorker("cost", lane);
-  return parseCharacterXp(toEnglish((await reader.recognize(big)).data.text));
+  const txt = (await reader.recognize(big)).data.text;
+  return parseCharacterXp(toEnglish(txt));
 }
 
 /**
@@ -703,11 +707,14 @@ async function readTopRola(full: HTMLCanvasElement, lane: number): Promise<numbe
   ectx.imageSmoothingQuality = "high";
   ectx.drawImage(top, 0, 0, enlarged.width, enlarged.height);
   const number = firstPillNumber(pixels(enlarged));
+  // Chinese: the amount alone can lose its 万 ("129"), which the wider read keeps as digits ("12975").
+  let pillDigits = "";
   if (number) {
     // A decimal comma ("1,29M") is a dot here.
     const text = (await (await getDigitWorker("count", lane)).recognize(inkCanvas(number))).data.text.replace(/\s/g, "").replace(/,(\d{1,2})(?=[KMB]$)/, ".$1");
     const value = parseAmount(text);
     if (/^\d[\d.]*[KMB]$/.test(text) && Number.isFinite(value)) return value;
+    if (zhLane[lane] && /^\d{1,4}$/.test(text)) pillDigits = text;
   }
   const reader = zhLane[lane] ? await getDigitWorker("topBar", lane) : englishDigits(await getTopWorker(), lane);
   await reader.setParameters(digitMode("topBar", lane));
@@ -717,6 +724,7 @@ async function readTopRola(full: HTMLCanvasElement, lane: number): Promise<numbe
     const value = text ? parseAmount(text) : NaN;
     if (!Number.isFinite(value)) continue;
     if (/[KMB]$/i.test(text!)) return value;
+    if (pillDigits && text!.length > pillDigits.length && text!.startsWith(pillDigits)) return Number(pillDigits) * 1e4;
     fallback ??= value;
   }
   return fallback;
@@ -849,12 +857,14 @@ async function readOne(file: File, seasonHint: number, lane: number): Promise<Sc
   wordyNumbers[lane] = WORDY.test(`${plain.raw}\n${sharp.raw}`);
   zhLane[lane] = false;
   let kind = classify(text);
+  let chiRaw = "";
   // Nothing English on it: maybe the game is in Russian or Chinese. Read it again with those readers.
   for (const lang of ["rus+eng", "chi_sim+eng"]) {
     if (kind !== "unknown") break;
     const [r1, r2] = await Promise.all([langPage(lang, lane * 2), langPage(lang, lane * 2 + 1)]);
     const [rp, rs] = await Promise.all([recognize(r1, canvas), recognize(r2, sharpCanvas)]);
     const rtext = `${rp.text}\n${rs.text}`;
+    if (lang.startsWith("chi")) chiRaw = `${rp.raw}\n${rs.raw}`;
     if (classify(rtext) !== "unknown") {
       [plain, sharp, text, kind] = [rp, rs, rtext, classify(rtext)];
       if (lang.startsWith("chi")) zhLane[lane] = wordyNumbers[lane] = true;
@@ -884,7 +894,11 @@ async function readOne(file: File, seasonHint: number, lane: number): Promise<Sc
     work.width = ICON_WORK;
     work.height = Math.round((full.height * ICON_WORK) / full.width);
     smoothDraw(work, full);
-    if (findIcons(pixels(work)).length >= 12) kind = "backpack";
+    if (findIcons(pixels(work)).length >= 12) {
+      kind = "backpack";
+      // A Chinese Backpack has few words but its counts carry 万 ("2.13万").
+      if ((chiRaw.match(/万/g) ?? []).length >= 2) zhLane[lane] = wordyNumbers[lane] = true;
+    }
   }
   const out: ScreenRead = { file: file.name, kind };
   if (skillSlots) out.skillSlots = skillSlots;

@@ -248,3 +248,12 @@ describe("parseCostRow", () => {
     expect(parseCost("58.8K/4,96")).toBeUndefined();
   });
 });
+
+describe("parseProgression: Chinese 分 misread", () => {
+  const at = (text: string, x: number, y: number): Word => ({ text, bbox: { x0: x - 20, y0: y - 10, x1: x + 20, y1: y + 10 } });
+  it("checks each reading against the points per level", () => {
+    const words = [at("1644", 550, 845), at("分", 640, 845), at("3330%", 240, 1086), at("175049", 850, 1083), at("©08%3", 340, 1429), at("2640%5)", 750, 1440)];
+    expect(parseProgression(words, 2, true, 1189)).toEqual({ character: 16.44, gear: 185, relic: 80 });
+    expect(parseProgression([at("311656", 230, 1089), at("33284%", 850, 1091), at("2240", 340, 1441), at("分", 430, 1441)], 1, true, 1189)).toEqual({ skill: 256, fantomon: 160 });
+  });
+});

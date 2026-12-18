@@ -392,14 +392,20 @@ export interface SeasonLevels {
 export function parseProgression(words: Word[], season: number, loose = false, width?: number): SeasonLevels {
   const rule = getRule(season);
   if (!rule) return {};
-  const pts: { value: number; x: number; y: number }[] = [];
+  // `alts`: when the points word misread into the number, the readings it could be (each checked
+  // against the system's points per level); such a guess is never the Character's.
+  const pts: { value: number; x: number; y: number; alts?: number[] }[] = [];
   words.forEach((w, i) => {
     // `loose`: the points word itself misread ("3330 pumas", "608Pkt,", "1843 ou."): a number whose
     // next letters start like pts, puntos, pontos, points, Pkt. or оч. ("ou").
     if (loose) {
-      const m = w.text.replace(/(?<=\d)[Oo](?=\d)/g, "0").match(/^(\d{3,5})(?![.,]\d)(\D.*)?$/);
+      const m = w.text.replace(/(?<=\d)[Oo](?=\d)/g, "0").match(/^(\d{3,6})(?![.,]\d)(\D.*)?$/);
       const after = m && (m[2] && /[a-z]/i.test(m[2]) ? m[2] : words[i + 1]?.text);
-      if (m && after && /^\W{0,2}(p|ou|0u|оч|分)/i.test(after)) pts.push({ value: Number(m[1]), x: midX(w), y: midY(w) });
+      if (m && m[1].length <= 5 && after && /^\W{0,2}(p|ou|0u|оч|分)/i.test(after)) pts.push({ value: Number(m[1]), x: midX(w), y: midY(w) });
+      // Chinese 分 read as "%" ("3330%", "33284%" for 3328分). Read as digits ("175049") it isn't
+      // used: a wrong cut can still divide evenly ("311656" → 3116 → Gear 82).
+      else if (m && /^[%)]/.test(m[2] ?? ""))
+        pts.push({ value: NaN, x: midX(w), y: midY(w), alts: [5, 4, 3].map((n) => Number(m[1].slice(0, n))).filter((v, k, a) => v >= 100 && a.indexOf(v) === k) });
       return;
     }
     if (!/^pts/i.test(w.text) && !/\dpts\W*$/i.test(w.text)) return;
@@ -419,11 +425,13 @@ export function parseProgression(words: Word[], season: number, loose = false, w
   }
   rows.forEach((r) => r.sort((a, b) => a.x - b.x));
   const out: SeasonLevels = {};
-  const fit = (value: number | undefined, weight: number) =>
-    value !== undefined && value % weight === 0 ? value / weight : undefined;
+  const fit = (p: (typeof pts)[number], weight: number) => {
+    const v = p.alts ? p.alts.find((a) => a % weight === 0) : p.value;
+    return v !== undefined && v % weight === 0 ? v / weight : undefined;
+  };
   const w = rule.weights;
   // Character is the top row on its own; with its points unread, a lone lower row isn't it.
-  const charRow = rows[0]?.length === 1 ? rows[0] : undefined;
+  const charRow = rows[0]?.length === 1 && !rows[0][0].alts ? rows[0] : undefined;
   const pairs = rows.filter((r) => r.length === 2);
   if (charRow) out.character = charRow[0].value / w.character;
   // With the screen's width, a pair tells itself apart: Gear and Skill sit about half the width
@@ -431,13 +439,22 @@ export function parseProgression(words: Word[], season: number, loose = false, w
   const wide = (r: typeof pts, k: number) => (width ? r[1].x - r[0].x > width * 0.42 : k === 0);
   pairs.forEach((r, k) => {
     if (wide(r, k)) {
-      out.gear ??= fit(r[0].value, w.gear);
-      out.skill ??= fit(r[1].value, w.skill);
+      out.gear ??= fit(r[0], w.gear);
+      out.skill ??= fit(r[1], w.skill);
     } else {
-      out.fantomon ??= fit(r[0].value, w.fantomon);
-      out.relic ??= fit(r[1].value, w.relic);
+      out.fantomon ??= fit(r[0], w.fantomon);
+      out.relic ??= fit(r[1], w.relic);
     }
   });
+  // A lone figure below the top (its row partner unread): left is Gear or Fantomon, right Skill or
+  // Relic; it counts only when the points fit just one of the two.
+  if (width)
+    for (const r of rows.filter((r) => r.length === 1 && r !== charRow)) {
+      const [a, b] = r[0].x < width / 2 ? (["gear", "fantomon"] as const) : (["skill", "relic"] as const);
+      const fa = fit(r[0], w[a]), fb = fit(r[0], w[b]);
+      if (fa !== undefined && fb === undefined) out[a] ??= fa;
+      if (fb !== undefined && fa === undefined) out[b] ??= fb;
+    }
   return out;
 }
 
