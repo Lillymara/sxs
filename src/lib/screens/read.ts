@@ -282,7 +282,16 @@ export const readerFiles: { workerPath?: string; corePath?: string; langPath?: s
   // The model is kept in the browser's storage after the first download, under the same name as before.
   langPath: READER,
 };
-const makeWorker = () => import("tesseract.js").then(({ createWorker }) => createWorker("eng", 1, { ...readerFiles }));
+const makeWorker = (lang = "eng") => import("tesseract.js").then(({ createWorker }) => createWorker(lang, 1, { ...readerFiles }));
+/** Russian screens: a reader for Cyrillic (and Latin, for ATK and K/M), loaded only when a screen needs it. */
+const ruPages: (Promise<Worker> | null)[] = [];
+function ruPage(i: number): Promise<Worker> {
+  const p = (ruPages[i] ??= makeWorker("rus+eng").catch(loadFailed));
+  p.catch(() => {
+    if (ruPages[i] === p) ruPages[i] = null;
+  });
+  return p;
+}
 const pageReader = () =>
   makeWorker()
     .then((w) => {
@@ -331,14 +340,36 @@ const DIGIT_MODES = {
   topBar: { tessedit_char_whitelist: "0123456789.,KMB+", tessedit_pageseg_mode: SINGLE_LINE },
   cost: { tessedit_char_whitelist: "0123456789.,KMB/", tessedit_pageseg_mode: SINGLE_LINE },
 };
+/**
+ * Per lane: the screenshot writes amounts with words ("884 k", "1,5 mil", "58,8 T.", "4,75 Mio."). The
+ * digit readers then also accept those letters, and their text is turned into English amounts.
+ */
+const wordyNumbers: boolean[] = [];
+const WORDY = /\d\s*(?:mil|mi|bi)\b|\d\s*(?:T|Mio|Mrd)\.|\d\s*k\b|[а-яёА-ЯЁ]/;
+const digitMode = (mode: keyof typeof DIGIT_MODES, lane: number) => {
+  const m = DIGIT_MODES[mode];
+  if (!wordyNumbers[lane] || !/K/.test(m.tessedit_char_whitelist)) return m;
+  return { ...m, tessedit_char_whitelist: m.tessedit_char_whitelist + "kmilTo" };
+};
+/** The reader, with its text turned into English amounts when the screenshot needs that. */
+const englishDigits = (w: Worker, lane: number): Worker =>
+  !wordyNumbers[lane]
+    ? w
+    : (Object.assign(Object.create(w), {
+        recognize: async (...args: Parameters<Worker["recognize"]>) => {
+          const r = await w.recognize(...args);
+          r.data.text = toEnglish(r.data.text ?? "");
+          return r;
+        },
+      }) as Worker);
 export async function getDigitWorker(mode: keyof typeof DIGIT_MODES, lane = 0): Promise<Worker> {
   const p = (digits[lane] ??= makeWorker().catch(loadFailed));
   p.catch(() => {
     if (digits[lane] === p) digits[lane] = null;
   });
   const w = await p;
-  await w.setParameters(DIGIT_MODES[mode]);
-  return w;
+  await w.setParameters(digitMode(mode, lane));
+  return englishDigits(w, lane);
 }
 
 /**
@@ -355,11 +386,11 @@ async function getTopWorker(): Promise<Worker> {
   return topWorkerPromise;
 }
 
-async function recognize(worker: Worker, canvas: HTMLCanvasElement): Promise<{ text: string; words: Word[] }> {
+async function recognize(worker: Worker, canvas: HTMLCanvasElement): Promise<{ text: string; words: Word[]; raw: string }> {
   const { data } = await worker.recognize(canvas, {}, { blocks: true, text: true });
   const words: Word[] = [];
   for (const b of data.blocks ?? []) for (const p of b.paragraphs) for (const l of p.lines) for (const w of l.words) words.push({ text: toEnglish(w.text), bbox: w.bbox });
-  return { text: toEnglish(data.text ?? ""), words };
+  return { text: toEnglish(data.text ?? ""), words, raw: data.text ?? "" };
 }
 
 /** Read each badge separately when the whole gear area misses a badge. */
@@ -616,11 +647,13 @@ async function readTopRola(full: HTMLCanvasElement, lane: number): Promise<numbe
   ectx.drawImage(top, 0, 0, enlarged.width, enlarged.height);
   const number = firstPillNumber(pixels(enlarged));
   if (number) {
-    const text = (await (await getDigitWorker("count", lane)).recognize(inkCanvas(number))).data.text.replace(/\s/g, "");
+    // A decimal comma ("1,29M") is a dot here.
+    const text = (await (await getDigitWorker("count", lane)).recognize(inkCanvas(number))).data.text.replace(/\s/g, "").replace(/,(\d{1,2})(?=[KMB]$)/, ".$1");
     const value = parseAmount(text);
     if (/^\d[\d.]*[KMB]$/.test(text) && Number.isFinite(value)) return value;
   }
-  const reader = await getTopWorker();
+  const reader = englishDigits(await getTopWorker(), lane);
+  await reader.setParameters(digitMode("topBar", lane));
   let fallback: number | undefined;
   for (const canvas of [top, big, masked(top)]) {
     const text = firstAmount((await reader.recognize(canvas)).data.text);
@@ -721,9 +754,18 @@ async function readOne(file: File, seasonHint: number, lane: number): Promise<Sc
   const canvas = await loadCanvas(file);
   const sharpCanvas = masked(canvas);
   // Two readers, one pass each, at the same time: about half the wait of reading one after the other.
-  const [plain, sharp] = await Promise.all([recognize(worker, canvas), recognize(two, sharpCanvas)]);
-  const text = `${plain.text}\n${sharp.text}`;
+  let [plain, sharp] = await Promise.all([recognize(worker, canvas), recognize(two, sharpCanvas)]);
+  let text = `${plain.text}\n${sharp.text}`;
+  wordyNumbers[lane] = WORDY.test(`${plain.raw}\n${sharp.raw}`);
   let kind = classify(text);
+  // Nothing English on it: maybe the game is in Russian. Read it again with the Russian reader.
+  if (kind === "unknown") {
+    const [r1, r2] = await Promise.all([ruPage(lane * 2), ruPage(lane * 2 + 1)]);
+    const [rp, rs] = await Promise.all([recognize(r1, canvas), recognize(r2, sharpCanvas)]);
+    const rtext = `${rp.text}\n${rs.text}`;
+    if (classify(rtext) !== "unknown") [plain, sharp, text, kind] = [rp, rs, rtext, classify(rtext)];
+    else if (import.meta.env.DEV) (globalThis as { __ruText?: Record<string, string> }).__ruText = { ...(globalThis as { __ruText?: Record<string, string> }).__ruText, [file.name]: `${text}\n----\n${rtext}` };
+  }
   let skillSlots: SkillsRead | undefined;
   // The Skill screen's tab names often don't read (light text on a dark bar), but its grid of
   // "Lv. 109" labels does: when there are several, check the slots for skill icons.
@@ -766,6 +808,8 @@ async function readOne(file: File, seasonHint: number, lane: number): Promise<Sc
       const other = upgradeLevels(sharp.words);
       if (other.to !== undefined || out.upgrade.from === undefined) Object.assign(out.upgrade, other);
     }
+    // An upgrade is always one level.
+    if (out.upgrade.from !== undefined && out.upgrade.to === undefined) out.upgrade.to = out.upgrade.from + 1;
   }
 
   if (kind === "bed") {

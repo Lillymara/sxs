@@ -11,38 +11,155 @@ export interface Word {
 export type ScreenKind = "bed" | "cart" | "progression" | "character" | "backpack" | "upgrade" | "skills" | "unknown";
 
 /**
- * A Portuguese or Spanish game screen's text in the English words and numbers the readers know
+ * A Portuguese, Spanish, French, German or Russian game screen's text in the English words and numbers the readers know
  * ("Nível" → "Level", "Madera/h" → "Wood/Hr", "80,5 mi" → "80.5M", "1,69K" → "1.69K"). English
- * passes through unchanged. Spanish: every screen; Portuguese: Character and Bed so far.
+ * passes through unchanged. Spanish, Portuguese, French, German and Russian: every screen.
  */
 const SEASON_LEVEL: [RegExp, string][] = [
-  [/personaje/, "Character"],
-  [/equipamiento/, "Gear"],
+  [/personaje|personagem/, "Character"],
+  [/equipamiento|equipamento/, "Gear"],
   [/habilidad/, "Skill"],
   [/fantomon/, "Fantomon"],
-  [/reliquia/, "Relic"],
+  [/rel[ií]quia/u, "Relic"],
+];
+const FR_SEASON: [RegExp, string][] = [
+  [/personnage/, "Character"],
+  [/[ée]quipement/u, "Gear"],
+  [/comp[ée]tence/u, "Skill"],
+  [/fantomon/, "Fantomon"],
+  [/relique/, "Relic"],
+];
+const DE_SEASON: [RegExp, string][] = [
+  [/charakter/, "Character"],
+  [/ausr[üu]stung/u, "Gear"],
+  [/f[äa]higkeit/u, "Skill"],
+  [/fantomon/, "Fantomon"],
+  [/relikt/, "Relic"],
 ];
 const ITEMS: [RegExp, string][] = [
+  [/\broherz/gi, "Raw Ore "],
+  [/\bkampfessenz/gi, "Battle Essence "],
+  [/\bchrono-sand\b/gi, "Chrono Sand"],
+  [/\bleckereien/gi, "Treats "],
+  [/\bholz/gi, "Wood "],
+  [/\bstein(?!\p{L}*vorrat)/giu, "Stone"],
+  [/\bminerai\s+brut\b/gi, "Raw Ore"],
+  [/\bessence\s+de\s+combat\b/gi, "Battle Essence"],
+  [/\bsable\s+chrono\b/gi, "Chrono Sand"],
+  [/\bfriandises\b/gi, "Treats"],
+  [/\bbois\b/gi, "Wood"],
+  [/\bpierre\b/gi, "Stone"],
   [/\bminerale?s?\s+brutos?\b/gi, "Raw Ore"],
+  [/\bmin[ée]rio\s+bruto\b/giu, "Raw Ore"],
+  [/\bess[êe]ncia\s+de\s+batalha\b/giu, "Battle Essence"],
+  [/\bareia\s+crono\b/gi, "Chrono Sand"],
+  [/\b(?:guloseimas?|petiscos)\b/gi, "Treats"],
+  [/\bmoeda\b/gi, "Rolla"],
+  [/\bpedra\b/gi, "Stone"],
   [/\besencia\s+de\s+batalla\b/gi, "Battle Essence"],
   [/\bcronoarena\b/gi, "Chrono Sand"],
   [/\bgolosinas\b/gi, "Treats"],
-  [/\bmadera\b/gi, "Wood"],
+  [/\bmadei?ra\b/gi, "Wood"],
   [/\bpiedra\b/gi, "Stone"],
 ];
-export function toEnglish(text: string): string {
+// Russian: no \b (it only knows Latin letters), so "no letter before" instead.
+const RU_SEASON: [string, string][] = [["персонаж", "Character"], ["снаряжени", "Gear"], ["навык", "Skill"], ["фантомон", "Fantomon"], ["реликви", "Relic"]];
+const RU: [RegExp, string][] = [
+  [/(?<!\p{L})ролл\p{L}*/giu, "Rolla"],
+  [/(?<!\p{L})древесин\p{L}*/giu, "Wood"],
+  [/(?<!\p{L})кам(?:ень|ня)(?!\p{L})/giu, "Stone"],
+  [/(?<!\p{L})сыр\p{L}*\s+руд\p{L}*/giu, "Raw Ore"],
+  [/(?<!\p{L})боев\p{L}*\s+эссенци\p{L}*/giu, "Battle Essence"],
+  [/(?<!\p{L})хроно-пес\p{L}*/giu, "Chrono Sand"],
+  [/(?<!\p{L})лакомств\p{L}*/giu, "Treats"],
+  [/(?<!\p{L})оч\.?(?!\p{L})/giu, "pts"],
+  [/улучшение\s+мебели/giu, "Furniture Upgrade"],
+  [/прогресс\s+добычи/giu, "Yield Progress"],
+  [/базовый\s+доход\s+ОП(?!\p{L})/gu, "Base EXP Yield"],
+  [/(?<!\p{L})ОП(?!\p{L})/gu, "EXP"],
+  [/(?<!\p{L})запас(?!\p{L})/giu, "Reserve"],
+  [/\/\s*ч(?:ас)?\.?(?!\p{L})/giu, "/h"],
+  [/(?<!\p{L})повозка(?!\p{L})/giu, "Cart"],
+  [/быстрый\s+сбор/giu, "Quick Claim"],
+  [/забрать\s+все/giu, "Claim All"],
+  [/(?<!\p{L})уровень(?!\p{L})/giu, "Level"],
+  [/(?<!\p{L})Ур\.(?=\s*\d|\s*$)/gmu, "Lv."],
+  [/(?<!\p{L})АТК(?!\p{L})/gu, "ATK"],
+  [/(?<!\p{L})ЗАЩ(?!\p{L})/gu, "DEF"],
+  [/(?<!\p{L})СКР(?!\p{L})/gu, "SPD"],
+];
+function fromRussian(text: string): string {
+  // Cyrillic К/М/В after a number are the K/M/B suffixes ("52,8К").
   let t = text
+    .replace(/(\d)\s*([КМВ])(?!\p{L})/gu, (_, d: string, u: string) => d + ({ К: "K", М: "M", В: "B" }[u] ?? u))
+    .replace(/сезонный\s+уровень\s+(\p{L}+)/giu, (m, what: string) => {
+      const hit = RU_SEASON.find(([stem]) => what.toLowerCase().startsWith(stem));
+      return hit ? `Season ${hit[1]} Level` : m;
+    });
+  for (const [re, en] of RU) t = t.replace(re, en);
+  return t;
+}
+
+export function toEnglish(text: string): string {
+  let t = (/[а-яё]/i.test(text) ? fromRussian(text) : text)
     .replace(/(\d[\d.,]*)\s*(mil|mi|bi)\b/gi, (_, n: string, u: string) =>
       // Portuguese writes 80,5 (a dot only separates thousands); a misread 80.5 is left alone.
       `${n.includes(",") ? n.replace(/\./g, "").replace(",", ".") : n}${{ mil: "K", mi: "M", bi: "B" }[u.toLowerCase() as "mil"]}`)
     // A decimal comma before K/M/B (English writes 1.69K; 1,234 stays a thousands separator).
+    .replace(/(\d),\.(?=\d)/g, "$1.")
+    // German writes "884 T." and "4,75 Mio.", and "/Std." for per hour.
+    .replace(/(\d)\s*T\./g, "$1K")
+    .replace(/(\d)\s*Mio\./g, "$1M")
+    .replace(/(\d)\s*Mrd\./g, "$1B")
+    .replace(/\/\s*[S5]\s*td[.:!}]?/g, "/h")
+    .replace(/\bPkt\./g, "pts")
+    .replace(/\bsaison-(\p{L}+?)-?level\b/giu, (m, what: string) => {
+      const hit = DE_SEASON.find(([re]) => re.test(what.toLowerCase()));
+      return hit ? `Season ${hit[1]} Level` : m;
+    })
+    // Often misread ("Mdbelstiick-Aufristung").
+    .replace(/\bm\S{0,2}belst\S{1,3}ck-?aufr\S{1,2}stung\b/giu, "Furniture Upgrade")
+    .replace(/\bertragsfortschritt\b/gi, "Yield Progress")
+    .replace(/\bbasis-EXP-ertrag\b/gi, "Base EXP Yield")
+    .replace(/wagen\b/gi, "Cart")
+    .replace(/\bschnell\s+einfordern\b/gi, "Quick Claim")
+    .replace(/\balle\s+beanspruchen\b/gi, "Claim All")
+    .replace(/\bANGR\b/g, "ATK")
+    .replace(/\bVTD\b/g, "DEF")
+    .replace(/\bGESCHW\b/g, "SPD")
+    // French writes "884 k" and "1,69 k".
+    .replace(/(\d)\s*k(?![\p{L}])/gu, "$1K")
+    .replace(/(\d)\s+([MB])(?![\p{L}])/gu, "$1$2")
+    // Again, for the amounts the German and French suffixes just made.
+    .replace(/(\d),(\d{1,2})(?=[KMB](?![a-z]))/g, "$1.$2")
     .replace(/(\d),(\d{1,2})(?=\s*[KMB](?![a-z]))/g, "$1.$2")
     // "Nivel de Personaje de Temporada"; the reader often drops or garbles the "Temporada" line.
-    .replace(/\bnivel\s+de\s+(\p{L}+)\s+de\b(?:\W+(?:\p{Lu}\s+)?temporada\b)?/giu, (m, what: string) => {
+    .replace(/\bn[ií]vel\s+de\s+(\p{L}+)\s+d[ea]\b(?:\W+(?:\p{Lu}\s+)?temporada\b)?/giu, (m, what: string) => {
       const hit = SEASON_LEVEL.find(([re]) => re.test(what.toLowerCase()));
       return hit ? `Season ${hit[1]} Level` : m;
     })
+    // French: "Niveau de personnage de Saison", "Niveau d'équipement de Saison".
+    .replace(/\bniveau\s+(?:de\s+|d['’]\s*)(\p{L}+)\s+de\s+saison\b/giu, (m, what: string) => {
+      const hit = FR_SEASON.find(([re]) => re.test(what.toLowerCase()));
+      return hit ? `Season ${hit[1]} Level` : m;
+    })
+    .replace(/\bam[ée]lioration\s+de\s+mobilier\b/giu, "Furniture Upgrade")
+    .replace(/\bprogression\s+du\s+rendement\b/gi, "Yield Progress")
+    .replace(/\bgain\s+d['’]\s*EXP\s+de\s+base\b/gi, "Base EXP Yield")
+    .replace(/\bcharrette\b/gi, "Cart")
+    .replace(/\br[ée]cup[ée]ration\s+rapide\b/giu, "Quick Claim")
+    .replace(/\btout\s+r[ée]cup[ée]rer\b/giu, "Claim All")
+    .replace(/\br[ée]serve\b/giu, "Reserve")
+    .replace(/\bniveau\b/gi, "Level")
+    .replace(/\bNiv\.(?=\s*\d|\s*$)/gm, "Lv.")
+    .replace(/\bD[ÉE]F\b/gu, "DEF")
+    .replace(/\bVIT\b/gi, "SPD")
     .replace(/\bpuntos\b/gi, "pts")
+    .replace(/\bponto\(?s?\)?/gi, "pts")
+    .replace(/\baprimoramento\s+de\s+m\S?vel\b/giu, "Furniture Upgrade")
+    .replace(/\bcarrinho\b/gi, "Cart")
+    .replace(/\bresgate\s+r[áa]pido\b/giu, "Quick Claim")
+    .replace(/\bresgatar\s+tudo\b/gi, "Claim All")
     .replace(/\bmejora\s+de\s+inmobiliario\b/gi, "Furniture Upgrade")
     .replace(/\bprogres(?:o|so)\s+d[eo]\s+(?:producci[oó]n|rendimento)\b/gi, "Yield Progress")
     .replace(/\bEXP\s+B[aá]sica\s+Obtida\b/gi, "Base EXP Yield")
@@ -71,6 +188,8 @@ export function classify(text: string): ScreenKind {
   if ((/base (\w+ ){1,3}yield/.test(t) || /furniture upgrade/.test(t)) && /\/\s*hr\b/.test(t)) return "upgrade";
   // "Quick Claim" and "Claim All" are on the Cart panel only; they still read when its rows don't.
   if (/cart/.test(t) && (/\/h\b/.test(t) || /quick\s*claim|claim\s*all/.test(t))) return "cart";
+  // The title can fail to read; "Claim All" with per-hour rates is still the Cart.
+  if (/claim\s*all/.test(t) && /\d\/h\b/.test(t)) return "cart";
   // The season's Gear tab also lists ATK/DEF/SPD bonuses, but isn't the Character screen.
   if (/gear rating|total bonus stats/.test(t)) return "unknown";
   if (/\batk\b/.test(t) && /\bdef\b/.test(t) && /\bspd\b/.test(t)) return "character";
@@ -155,6 +274,8 @@ export function parseLevelShown(text: string, need?: string): number | undefined
   for (const m of [labelled, ...bare]) {
     if (!m) continue;
     const a = Number(m[1]), b = Number(m[2]);
+    // Unlabelled, only a season cap (110, 130…) counts: stray "1/7" from icons isn't a level.
+    if (m !== labelled && b % 10 !== 0) continue;
     if (a >= 1 && b >= a && b - a <= 30) return a;
     if (need && a > b && b % 10 === 0 && seasons.some((t) => levelsFromNeed(t.season, need).includes(a))) return a;
   }
