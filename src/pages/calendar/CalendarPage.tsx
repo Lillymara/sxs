@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { RESET_UTC_HOUR, type EventType } from "../../data/calendar";
+import { resetRegion, type EventType } from "../../data/calendar";
+import { nextResetAfter } from "../../lib/calendar";
 import { findServer, ServerSearch, useServers } from "../../components/ServerSearch";
 import { buildEntries, dungeonDifficulties, seasonStatus, type Entry } from "../../lib/calendar";
 import { effectiveDay1, type ServerChoice } from "./server";
@@ -44,16 +45,17 @@ export function CalendarPage({ choice, onChange, now }: Props) {
 
   const { servers, custom } = useServers();
   const server = findServer(servers, choice, custom.list);
+  const region = resetRegion(choice.serverId);
   const day1 = effectiveDay1(choice);
   const status = day1 ? seasonStatus(day1, now) : null;
   const day1Time = day1?.getTime();
-  const entries = useMemo(() => (day1Time !== undefined ? buildEntries(new Date(day1Time), server) : []), [day1Time, server]);
+  const entries = useMemo(() => (day1Time !== undefined ? buildEntries(new Date(day1Time), server, region.resetHour) : []), [day1Time, server, region.resetHour]);
 
   const fmtDate = (d: Date, opts: Intl.DateTimeFormatOptions = { weekday: "short", month: "short", day: "numeric", year: "numeric" }) =>
     new Intl.DateTimeFormat(locale, { timeZone: tz, ...opts }).format(d);
   const dateKey = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
   const resetLocal = new Intl.DateTimeFormat(locale, { timeZone: tz, hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(
-    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 13)),
+    nextResetAfter(now, region.resetHour),
   );
   const daysUntil = (d: Date) => Math.ceil((d.getTime() - now.getTime()) / 86_400_000);
   const relative = (days: number) => (days <= 0 ? t("cal.today") : days === 1 ? t("cal.tomorrow") : tn("cal.inDays", days));
@@ -75,8 +77,8 @@ export function CalendarPage({ choice, onChange, now }: Props) {
   const ordered = [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
   // Next thing that hasn't unlocked yet (everything unlocks at reset, not midnight).
   const next = entries.find((e) => e.date.getTime() > now.getTime());
-  const nextUnlock = next ? unlockStatus(next.date, now, null, choice.timezone) : null;
-  const todayReset = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), RESET_UTC_HOUR));
+  const nextUnlock = next ? unlockStatus(next.date, now, null, choice.timezone, region) : null;
+  const todayReset = nextResetAfter(now, region.resetHour);
 
   return (
     <div className="calendar">
@@ -137,7 +139,7 @@ export function CalendarPage({ choice, onChange, now }: Props) {
                 <option key={z} value={z}>{z.replaceAll("_", " ")}</option>
               ))}
             </select>
-            <small>{t("cal.resetHint", { time: resetLocal })}</small>
+            <small>{t("cal.resetHint", { time: resetLocal, utc: region.utc })}</small>
           </label>
         </div>
       </section>
@@ -175,6 +177,7 @@ export function CalendarPage({ choice, onChange, now }: Props) {
 
           <Reminders
             now={now}
+            resetHour={region.resetHour}
             when={(d) => `${fmtDate(d, { weekday: "short", month: "short", day: "numeric" })}, ${localTime(d, choice.timezone)}`}
             season={status.seasonEnds && status.nextSeason ? { at: status.seasonEnds, n: status.nextSeason.number } : null}
             event={next ? { at: next.date, title: next.title, day: next.serverDay } : null}
@@ -195,7 +198,7 @@ export function CalendarPage({ choice, onChange, now }: Props) {
               </div>
             </div>
             <p className="hint reset-note">
-              {rich(t("cal.resetNote", { local: localTime(todayReset, choice.timezone), server: serverClockTime(), zone: serverZoneLabel() }))}
+              {rich(t("cal.resetNote", { local: localTime(todayReset, choice.timezone), server: serverClockTime(region), zone: serverZoneLabel(region) }))}
             </p>
 
             {groups.size === 0 ? (
@@ -210,7 +213,7 @@ export function CalendarPage({ choice, onChange, now }: Props) {
                     </h3>
                     {g.events.length === 0 && <p className="event-meta">{t("cal.noEvents")}</p>}
                     {g.events.map((e, i) => (
-                      <EventCard key={i} e={e} serverName={choice.name} fmtDate={fmtDate} when={unlockStatus(e.date, now, e.end, choice.timezone)} i18n={i18n} />
+                      <EventCard key={i} e={e} serverName={choice.name} fmtDate={fmtDate} when={unlockStatus(e.date, now, e.end, choice.timezone, region)} i18n={i18n} />
                     ))}
                   </li>
                 ))}
@@ -233,7 +236,7 @@ function EventCard({ e, serverName, fmtDate, when, i18n }: { e: Entry; serverNam
   const meta = e.type === "dungeon" ? tn("cal.dungeonRelease", difficulties.length) : e.meta;
   // A tag from the event data (e.g. "Outfit pack") stays as written; the built-in kinds are translated.
   const tag = e.major ? t("cal.tag.major") : e.tag ?? t(`cal.tag.${e.type}` as MessageKey);
-  const whenAt = t("cal.whenAt", { local: when.localAt, server: serverClockTime() });
+  const whenAt = t("cal.whenAt", { local: when.localAt, server: when.serverAt });
   return (
     <article className={`event event-${e.type}${e.major ? " major" : ""}`}>
       <header>

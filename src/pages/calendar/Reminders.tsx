@@ -12,13 +12,15 @@ interface Props {
   now: Date;
   /** Formats a time for the player (their server's time zone). */
   when: (d: Date) => string;
+  /** UTC hour of the server's daily reset (see resetRegion). */
+  resetHour?: number;
   /** When the next season starts on this server, and its number. */
   season: { at: Date; n: number } | null;
   /** The next thing to unlock on this server. */
   event: { at: Date; title: string; day: number } | null;
 }
 
-export function Reminders({ now, when, season, event }: Props) {
+export function Reminders({ now, when, season, event, resetHour = RESET_UTC_HOUR }: Props) {
   const { t, tn } = useT();
   const [saved, setSaved] = usePersistentState<{ kind: Kind; lead: number }>("sxs.reminders", { kind: "reset", lead: 30 });
   const kinds = (["reset", "season", "event"] as Kind[]).filter((k) => (k === "season" ? !!season : k === "event" ? !!event : true));
@@ -26,7 +28,7 @@ export function Reminders({ now, when, season, event }: Props) {
   const lead = LEADS.includes(saved.lead) ? saved.lead : 30;
 
   // The next reset far enough ahead to warn before it.
-  const reset = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), RESET_UTC_HOUR));
+  const reset = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), resetHour));
   while (reset.getTime() - lead * 60_000 <= now.getTime()) reset.setUTCDate(reset.getUTCDate() + 1);
 
   let body: { id: string; at: number; title: string; text: string; line: string; every?: number };

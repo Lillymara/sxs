@@ -31,13 +31,20 @@ export function loadServers(rows: ServerRow[]): Server[] {
   return rows.map(([name, opened, nexus, number, merges]) => ({ id: `${nexus}-${number}`, name, opened, nexus, number, merges }));
 }
 
-/** A YYYY-MM-DD date at the 13:00 UTC reset, or null if invalid. */
-export function parseDay(value: string): Date | null {
+/** A YYYY-MM-DD date at the reset (13:00 UTC, or another region's hour), or null if invalid. */
+export function parseDay(value: string, resetHour = RESET_UTC_HOUR): Date | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || "");
   if (!m) return null;
   const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
   const date = new Date(Date.UTC(y, mo - 1, d, RESET_UTC_HOUR));
-  return date.getUTCMonth() === mo - 1 && date.getUTCDate() === d ? date : null;
+  return date.getUTCMonth() === mo - 1 && date.getUTCDate() === d ? new Date(Date.UTC(y, mo - 1, d, resetHour)) : null;
+}
+
+/** The next daily reset after now, at a region's reset hour. */
+export function nextResetAfter(now: Date, resetHour = RESET_UTC_HOUR): Date {
+  const r = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), resetHour));
+  while (r <= now) r.setTime(r.getTime() + DAY);
+  return r;
 }
 
 export const dayDate = (day1: Date, day: number) => new Date(day1.getTime() + (day - 1) * DAY);
@@ -86,7 +93,7 @@ const RELATIVE_EVENTS = [...MILESTONES, ...weeklyEvents()]
 
 const PRIORITY: Record<EventType, number> = { season: 0, global: 1, dungeon: 2, feature: 3, weekly: 4 };
 
-export function buildEntries(day1: Date, server: Server | null): Entry[] {
+export function buildEntries(day1: Date, server: Server | null, resetHour = RESET_UTC_HOUR): Entry[] {
   const entries: Entry[] = RELATIVE_EVENTS.map((e) => {
     const date = dayDate(day1, e.day);
     const entry: Entry = { ...e, date, end: e.durationHours ? new Date(date.getTime() + e.durationHours * 3_600_000) : null, serverDay: e.day };
@@ -101,8 +108,8 @@ export function buildEntries(day1: Date, server: Server | null): Entry[] {
     return entry;
   });
   for (const g of GLOBAL_EVENTS) {
-    const date = parseDay(g.date)!;
-    entries.push({ ...g, date, end: parseDay(g.end), serverDay: serverDayAt(day1, date) });
+    const date = parseDay(g.date, resetHour)!;
+    entries.push({ ...g, date, end: parseDay(g.end, resetHour), serverDay: serverDayAt(day1, date) });
   }
   return entries.sort((a, b) => a.date.getTime() - b.date.getTime() || PRIORITY[a.type] - PRIORITY[b.type] || a.title.localeCompare(b.title));
 }

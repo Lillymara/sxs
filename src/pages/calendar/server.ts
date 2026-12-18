@@ -1,4 +1,5 @@
 import { parseDay } from "../../lib/calendar";
+import { resetRegion } from "../../data/calendar";
 
 /** The player's server, saved so the planner can use its season dates too. */
 export interface ServerChoice {
@@ -27,14 +28,14 @@ export const SERVER_SHIFT_DAYS: Record<string, number> = {
 };
 
 export function effectiveDay1(c: ServerChoice): Date | null {
-  const base = parseDay(c.day1);
+  const base = parseDay(c.day1, resetRegion(c.serverId).resetHour);
   const shift = (c.serverId && SERVER_SHIFT_DAYS[c.serverId]) || 0;
   return base ? new Date(base.getTime() + (c.offset + shift) * 86_400_000) : null;
 }
 
-/** The 13:00 UTC daily reset in local "HH:MM". */
-export function localResetTime(): string {
+/** The server's daily reset in local "HH:MM". */
+export function localResetTime(serverId = ""): string {
   const d = new Date();
-  d.setUTCHours(13, 0, 0, 0);
+  d.setUTCHours(resetRegion(serverId).resetHour, 0, 0, 0);
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }

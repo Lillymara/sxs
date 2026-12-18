@@ -3,8 +3,7 @@ import type { ReactNode } from "react";
 import { Icon, type IconName } from "../components/Icon";
 import { GameIcon } from "../components/GameIcon";
 import { hrefOf } from "../components/Nav";
-import { RESET_UTC_HOUR } from "../data/calendar";
-import { buildEntries } from "../lib/calendar";
+import { buildEntries, nextResetAfter } from "../lib/calendar";
 import { countdown, daysAway, localTime, unlockStatus } from "../lib/unlockTime";
 import { rich, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
@@ -57,17 +56,12 @@ interface Props {
     /** Display time zone from the calendar settings ("" = the device's). */
     timezone: string;
     seasonDays: number | null;
+    /** UTC hour of the server's daily reset (see resetRegion). */
+    resetHour: number;
   } | null;
   now: Date;
 }
 
-/** Time until the next 13:00 UTC daily reset. */
-function nextReset(now: Date) {
-  const r = new Date(now);
-  r.setUTCHours(RESET_UTC_HOUR, 0, 0, 0);
-  if (r <= now) r.setTime(r.getTime() + DAY);
-  return r;
-}
 
 type T = ReturnType<typeof useT>;
 const shortDate = (d: Date, locale: string) => d.toLocaleDateString(locale, { weekday: "short", month: "short", day: "numeric" });
@@ -106,11 +100,11 @@ export function HomePage({ tiles, level, outcome, plan, server, now }: Props) {
   const i18n = useT();
   const { t, locale } = i18n;
   const next = outcome?.ok ? outcome.result : null;
-  const reset = nextReset(now);
+  const reset = nextResetAfter(now, server?.resetHour);
   const resetHours = (reset.getTime() - now.getTime()) / 3_600_000;
   const seasonLeft = server?.seasonEnds ? Math.max(0, (server.seasonEnds.getTime() - now.getTime()) / 3_600_000) : null;
   const upcoming = server
-    ? buildEntries(server.day1, null)
+    ? buildEntries(server.day1, null, server.resetHour)
         .filter((e) => (e.end ?? new Date(e.date.getTime() + DAY)) > now && e.date.getTime() - now.getTime() < 21 * DAY)
         .slice(0, 5)
     : [];

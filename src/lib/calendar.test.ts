@@ -51,3 +51,15 @@ describe("server calendar", () => {
     }
   });
 });
+
+describe("SEA reset", () => {
+  it("resets at 6:00 AM UTC+7, 23:00 UTC the day before", async () => {
+    const { resetRegion } = await import("../data/calendar");
+    const { nextResetAfter, parseDay } = await import("./calendar");
+    const sea = resetRegion("SEA 8-1");
+    expect(parseDay("2026-11-30", sea.resetHour)?.toISOString()).toBe("2026-11-29T23:00:00.000Z");
+    expect(nextResetAfter(new Date("2026-12-17T23:30:00Z"), sea.resetHour).toISOString()).toBe("2026-12-18T23:00:00.000Z");
+    expect(nextResetAfter(new Date("2026-12-17T22:30:00Z"), sea.resetHour).toISOString()).toBe("2026-12-17T23:00:00.000Z");
+    expect(resetRegion("70008-1").resetHour).toBe(13);
+  });
+});

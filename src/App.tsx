@@ -6,9 +6,9 @@ import { Results } from "./components/Results";
 import { planSeason } from "./lib/planner/plan";
 import { usePersistentState } from "./lib/storage";
 import { calculate, getSeason, parseAmount as num } from "./lib/xp";
-import { seasonStatus } from "./lib/calendar";
+import { nextResetAfter, seasonStatus } from "./lib/calendar";
 import { getRule } from "./data/seasons";
-import { RESET_UTC_HOUR } from "./data/calendar";
+import { resetRegion } from "./data/calendar";
 import { DEFAULT_SERVER, effectiveDay1, localResetTime, type ServerChoice } from "./pages/calendar/server";
 import { DEFAULT_PLANNER, toPlannerInput, type PlannerForm, type TimeDefaults } from "./pages/planner/form";
 import { PlannerPage } from "./pages/planner/PlannerPage";
@@ -156,8 +156,7 @@ export default function App() {
   // EXP waiting in the Bed: yours as soon as you claim it, so it counts as hours of EXP right now.
   const rateNow = num(character.rate);
   const bedXpHours = rateNow > 0 ? Math.max(0, num(character.bedXp ?? "") || 0) / rateNow : 0;
-  const nextReset = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), RESET_UTC_HOUR));
-  if (nextReset <= now) nextReset.setUTCDate(nextReset.getUTCDate() + 1);
+  const nextReset = nextResetAfter(now, resetRegion(serverChoice.serverId).resetHour);
   // The reset shown in the saved server's time zone (or the device's).
   const resetLabel = (() => {
     try {
@@ -253,8 +252,8 @@ export default function App() {
     setCharacter((c) => ({ ...c, season: String(serverSeason) }));
   }, [serverSeason, syncedSeason, setSynced, setCharacter]);
   const timeDefaults: TimeDefaults = useMemo(
-    () => ({ seasonEnd: seasonEndTime !== undefined ? new Date(seasonEndTime) : null, resetTime: localResetTime() }),
-    [seasonEndTime],
+    () => ({ seasonEnd: seasonEndTime !== undefined ? new Date(seasonEndTime) : null, resetTime: localResetTime(serverChoice.serverId) }),
+    [seasonEndTime, serverChoice.serverId],
   );
 
   const plan = useMemo(() => {
@@ -357,6 +356,7 @@ export default function App() {
                 dayOfSeason: server.dayOfSeason,
                 timezone: serverChoice.timezone,
                 seasonDays: server.nextSeason ? server.nextSeason.start - server.season.start : null,
+                resetHour: resetRegion(serverChoice.serverId).resetHour,
               }
             }
           />
@@ -395,7 +395,7 @@ page in SIMPLE_PAGES ? (
               <>
                 {t("timer.resetNote")} <b>{resetLabel}</b>
                 {serverChoice.name ? <> ({serverChoice.name}).</> : <>. <a href="/calendar">{t("timer.pickServer")}</a> {t("timer.pickServerTail")}</>}
-                {" "}{t("timer.everyServer")}
+                {resetRegion(serverChoice.serverId).resetHour === 13 ? <>{" "}{t("timer.everyServer")}</> : null}
               </>
             }
           />
@@ -411,7 +411,7 @@ page in SIMPLE_PAGES ? (
             result={plan}
             now={now}
             defaults={timeDefaults}
-            server={server && { name: server.name, season: server.season.number, seasonEnds: server.seasonEnds }}
+            server={server && { name: server.name, season: server.season.number, seasonEnds: server.seasonEnds, resetUtc: resetRegion(serverChoice.serverId).utc }}
           />
           <p className="reset-row">
             <button type="button" className="link-button" onClick={clearPlanner}>

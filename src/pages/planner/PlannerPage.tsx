@@ -43,7 +43,7 @@ interface Props {
   now: Date;
   defaults: TimeDefaults;
   /** The player's server from the calendar, if set. */
-  server: { name: string; season: number; seasonEnds: Date | null } | null;
+  server: { name: string; season: number; seasonEnds: Date | null; resetUtc: string } | null;
 }
 
 const MATERIAL_LABELS: Record<Material, string> = {
@@ -317,7 +317,7 @@ export function PlannerPage({ character, onCharacterChange, form, onChange, onCl
                   label={tr("pl.dailyReset")}
                   value={form.resetTime || defaults.resetTime}
                   onChange={(v) => set("resetTime", v)}
-                  hint={form.resetTime ? undefined : tr("pl.resetHint")}
+                  hint={form.resetTime ? undefined : tr("pl.resetHint", { utc: server?.resetUtc ?? "13:00" })}
                 />
                 <Field label={tr("pl.boostHours")} value={form.boostHours} onChange={(v) => set("boostHours", v)} placeholder="2" />
               </div>
