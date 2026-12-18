@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { firstAmount } from "./backpack";
-import { cartValuesInOrder, cartRowCentres, parseGearBadges, classify, toEnglish, parseAvatarLevel, levelFromNeed, parseLevelShown, pickLevel, parseBed, parseCartValue, parseCharacterXp, parseProgression, parseSeason, type Word } from "./parse";
+import { parseCost, parseCostRow } from "./upgrade";
+import { cartValuesInOrder, cartRowCentres, parseGearBadges, classify, toEnglish, parseAvatarLevel, levelAmong, levelFromNeed, parseLevelShown, pickLevel, parseBed, parseCartValue, parseCharacterXp, parseProgression, parseSeason, type Word } from "./parse";
 
 const word = (text: string, x: number, y: number): Word => ({ text, bbox: { x0: x, y0: y, x1: x + 60, y1: y + 30 } });
 
@@ -206,5 +207,44 @@ describe("parseCharacterXp: German", () => {
     expect(parseCharacterXp("5.16M0./11,5\n")).toEqual({ xp: "5.16M", need: "11.5M" });
     expect(parseCharacterXp("5.16M/11.5M")).toEqual({ xp: "5.16M", need: "11.5M" });
     expect(parseCharacterXp("5.16M0./1 15")).toEqual({});
+  });
+});
+
+describe("levelAmong", () => {
+  it("picks the candidate shown on its own", () => {
+    expect(levelAmong("now 146 30  4.99M/11.5M", [145, 146])).toBe(146);
+    expect(levelAmong("1406 /- 30 516M/11.5M", [145, 146])).toBeUndefined();
+    expect(levelAmong("146 145", [145, 146])).toBeUndefined();
+    expect(levelAmong("146", [146])).toBeUndefined();
+  });
+});
+
+describe("parseProgression: loose points words", () => {
+  const at = (text: string, x: number, y: number): Word => ({ text, bbox: { x0: x - 20, y0: y - 10, x1: x + 20, y1: y + 10 } });
+  it("takes numbers whose points word misread", () => {
+    const words = [at("1643", 300, 100), at("pts", 360, 100), at("3330", 150, 300), at("pumas:", 210, 300), at("1750", 450, 300), at("puntss", 510, 300), at("6O8PkE,", 200, 500), at("2640", 400, 500), at("pts", 460, 500), at("414", 300, 700), at("Los", 360, 700)];
+    expect(parseProgression(words, 2, true)).toEqual({ character: 16.43, gear: 185, skill: 250, fantomon: 76, relic: 80 });
+  });
+});
+
+describe("parseProgression: pairs by width", () => {
+  const at = (text: string, x: number, y: number): Word => ({ text, bbox: { x0: x - 20, y0: y - 10, x1: x + 20, y1: y + 10 } });
+  it("knows the Fantomon and Relic pair when the rows above are missing", () => {
+    expect(parseProgression([at("2240pts", 330, 1450), at("4560pts", 740, 1450)], 1, false, 1189)).toEqual({ fantomon: 160, relic: 80 });
+  });
+});
+
+describe("parseCost: German T. read as 7", () => {
+  it("turns the 7. at an amount's end back into K", () => {
+    expect(parseCost("1.57./4.26K")).toMatchObject({ haveText: "1.5K", needText: "4.26K" });
+    expect(parseCost("1.23K/3.23K")).toMatchObject({ haveText: "1.23K", needText: "3.23K" });
+    expect(parseCost("1502/4680")).toMatchObject({ have: 1502, need: 4680 });
+  });
+});
+
+describe("parseCostRow", () => {
+  it("splits a row of touching plates at the slashes", () => {
+    expect(parseCostRow("1.5K/4.26K 58.8K/7.91K1.29M/24.6K").map((c) => `${c.haveText}/${c.needText}`)).toEqual(["1.5K/4.26K", "58.8K/7.91K", "1.29M/24.6K"]);
+    expect(parseCost("58.8K/4,96")).toBeUndefined();
   });
 });

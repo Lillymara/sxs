@@ -49,12 +49,21 @@ export function upgradeLevels(words: Word[]): { from?: number; to?: number } {
 
 /** "13.2K/2.78K" → have 13 200, need 2 780, plus each as shown (the rounding matters). */
 export function parseCost(text: string): { have: number; need: number; haveText: string; needText: string } | undefined {
-  const m = text.replace(/\s/g, "").replace(/[oO]/g, "0").match(/(\d[\d.,]*[KMB]?)\/(\d(?:[\d.,]*\d)?[KMB]?)/i);
+  // German "1,5 T./5 T." can read "1.57./57.": a 7 with a dot after it, at an amount's end, is the T.
+  const m = text.replace(/\s/g, "").replace(/[oO]/g, "0").replace(/(\d)7\.(?=\/|$|\D)/g, "$1K").match(/(\d[\d.,]*[KMB]?)\/(\d(?:[\d.,]*\d)?[KMB]?)/i);
   if (!m) return undefined;
   const have = parseAmount(m[1].toUpperCase()), need = parseAmount(m[2].toUpperCase());
-  return Number.isFinite(have) && Number.isFinite(need) && need > 0
+  // Under 1K the game shows whole numbers: "4,96" without its unit was cut off.
+  const cut = (t: string) => /[.,]/.test(t) && !/[KMB]$/i.test(t);
+  return Number.isFinite(have) && Number.isFinite(need) && need > 0 && !cut(m[1]) && !cut(m[2])
     ? { have, need, haveText: m[1].toUpperCase(), needText: m[2].toUpperCase() }
     : undefined;
+}
+
+/** Every "have/need" pair along a row of plates read as one line, in order. */
+export function parseCostRow(text: string): NonNullable<ReturnType<typeof parseCost>>[] {
+  const t = text.replace(/\s/g, "").replace(/[oO]/g, "0").replace(/(\d)7\.(?=\/|$|\D)/g, "$1K");
+  return [...t.matchAll(/\d[\d.,]*[KMB]?\/\d(?:[\d.,]*\d)?[KMB]?/gi)].map((m) => parseCost(m[0])).filter((c) => c !== undefined);
 }
 
 export interface Chip {
@@ -104,6 +113,22 @@ export function findChips(p: Pixels): Chip[] {
       }
     }
     const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+    // Long amounts (German, Portuguese) make the plates touch, joining the chips into one wide
+    // shape: split it at the light gaps between the round icons, above the plates.
+    if (cw > w * 0.25 && cw < w * 0.95 && ch > w * 0.1 && ch < w * 0.3) {
+      let run = -1;
+      for (let x = x0; x <= x1 + 1; x++) {
+        let col = 0;
+        if (x <= x1) for (let y = y0; y < y0 + ch * 0.65; y++) col += fg[y * w + x];
+        if (x <= x1 && col > 0) {
+          if (run < 0) run = x;
+        } else if (run >= 0) {
+          if (x - run >= w * 0.08 && x - run <= w * 0.25) chips.push({ x: run, y: y0, w: x - run, h: ch });
+          run = -1;
+        }
+      }
+      continue;
+    }
     // A chip is about a sixth of the screen wide, a little taller than wide, and mostly dark.
     if (cw < w * 0.1 || cw > w * 0.25 || ch < cw * 0.8 || ch > cw * 1.6 || n < cw * ch * 0.2) continue;
     chips.push({ x: x0, y: y0, w: cw, h: ch });

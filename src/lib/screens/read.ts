@@ -11,6 +11,8 @@ import {
   toEnglish,
   parseLevelShown,
   parseAvatarLevel,
+  levelAmong,
+  levelsFromNeed,
   pickLevel,
   parseBed,
   parseCartValue,
@@ -24,7 +26,7 @@ import {
 } from "./parse";
 import { BAG_ITEMS, THUMB, findIcons, findPlate, firstAmount, firstPillNumber, identify, trimNumber, whiteInk, type BagItem, type Ink } from "./backpack";
 import { parseAmount } from "../xp";
-import { findChips, iconColour, nearestItem, parseCost, plateInk, clearEdgeInk, upgradeItem, upgradeLevels, type CartItem } from "./upgrade";
+import { findChips, iconColour, nearestItem, parseCost, parseCostRow, plateInk, clearEdgeInk, upgradeItem, upgradeLevels, type CartItem } from "./upgrade";
 
 /** One Upgrade Cost chip: the material, and what you have and need, as numbers and as the game shows them. */
 import { readSkillSlots, type SkillsRead } from "./skills";
@@ -180,6 +182,40 @@ function masked(src: HTMLCanvasElement): HTMLCanvasElement {
     d[i] = d[i + 1] = d[i + 2] = v;
     d[i + 3] = 255;
   }
+  ctx2d(out).putImageData(img, 0, 0);
+  return out;
+}
+
+/**
+ * Black text on white for light grey text with a dark grey outline on a pale, tinted background (the
+ * Season 2 Progression points): keeps light uncoloured pixels only where a dark outline is close by,
+ * so white clouds and the pale background drop out.
+ */
+function outlinedText(src: HTMLCanvasElement): HTMLCanvasElement {
+  const { width: w, height: h } = src;
+  const img = ctx2d(src).getImageData(0, 0, w, h);
+  const d = img.data;
+  const dark = new Uint8Array(w * h), light = new Uint8Array(w * h);
+  for (let p = 0, i = 0; p < w * h; p++, i += 4) {
+    const lo = Math.min(d[i], d[i + 1], d[i + 2]), hi = Math.max(d[i], d[i + 1], d[i + 2]);
+    if (hi - lo < 16) {
+      if (hi < 120) dark[p] = 1;
+      else if (lo >= 170) light[p] = 1;
+    }
+  }
+  // Dark pixels spread 3 px each way (rows, then columns).
+  const r = 3, rows = new Uint8Array(w * h), near = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) if (dark[y * w + x]) for (let k = Math.max(0, x - r); k <= Math.min(w - 1, x + r); k++) rows[y * w + k] = 1;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) if (rows[y * w + x]) for (let k = Math.max(0, y - r); k <= Math.min(h - 1, y + r); k++) near[k * w + x] = 1;
+  for (let p = 0, i = 0; p < w * h; p++, i += 4) {
+    d[i] = d[i + 1] = d[i + 2] = light[p] && near[p] ? 0 : 255;
+    d[i + 3] = 255;
+  }
+  const out = newCanvas();
+  out.width = w;
+  out.height = h;
   ctx2d(out).putImageData(img, 0, 0);
   return out;
 }
@@ -699,29 +735,62 @@ async function readCosts(full: HTMLCanvasElement, lane: number): Promise<Upgrade
   const reader = await getDigitWorker("cost", lane);
   const all = pixels(full);
   const costs: UpgradeCost[] = [];
-  for (const chip of findChips(pixels(work))) {
+  const chips = findChips(pixels(work));
+  const mids = chips.map((c) => (c.x + c.w / 2) * s);
+  for (const [k, chip] of chips.entries()) {
     const box = { x: chip.x * s, y: chip.y * s, w: chip.w * s, h: chip.h * s };
     const item = nearestItem(iconColour(all, box));
+    // Long amounts ("58,8 T./12 T.", "1,29 Mio./12,6 T.") run wider than the chip: the plate reaches
+    // halfway to the next chip, and as far again past the end ones. Text cut at an edge is dropped.
+    const half = (chips.length > 1 ? (mids[chips.length - 1] - mids[0]) / (chips.length - 1) : box.w * 1.4) / 2;
+    const x0 = Math.max(0, Math.min(box.x, k > 0 ? (mids[k - 1] + mids[k]) / 2 : mids[k] - half * 1.2));
+    const x1 = Math.min(full.width, Math.max(box.x + box.w, k < chips.length - 1 ? (mids[k] + mids[k + 1]) / 2 : mids[k] + half * 1.2));
     // The plate is the chip's bottom quarter. Enlarge it on black, then keep the light text.
-    for (const share of [0.26, 0.22, 0.3]) {
+    // A plate longer than its share of the row: try again reaching a little into the next one's.
+    for (const [share, more] of [[0.26, 0], [0.22, 0], [0.3, 0], [0.26, 0.35]]) {
+      const ax = Math.max(0, x0 - half * more), pw = Math.min(full.width, x1 + half * more) - ax;
       const ph = box.h * share, pad = 12;
       const big = newCanvas();
-      big.width = Math.round(box.w * 2) + pad * 2;
+      big.width = Math.round(pw * 2) + pad * 2;
       big.height = Math.round(ph * 2) + pad * 2;
       const ctx = ctx2d(big);
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, big.width, big.height);
       ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(full, box.x, box.y + box.h - ph, box.w, ph, pad, pad, box.w * 2, ph * 2);
+      ctx.drawImage(full, ax, box.y + box.h - ph, pw, ph, pad, pad, pw * 2, ph * 2);
       const img = ctx.getImageData(0, 0, big.width, big.height);
-      img.data.set(clearEdgeInk(plateInk(img), { x: pad, y: pad, w: box.w * 2, h: ph * 2 }).data);
+      img.data.set(clearEdgeInk(plateInk(img), { x: pad, y: pad, w: pw * 2, h: ph * 2 }).data);
       ctx.putImageData(img, 0, 0);
-      const cost = parseCost(toEnglish((await reader.recognize(big)).data.text));
-      if (cost) {
+      const raw = (await reader.recognize(big)).data.text;
+      const cost = parseCost(toEnglish(raw));
+      // Ending on a comma, the amount was cut off ("58,8 T./7,").
+      if (cost && !/,\s*$/.test(raw)) {
         costs.push({ item, ...cost });
         break;
       }
     }
+  }
+  // A plate that didn't read: read the whole row at once and split it at the slashes. Long amounts
+  // (German, Portuguese) run past their chip into the next plate, where cutting per chip breaks them.
+  if (costs.length < chips.length && chips.length > 1) {
+    const box = { y: chips[0].y * s, h: chips[0].h * s };
+    const half = (mids[chips.length - 1] - mids[0]) / (chips.length - 1) / 2;
+    const x0 = Math.max(0, mids[0] - half * 1.3), pw = Math.min(full.width, mids[chips.length - 1] + half * 1.3) - x0;
+    const ph = box.h * 0.26, pad = 12;
+    const big = newCanvas();
+    big.width = Math.round(pw * 2) + pad * 2;
+    big.height = Math.round(ph * 2) + pad * 2;
+    const ctx = ctx2d(big);
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, big.width, big.height);
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(full, x0, box.y + box.h - ph, pw, ph, pad, pad, pw * 2, ph * 2);
+    const img = ctx.getImageData(0, 0, big.width, big.height);
+    img.data.set(clearEdgeInk(plateInk(img), { x: pad, y: pad, w: pw * 2, h: ph * 2 }).data);
+    ctx.putImageData(img, 0, 0);
+    const rawRow = (await reader.recognize(big)).data.text;
+    const row = parseCostRow(toEnglish(rawRow));
+    if (row.length === chips.length) return row.map((c, k) => ({ item: nearestItem(iconColour(all, { x: chips[k].x * s, y: chips[k].y * s, w: chips[k].w * s, h: chips[k].h * s })), ...c }));
   }
   return costs;
 }
@@ -852,6 +921,8 @@ async function readOne(file: File, seasonHint: number, lane: number): Promise<Sc
     if (close.need) xp = close;
     Object.assign(out, xp);
     out.levelSeen = parseLevelShown(plain.text, xp.need) ?? parseLevelShown(sharp.text, xp.need) ?? (await readLevelClose(file, canvas, plain.words, lane, xp.need)) ?? parseAvatarLevel(plain.text, xp.need) ?? parseAvatarLevel(sharp.text, xp.need);
+    // The big number didn't read: when the EXP fits two levels, the one seen on the screen.
+    out.levelSeen ??= xp.need ? levelAmong(text, levelsFromNeed(seasonHint, xp.need)) : undefined;
     const level = pickLevel(seasonHint, xp.need, out.levelSeen);
     if (level) out.level = level;
     out.gear = await readGear(file, lane);
@@ -860,9 +931,17 @@ async function readOne(file: File, seasonHint: number, lane: number): Promise<Sc
   if (kind === "progression") {
     out.season = parseSeason(text);
     const season = out.season ?? seasonHint;
-    const a = parseProgression(sharp.words, season);
-    const b = parseProgression(plain.words, season);
+    const a = parseProgression(sharp.words, season, false, canvas.width);
+    const b = parseProgression(plain.words, season, false, canvas.width);
     out.levels = { ...b, ...Object.fromEntries(Object.entries(a).filter(([, v]) => v !== undefined)) };
+    // Season 2's points are outlined grey on a pale background: read them again cleaned up for that.
+    if (Object.values(out.levels).filter((v) => v !== undefined).length < 5) {
+      // On a Chinese screen 分 reads as digits with the English reader.
+      const reader = zhLane[lane] ? await langPage("chi_sim+eng", lane * 2 + 1) : two;
+      const ow = (await recognize(reader, outlinedText(canvas))).words;
+      const c = parseProgression(ow, season, true, canvas.width);
+      out.levels = { ...Object.fromEntries(Object.entries(c).filter(([, v]) => v !== undefined)), ...Object.fromEntries(Object.entries(out.levels).filter(([, v]) => v !== undefined)) };
+    }
   }
 
   if (kind === "cart") {

@@ -333,6 +333,16 @@ export function parseLevelShown(text: string, need?: string): number | undefined
 }
 
 /**
+ * When the EXP figure fits more than one level (11.5M is both 145 and 146), the one of them that shows
+ * up as a number of its own somewhere on the screen ("146 30" where "146/130" lost its slash).
+ */
+export function levelAmong(text: string, candidates: number[]): number | undefined {
+  if (candidates.length < 2) return undefined;
+  const found = candidates.filter((c) => new RegExp(`(?<![\\d.,])${c}(?![\\d.,]|[KMB])`).test(text));
+  return found.length === 1 ? found[0] : undefined;
+}
+
+/**
  * The level on the Character screen's avatar badge ("Lv. 243"), small but plain text that reads more
  * reliably than the big outlined number. With an EXP figure, only a level that figure fits in some season.
  */
@@ -379,11 +389,19 @@ export interface SeasonLevels {
  * and right; Fantomon and Relic at the bottom, left and right. Each total must divide by the
  * system's points per level, which also confirms the read.
  */
-export function parseProgression(words: Word[], season: number): SeasonLevels {
+export function parseProgression(words: Word[], season: number, loose = false, width?: number): SeasonLevels {
   const rule = getRule(season);
   if (!rule) return {};
   const pts: { value: number; x: number; y: number }[] = [];
   words.forEach((w, i) => {
+    // `loose`: the points word itself misread ("3330 pumas", "608Pkt,", "1843 ou."): a number whose
+    // next letters start like pts, puntos, pontos, points, Pkt. or оч. ("ou").
+    if (loose) {
+      const m = w.text.replace(/(?<=\d)[Oo](?=\d)/g, "0").match(/^(\d{3,5})(?![.,]\d)(\D.*)?$/);
+      const after = m && (m[2] && /[a-z]/i.test(m[2]) ? m[2] : words[i + 1]?.text);
+      if (m && after && /^\W{0,2}(p|ou|0u|оч|分)/i.test(after)) pts.push({ value: Number(m[1]), x: midX(w), y: midY(w) });
+      return;
+    }
     if (!/^pts/i.test(w.text) && !/\dpts\W*$/i.test(w.text)) return;
     const own = w.text.match(/^(\d+)pts\W*$/i);
     const prev = words[i - 1];
@@ -404,17 +422,22 @@ export function parseProgression(words: Word[], season: number): SeasonLevels {
   const fit = (value: number | undefined, weight: number) =>
     value !== undefined && value % weight === 0 ? value / weight : undefined;
   const w = rule.weights;
-  const charRow = rows.find((r) => r.length === 1);
+  // Character is the top row on its own; with its points unread, a lone lower row isn't it.
+  const charRow = rows[0]?.length === 1 ? rows[0] : undefined;
   const pairs = rows.filter((r) => r.length === 2);
   if (charRow) out.character = charRow[0].value / w.character;
-  if (pairs[0]) {
-    out.gear = fit(pairs[0][0].value, w.gear);
-    out.skill = fit(pairs[0][1].value, w.skill);
-  }
-  if (pairs[1]) {
-    out.fantomon = fit(pairs[1][0].value, w.fantomon);
-    out.relic = fit(pairs[1][1].value, w.relic);
-  }
+  // With the screen's width, a pair tells itself apart: Gear and Skill sit about half the width
+  // apart, Fantomon and Relic about a third. Without it, the upper pair is Gear and Skill.
+  const wide = (r: typeof pts, k: number) => (width ? r[1].x - r[0].x > width * 0.42 : k === 0);
+  pairs.forEach((r, k) => {
+    if (wide(r, k)) {
+      out.gear ??= fit(r[0].value, w.gear);
+      out.skill ??= fit(r[1].value, w.skill);
+    } else {
+      out.fantomon ??= fit(r[0].value, w.fantomon);
+      out.relic ??= fit(r[1].value, w.relic);
+    }
+  });
   return out;
 }
 
