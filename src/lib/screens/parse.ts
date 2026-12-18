@@ -51,7 +51,8 @@ const ITEMS: [RegExp, string][] = [
   [/\bpierre\b/gi, "Stone"],
   [/\bminerale?s?\s+brutos?\b/gi, "Raw Ore"],
   [/\bmin[ée]rio\s+bruto\b/giu, "Raw Ore"],
-  [/\bess[êe]ncia\s+de\s+batalha\b/giu, "Battle Essence"],
+  // "Essência" often reads "Esséncia".
+  [/\bess[êée]ncia\s+de\s+batalha\b/giu, "Battle Essence"],
   [/\bareia\s+crono\b/gi, "Chrono Sand"],
   [/\b(?:guloseimas?|petiscos)\b/gi, "Treats"],
   [/\bmoeda\b/gi, "Rolla"],

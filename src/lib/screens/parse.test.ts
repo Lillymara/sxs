@@ -290,3 +290,9 @@ describe("German misreads", () => {
     expect(boldCommas({ width: w, height: h, data }).commas).toEqual([11]);
   });
 });
+
+describe("Portuguese misreads", () => {
+  it("reads Essência misread as Esséncia", () => {
+    expect(toEnglish("Esséncia de Batalha/H 1,69 mil")).toContain("Battle Essence/Hr");
+  });
+});

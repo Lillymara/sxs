@@ -456,7 +456,25 @@ async function readGear(file: File, lane: number): Promise<number[] | undefined>
   const band = await gearBand(file);
   const badges = await recognize(await getDigitWorker("gearBadges", lane), band);
   const complete = parseGearBadges(badges.words);
-  if (complete) return complete;
+  if (complete) {
+    // A badge's last digit can drop ("+250" read "+25"): read a two-digit badge again on its own, enlarged.
+    const slot = await getDigitWorker("gearBadges", lane);
+    for (const w of badges.words.filter((w) => /^\+[1-9]\d$/.test(w.text))) {
+      const { x0, y0, x1, y1 } = w.bbox, h = y1 - y0;
+      const badge = crop(band, x0 - h * 0.5, y0 - h * 0.8, x1 + h * 1.2, y1 + h * 0.8);
+      const big = newCanvas();
+      big.width = badge.width * 2 + 24;
+      big.height = badge.height * 2 + 24;
+      const ctx = ctx2d(big);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, big.width, big.height);
+      ctx.drawImage(badge, 12, 12, badge.width * 2, badge.height * 2);
+      const again = (await slot.recognize(big)).data.text.trim().match(/^\+?\s*([1-9]\d{2})$/);
+      const k = complete.indexOf(Number(w.text.slice(1)));
+      if (again && k >= 0 && again[1].startsWith(w.text.slice(1))) complete[k] = Number(again[1]);
+    }
+    return complete;
+  }
   // White badge digits (some screens): read again keeping white text too.
   const whiteBand = await gearBand(file, true);
   const whiteRead = parseGearBadges((await recognize(await getDigitWorker("gearBadges", lane), whiteBand)).words, true);
@@ -679,7 +697,7 @@ async function readBackpack(full: HTMLCanvasElement, lane: number): Promise<Pick
     bctx.drawImage(plateCanvas, 0, 0, big.width, big.height);
     const number = trimNumber(whiteInk(pixels(big)));
     if (!number) continue;
-    const text = (await readAmount(counter, inkCanvas(number), lane)).replace(/\s/g, "");
+    const text = toEnglish(await readAmount(counter, inkCanvas(number), lane)).replace(/\s/g, "");
     const value = parseAmount(text);
     if (Number.isFinite(value)) bag[item] = value;
   }
@@ -687,7 +705,10 @@ async function readBackpack(full: HTMLCanvasElement, lane: number): Promise<Pick
   return { bag, rola };
 }
 
-/** Reads an amount (black on white). With decimal commas ("3,01 T."), first makes them bolder and puts back any the reader skips. */
+/**
+ * Reads an amount (black on white), as the screen writes it ("3,01 T."): pass it through toEnglish.
+ * With decimal commas, first makes them bolder and puts back any the reader skips.
+ */
 async function readAmount(reader: Worker, canvas: HTMLCanvasElement, lane: number): Promise<string> {
   if (!wordyNumbers[lane] || zhLane[lane]) return (await reader.recognize(canvas)).data.text;
   const c = ctx2d(canvas), img = c.getImageData(0, 0, canvas.width, canvas.height);
@@ -696,7 +717,7 @@ async function readAmount(reader: Worker, canvas: HTMLCanvasElement, lane: numbe
   c.putImageData(img, 0, 0);
   const { data } = await reader.recognize(canvas, {}, { blocks: true, text: true });
   const symbols = (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines.flatMap((l) => l.words.flatMap((w) => w.symbols))));
-  return symbols.length ? toEnglish(symbolText(symbols, bold.commas, (b) => tShaped(bold, b))) : data.text;
+  return symbols.length ? symbolText(symbols, bold.commas, (b) => tShaped(bold, b)) : data.text;
 }
 
 /**
@@ -789,7 +810,10 @@ async function readCosts(full: HTMLCanvasElement, lane: number): Promise<Upgrade
       ctx.putImageData(img, 0, 0);
       const raw = await readAmount(reader, big, lane);
       cutLeft ||= /^\s*[.,]/.test(raw);
-      const cost = parseCost(toEnglish(raw));
+      // Portuguese "3,23 mil" ends under the next plate, and the game shows "3,23 mi" or "3,23 m".
+      // shortcut: a need in millions (mi) on a chip before the last reads as thousands; check the have/need sizes if that turns up.
+      const cutMil = k < chips.length - 1 && /\/\s*\d[\d.,]*\s*mi?\s*$/.test(raw);
+      const cost = parseCost(toEnglish(cutMil ? raw.replace(/mi?\s*$/, "mil") : raw));
       // Ending on a comma, the amount was cut off ("58,8 T./7,").
       if (cost && !/,\s*$/.test(raw)) {
         costs.push({ item, ...cost });
