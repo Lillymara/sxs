@@ -12,6 +12,7 @@ export const LANGS = [
   { code: "ru", name: "Русский" },
   { code: "de", name: "Deutsch" },
   { code: "fr", name: "Français" },
+  { code: "zh", name: "简体中文" },
 ] as const;
 export type Lang = (typeof LANGS)[number]["code"];
 
@@ -22,6 +23,7 @@ const LOADERS: Record<Exclude<Lang, "en">, () => Promise<{ default: Messages }>>
   ru: () => import("./ru"),
   de: () => import("./de"),
   fr: () => import("./fr"),
+  zh: () => import("./zh"),
 };
 
 const isLang = (x: unknown): x is Lang => LANGS.some((l) => l.code === x);

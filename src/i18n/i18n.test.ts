@@ -5,9 +5,10 @@ import es from "./es";
 import fr from "./fr";
 import pt from "./pt";
 import ru from "./ru";
+import zh from "./zh";
 import { detectLang, fill, translator } from "./index";
 
-const LANGS = { es, pt, ru, de, fr };
+const LANGS = { es, pt, ru, de, fr, zh };
 const base = (k: string) => k.replace(/_(zero|one|two|few|many|other)$/, "");
 
 describe("translations", () => {
