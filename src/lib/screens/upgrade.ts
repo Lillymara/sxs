@@ -49,7 +49,7 @@ export function upgradeLevels(words: Word[]): { from?: number; to?: number } {
 
 /** "13.2K/2.78K" → have 13 200, need 2 780, plus each as shown (the rounding matters). */
 export function parseCost(text: string): { have: number; need: number; haveText: string; needText: string } | undefined {
-  const m = text.replace(/\s/g, "").replace(/[oO]/g, "0").match(/(\d[\d.,]*[KMB]?)\/(\d[\d.,]*[KMB]?)/i);
+  const m = text.replace(/\s/g, "").replace(/[oO]/g, "0").match(/(\d[\d.,]*[KMB]?)\/(\d(?:[\d.,]*\d)?[KMB]?)/i);
   if (!m) return undefined;
   const have = parseAmount(m[1].toUpperCase()), need = parseAmount(m[2].toUpperCase());
   return Number.isFinite(have) && Number.isFinite(need) && need > 0

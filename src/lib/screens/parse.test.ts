@@ -187,3 +187,24 @@ describe("avatar level badge", () => {
     expect(parseAvatarLevel("Lv. 189", "3.54M")).toBeUndefined();
   });
 });
+
+describe("toEnglish: Chinese", () => {
+  it("turns 万 amounts into the English game's 3 figures", () => {
+    expect(toEnglish("499万/1159万")).toBe("4.99M/11.5M");
+    expect(toEnglish("5.88万 129万 2.17万 46.9万 1502")).toBe("58.8K 1.29M 21.7K 469K 1502");
+  });
+  it("reads the screens' words", () => {
+    expect(classify(toEnglish("攻 击 防御 速度 生命\n88.4万 98.6万"))).toBe("character");
+    expect(classify(toEnglish("经验每小时产量 58.3万"))).toBe("bed");
+    expect(toEnglish("角色赛季等级 3206分")).toContain("Season Character Level");
+    expect(classify(toEnglish("家具升级 罗拉每小时产量 1.3万"))).toBe("upgrade");
+  });
+});
+
+describe("parseCharacterXp: German", () => {
+  it("takes the first unit when the second is cut off", () => {
+    expect(parseCharacterXp("5.16M0./11,5\n")).toEqual({ xp: "5.16M", need: "11.5M" });
+    expect(parseCharacterXp("5.16M/11.5M")).toEqual({ xp: "5.16M", need: "11.5M" });
+    expect(parseCharacterXp("5.16M0./1 15")).toEqual({});
+  });
+});

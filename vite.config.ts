@@ -6,7 +6,7 @@ import react from "@vitejs/plugin-react";
 
 /**
  * The text reader's files, served from this site instead of a CDN: its worker, its engine (with and
- * without SIMD) and the English and Russian models. They go in public/tesseract/<versions>/ (not in git), so a
+ * without SIMD) and the English, Russian and Chinese models. They go in public/tesseract/<versions>/ (not in git), so a
  * new version gets a new address and browsers keep the old files until then.
  */
 const version = (pkg: string) => JSON.parse(readFileSync(`node_modules/${pkg}/package.json`, "utf8")).version as string;
@@ -27,6 +27,7 @@ function readerFiles(): Plugin {
         ["node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js", "tesseract-core-lstm.wasm.js"],
         ["node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz", "eng.traineddata.gz"],
         ["node_modules/@tesseract.js-data/rus/4.0.0_best_int/rus.traineddata.gz", "rus.traineddata.gz"],
+        ["node_modules/@tesseract.js-data/chi_sim/4.0.0_best_int/chi_sim.traineddata.gz", "chi_sim.traineddata.gz"],
       ];
       for (const [from, to] of files) if (!existsSync(join(out, to))) copyFileSync(from, join(out, to));
     },

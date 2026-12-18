@@ -13,7 +13,7 @@ export type ScreenKind = "bed" | "cart" | "progression" | "character" | "backpac
 /**
  * A Portuguese, Spanish, French, German or Russian game screen's text in the English words and numbers the readers know
  * ("Nível" → "Level", "Madera/h" → "Wood/Hr", "80,5 mi" → "80.5M", "1,69K" → "1.69K"). English
- * passes through unchanged. Spanish, Portuguese, French, German and Russian: every screen.
+ * passes through unchanged. Spanish, Portuguese, French, German, Russian and Chinese: every screen.
  */
 const SEASON_LEVEL: [RegExp, string][] = [
   [/personaje|personagem/, "Character"],
@@ -100,8 +100,55 @@ function fromRussian(text: string): string {
   return t;
 }
 
+// Chinese: no spaces between words, and amounts in 万 (10,000) and 亿 (100 million).
+const ZH_SEASON: [string, string][] = [["角色", "Character"], ["装备", "Gear"], ["技能", "Skill"], ["幻兽", "Fantomon"], ["古遗物", "Relic"]];
+const ZH: [RegExp, string][] = [
+  [/粗炼石/g, " Raw Ore "],
+  [/历战精华/g, " Battle Essence "],
+  [/时之砂/g, " Chrono Sand "],
+  [/冻干/g, " Treats "],
+  [/罗拉/g, " Rolla "],
+  [/木材|木头/g, " Wood "],
+  [/石头|石块/g, " Stone "],
+  [/家具升级/g, " Furniture Upgrade "],
+  [/经验每小时产量/g, " EXP/Hr "],
+  [/经验基准产量/g, " Base EXP Yield "],
+  [/产出进度/g, " Yield Progress "],
+  [/每小时产量/g, "/Hr "],
+  [/基准产量/g, " Yield "],
+  [/储量/g, " Reserve "],
+  [/\/\s*小时/g, "/h "],
+  [/小推车/g, " Cart "],
+  [/一键领取/g, " Claim All "],
+  [/快捷领取/g, " Quick Claim "],
+  [/攻击/g, " ATK "],
+  [/防御/g, " DEF "],
+  [/速度/g, " SPD "],
+  [/生命/g, " HP "],
+];
+/** 3 figures, cut not rounded, as the English game shows them: 1159万 → 11.5M. */
+function shortAmount(v: number): string {
+  const [div, unit] = v >= 1e9 ? [1e9, "B"] : v >= 1e6 ? [1e6, "M"] : v >= 1e3 ? [1e3, "K"] : [1, ""];
+  const x = v / div;
+  const places = Math.max(0, 3 - String(Math.floor(x)).length);
+  return `${(Math.floor(x * 10 ** places + 1e-9) / 10 ** places).toString()}${unit}`;
+}
+function fromChinese(text: string): string {
+  let t = text
+    .replace(/([\u4e00-\u9fff])\s+(?=[\u4e00-\u9fff])/g, "$1")
+    .replace(/(\d[\d.]*)\s*(万|亿)/g, (_, n: string, u: string) => shortAmount(Number(n) * (u === "万" ? 1e4 : 1e8)))
+    // The second character often misreads ("幻曾").
+    .replace(/(角.|装.|技.|幻.|古遗.)总?赛季(?:等级|强化)/g, (_, what: string) => ` Season ${ZH_SEASON.find(([k]) => k[0] === what[0])![1]} Level `)
+    .replace(/(\d)\s*分/g, "$1 pts ")
+    .replace(/(\d{1,3})\s*级/g, " Lv.$1 ")
+    .replace(/等级/g, " Level ");
+  for (const [re, en] of ZH) t = t.replace(re, en);
+  return t.trim();
+}
+
 export function toEnglish(text: string): string {
-  let t = (/[а-яё]/i.test(text) ? fromRussian(text) : text)
+  let t = /[\u4e00-\u9fff]/.test(text) ? fromChinese(text) : text;
+  t = (/[а-яё]/i.test(t) ? fromRussian(t) : t)
     .replace(/(\d[\d.,]*)\s*(mil|mi|bi)\b/gi, (_, n: string, u: string) =>
       // Portuguese writes 80,5 (a dot only separates thousands); a misread 80.5 is left alone.
       `${n.includes(",") ? n.replace(/\./g, "").replace(",", ".") : n}${{ mil: "K", mi: "M", bi: "B" }[u.toLowerCase() as "mil"]}`)
@@ -109,8 +156,8 @@ export function toEnglish(text: string): string {
     .replace(/(\d),\.(?=\d)/g, "$1.")
     // German writes "884 T." and "4,75 Mio.", and "/Std." for per hour.
     .replace(/(\d)\s*T\./g, "$1K")
-    .replace(/(\d)\s*Mio\./g, "$1M")
-    .replace(/(\d)\s*Mrd\./g, "$1B")
+    .replace(/(\d)\s*Mi[o0]\.?/g, "$1M")
+    .replace(/(\d)\s*Mrd\.?/g, "$1B")
     .replace(/\/\s*[S5]\s*td[.:!}]?/g, "/h")
     .replace(/\bPkt\./g, "pts")
     .replace(/\bsaison-(\p{L}+?)-?level\b/giu, (m, what: string) => {
@@ -218,6 +265,9 @@ export function parseCharacterXp(text: string): { xp?: string; need?: string } {
     const need = m[2].replace(/\s/g, "");
     if (Number.isFinite(parseAmount(need))) return { xp: m[1].replace(/\s/g, ""), need };
   }
+  // German "5,16 Mio./11,5" can lose the second unit at the crop's edge: it is the first one's.
+  const m = text.match(/(\d[\d.]*)\s*([KMB])\S{0,3}\s*\/\s*(\d+(?:[.,]\d{1,2})?)(?![\d.,])/i);
+  if (m && Number(m[3].replace(",", ".")) > Number(m[1])) return { xp: m[1] + m[2].toUpperCase(), need: m[3].replace(",", ".") + m[2].toUpperCase() };
   return {};
 }
 

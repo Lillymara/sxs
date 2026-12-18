@@ -35,7 +35,10 @@ async function run() {
     return;
   }
   const results: Row[] = [];
+  // ?lang=zh,de runs only those folders.
+  const only = new URLSearchParams(location.search).get("lang")?.split(",");
   for (const { lang, files, expected } of list) {
+    if (only && !only.includes(lang)) continue;
     for (const file of files) {
       status.textContent = `Reading ${results.length + 1} of ${total}: ${lang}/${file}`;
       const want = expected[file];
