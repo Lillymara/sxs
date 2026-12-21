@@ -852,19 +852,44 @@ async function readCosts(full: HTMLCanvasElement, lane: number): Promise<Upgrade
 }
 
 /** `seasonHint` turns EXP into a level when the screenshot set has no season screen. */
+/** The readers tried, in order, on a screen the English pass doesn't recognise. */
+const OTHER_READERS = ["rus+eng", "chi_sim+eng"];
+/** The reader that last recognised a game screen in this browser ("eng" for every Latin-letter language). */
+const GAME_READER_KEY = "sxs.gameReader";
+function gameReader(): string | null {
+  try {
+    return localStorage.getItem(GAME_READER_KEY);
+  } catch {
+    return null;
+  }
+}
+function rememberGameReader(lang: string) {
+  try {
+    localStorage.setItem(GAME_READER_KEY, lang);
+  } catch {
+    /* storage off: every reader is tried each time */
+  }
+}
+
 let active = 0;
 /**
  * Reads one screenshot. `lane` (0 or 1) picks which readers to use, so two screenshots can be read
- * at the same time, one in each lane.
+ * at the same time, one in each lane. `live`: it's the player's own game screen, from the app.
  */
-export async function readScreenshot(file: File, seasonHint: number, lane = 0, seen?: SeenText): Promise<ScreenRead> {
+export async function readScreenshot(file: File, seasonHint: number, lane = 0, seen?: SeenText, live = false): Promise<ScreenRead> {
   active++;
   try {
     if (seen) {
       const skills = await skillsFromSeen(file, seen);
       if (skills) return skills;
     }
-    return await readOne(file, seasonHint, Math.min(LANES - 1, Math.max(0, lane)));
+    const l = Math.min(LANES - 1, Math.max(0, lane));
+    // Trying every language makes a read several times slower, so try only the game's own. A picked
+    // screenshot that still isn't recognised gets them all: the game's language may have changed.
+    const known = gameReader();
+    if (!known) return await readOne(file, seasonHint, l, OTHER_READERS);
+    const read = await readOne(file, seasonHint, l, OTHER_READERS.filter((x) => x === known));
+    return read.kind === "unknown" && !live ? await readOne(file, seasonHint, l, OTHER_READERS) : read;
   } catch (e) {
     if (e instanceof ReadError) throw e;
     // A canvas the browser couldn't make shows up as a failed draw or a missing image.
@@ -895,7 +920,7 @@ async function skillsFromSeen(file: File, seen: SeenText): Promise<ScreenRead | 
   return { file: file.name, kind: "skills", skillSlots };
 }
 
-async function readOne(file: File, seasonHint: number, lane: number): Promise<ScreenRead> {
+async function readOne(file: File, seasonHint: number, lane: number, others: string[]): Promise<ScreenRead> {
   const [worker, two] = await Promise.all([page(lane * 2), page(lane * 2 + 1)]);
   const canvas = await loadCanvas(file);
   const sharpCanvas = masked(canvas);
@@ -905,9 +930,10 @@ async function readOne(file: File, seasonHint: number, lane: number): Promise<Sc
   wordyNumbers[lane] = WORDY.test(`${plain.raw}\n${sharp.raw}`);
   zhLane[lane] = false;
   let kind = classify(text);
+  if (kind !== "unknown") rememberGameReader("eng");
   let chiRaw = "";
   // Nothing English on it: maybe the game is in Russian or Chinese. Read it again with those readers.
-  for (const lang of ["rus+eng", "chi_sim+eng"]) {
+  for (const lang of others) {
     if (kind !== "unknown") break;
     const [r1, r2] = await Promise.all([langPage(lang, lane * 2), langPage(lang, lane * 2 + 1)]);
     const [rp, rs] = await Promise.all([recognize(r1, canvas), recognize(r2, sharpCanvas)]);
@@ -915,6 +941,7 @@ async function readOne(file: File, seasonHint: number, lane: number): Promise<Sc
     if (lang.startsWith("chi")) chiRaw = `${rp.raw}\n${rs.raw}`;
     if (classify(rtext) !== "unknown") {
       [plain, sharp, text, kind] = [rp, rs, rtext, classify(rtext)];
+      rememberGameReader(lang);
       if (lang.startsWith("chi")) zhLane[lane] = wordyNumbers[lane] = true;
     } else if (import.meta.env.DEV) (globalThis as { __langText?: Record<string, string> }).__langText = { ...(globalThis as { __langText?: Record<string, string> }).__langText, [`${file.name} ${lang}`]: `${text}\n----\n${rtext}` };
   }

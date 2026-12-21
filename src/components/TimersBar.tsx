@@ -75,7 +75,7 @@ export function TimersBar({ level, now, season, onLevelRead, onExit }: Props) {
       if (!shot.image) return setStatus("failed");
       try {
         const { readScreenshot } = await import("../lib/screens/read");
-        const r = await readScreenshot(dataUrlFile(shot.image, "game-screen"), latest.current.season);
+        const r = await readScreenshot(dataUrlFile(shot.image, "game-screen"), latest.current.season, 0, undefined, true);
         if (r.kind === "cart" || r.kind === "upgrade") {
           setPlan((p) => applyCartRead(p, r, Date.now()));
           setStatus("updatedCart");

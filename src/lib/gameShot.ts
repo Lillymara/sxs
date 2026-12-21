@@ -22,7 +22,7 @@ export function readGameScreen(seasonHint = 1, { skills = false } = {}): Promise
       if (!shot.image) return reject(new Error(shot.error ?? "no picture"));
       void import("./screens/read")
         .then(({ readScreenshot }) =>
-          readScreenshot(dataUrlFile(shot.image!, "game-screen"), seasonHint, 0, shot.words && shot.width ? { words: shot.words, width: shot.width } : undefined),
+          readScreenshot(dataUrlFile(shot.image!, "game-screen"), seasonHint, 0, shot.words && shot.width ? { words: shot.words, width: shot.width } : undefined, true),
         )
         .then(resolve, reject);
     };

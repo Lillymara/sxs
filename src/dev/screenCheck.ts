@@ -46,6 +46,8 @@ async function run() {
       let row: Row;
       try {
         const blob = await (await fetch(`/__screens/file/${encodeURIComponent(lang)}/${encodeURIComponent(file)}`)).blob();
+        // The folders are different languages: each screenshot is read as if it were this browser's first.
+        localStorage.removeItem("sxs.gameReader");
         const read = { ...(await readScreenshot(new File([blob], file, { type: blob.type }), Number(season))) } as Record<string, unknown>;
         delete read.file;
         const diff = Object.entries(fields).filter(([k, v]) => !same(read[k], v)).map(([k, v]) => `${k}: want ${JSON.stringify(v)}, got ${JSON.stringify(read[k])}`);
