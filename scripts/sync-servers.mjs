@@ -11,8 +11,8 @@
 // sheet disagrees with us, it's listed under "Sheet disagrees" so a person can decide.
 //
 // Servers the sheet hasn't got yet (it lags, and has no SEA servers) come from Purrwikimania's server list
-// (SERVER_LIST_URL), which reads the game's own lists daily. It only adds servers we don't have: our dates
-// stay ours, since many were set from the sheet and player reports.
+// (SERVER_LIST_URL), which reads the game's own lists daily. Its opening dates win over ours and the sheet's
+// (the user's call, 2026-12-22); names and merge lists still come from the sheet first.
 //
 // Rows are [name, opened YYYY-MM-DD or "", nexus ("70048" or "SEA 8"), number, [season1, season2, season3, season4+ merges]].
 
@@ -34,13 +34,7 @@ const MANUAL_PATH = path.join(ROOT, "src/data/servers-manual.json");
 
 /** Sheet values we've already compared with ours and chose to keep ours over, keyed "id field".
  *  They aren't reported again unless the sheet changes them. Ours came from player reports. */
-const sheetDates = (nexus, date, from, to) =>
-  Object.fromEntries(Array.from({ length: to - from + 1 }, (_, i) => [`${nexus}-${from + i} opened`, date]));
 export const REVIEWED = {
-  ...sheetDates("70004", "2026-05-19", 1, 16),
-  ...sheetDates("70019", "2026-05-29", 1, 16),
-  ...sheetDates("70024", "2026-06-10", 5, 8),
-  ...sheetDates("70024", "2026-06-11", 9, 16),
   "70008-14 name": "Light Reaver",
   "70018-4 name": "Demiurge Waltz",
 };
@@ -169,10 +163,10 @@ const nexusOrder = (nexus) => (String(nexus).startsWith("SEA") ? 1e6 + Number(St
  * Merge the sheet into our rows without overwriting anything we already have.
  * Returns the new rows plus a change report.
  */
-export function mergeRoster(ourRows, sheetServers) {
+export function mergeRoster(ourRows, sheetServers, listDates = new Map()) {
   const rows = ourRows.map(([name, opened, nexus, number, merges]) => [name, opened, nexus, number, merges.map((g) => [...g])]);
   const byId = new Map(rows.map((r) => [`${r[2]}-${r[3]}`, r]));
-  const report = { added: [], datesFilled: [], mergesFilled: [], conflicts: [], missingFromSheet: [], waitingForName: [] };
+  const report = { added: [], datesFilled: [], datesCorrected: [], mergesFilled: [], conflicts: [], missingFromSheet: [], waitingForName: [] };
 
   // Names in our spelling where we have them; new names get title case.
   const spelling = new Map(rows.map((r) => [key(r[0]), r[0]]));
@@ -201,7 +195,7 @@ export function mergeRoster(ourRows, sheetServers) {
     if (!mine[1] && s.opened) {
       mine[1] = s.opened;
       report.datesFilled.push({ id: s.id, name: mine[0], opened: s.opened });
-    } else if (mine[1] && s.opened && mine[1] !== s.opened) {
+    } else if (mine[1] && s.opened && mine[1] !== s.opened && !listDates.has(s.id)) {
       report.conflicts.push({ id: s.id, field: "opened", ours: mine[1], sheet: s.opened });
     }
     const theirs = groups(s.merges);
@@ -212,6 +206,13 @@ export function mergeRoster(ourRows, sheetServers) {
     } else if (!oursEmpty && theirs.some((g) => g.length)) {
       const norm = (gs) => JSON.stringify(gs.map((g) => g.map(key).sort()));
       if (norm(mine[4]) !== norm(theirs)) report.conflicts.push({ id: s.id, field: "merges", ours: mine[4], sheet: theirs });
+    }
+  }
+  for (const [id, row] of byId) {
+    const opened = listDates.get(id);
+    if (opened && row[1] !== opened) {
+      report.datesCorrected.push({ id, name: row[0], from: row[1], to: opened });
+      row[1] = opened;
     }
   }
   for (const id of byId.keys()) if (!seen.has(id)) report.missingFromSheet.push(id);
@@ -227,10 +228,10 @@ export function mergeRoster(ourRows, sheetServers) {
  * (our date and name kept, blanks filled from the sheet). If the sheet lists the same name under a
  * different Nexus/number, the sheet's entry replaces ours. The rest stay in the hand-added list.
  */
-export function mergeWithManual(ourRows, manualRows, sheetServers) {
+export function mergeWithManual(ourRows, manualRows, sheetServers, listDates) {
   const id = (r) => `${r[2]}-${r[3]}`;
   const manualIds = new Set(manualRows.map(id));
-  const { rows, report } = mergeRoster([...ourRows, ...manualRows.filter((r) => !ourRows.some((o) => id(o) === id(r)))], sheetServers);
+  const { rows, report } = mergeRoster([...ourRows, ...manualRows.filter((r) => !ourRows.some((o) => id(o) === id(r)))], sheetServers, listDates);
   const sheetIds = new Set(sheetServers.map((s) => s.id));
   const sheetByName = new Map(sheetServers.filter((s) => s.name).map((s) => [key(s.name), s]));
   report.manualMoved = [];
@@ -262,6 +263,7 @@ export function describe(report) {
   };
   list("New servers", report.added, (x) => `\`${x.id}\` ${x.name}${x.opened ? `, opened ${x.opened}` : ", opening date not in the sheet yet"}`);
   list("Opening dates filled in", report.datesFilled, (x) => `\`${x.id}\` ${x.name}: ${x.opened}`);
+  list("Opening dates changed to the server list's", report.datesCorrected ?? [], (x) => `\`${x.id}\` ${x.name}: ${x.from || "none"} → ${x.to}`);
   list("Merge lists filled in", report.mergesFilled, (x) => `\`${x.id}\` ${x.name}`);
   list("Sheet disagrees (kept ours, check by hand)", report.conflicts, (x) =>
     `\`${x.id}\` ${x.field}: ours ${JSON.stringify(x.ours)}, sheet ${JSON.stringify(x.sheet)}`,
@@ -291,10 +293,6 @@ async function main() {
   const ours = JSON.parse(ourText);
   const manualText = await readFile(MANUAL_PATH, "utf8").catch(() => "[]");
   const manualRows = JSON.parse(manualText);
-  // Guard against a renamed tab or a half-empty sheet wiping nothing but still misleading us.
-  if (sheet.length < ours.length * 0.9) {
-    throw new Error(`The sheet has only ${sheet.length} servers but we have ${ours.length}. Not syncing; check ${SHEET_URL}`);
-  }
 
   // The server list only fills in what the sheet lacks (mergeRoster takes the first record per server). If it
   // can't be read, sync from the sheet alone rather than fail.
@@ -303,13 +301,19 @@ async function main() {
     const page = await fetch(SERVER_LIST_URL, { headers: { "User-Agent": "sxs-tools server sync" } });
     if (!page.ok) throw new Error(`HTTP ${page.status}`);
     list = readServerList(await page.text());
-    if (list.length < sheet.length * 0.9) throw new Error(`only ${list.length} servers found; has the page changed?`);
+    if (list.length < ours.length * 0.9) throw new Error(`only ${list.length} servers found; has the page changed?`);
   } catch (err) {
     console.warn(`Skipping the server list (${SERVER_LIST_URL}): ${err.message}`);
     list = [];
   }
 
-  const { rows, manual, report } = mergeWithManual(ours, manualRows, [...sheet, ...list]);
+  // Guard against a renamed tab or a half-empty source wiping nothing but still misleading us.
+  const known = new Set([...sheet, ...list].map((s) => s.id)).size;
+  if (known < ours.length * 0.9) {
+    throw new Error(`The sheet and server list have only ${known} servers but we have ${ours.length}. Not syncing; check ${SHEET_URL} and ${SERVER_LIST_URL}`);
+  }
+
+  const { rows, manual, report } = mergeWithManual(ours, manualRows, [...sheet, ...list], new Map(list.map((s) => [s.id, s.opened])));
   const text = describe(report);
   console.log(`Sheet: ${sheet.length} servers. Server list: ${list.length}. Ours: ${ours.length} → ${rows.length}. Hand-added: ${manualRows.length} → ${manual.length}.\n`);
   console.log(text || "Nothing to report.");

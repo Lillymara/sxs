@@ -111,6 +111,15 @@ describe("server roster sync", () => {
     ]);
   });
 
+  it("takes the server list's opening dates over ours and the sheet's", () => {
+    const ours = [["Oldroad Barrow", "2026-05-20", "70004", 1, [[], [], [], []]], ["Bronze Ruins", "2026-05-19", "70002", 2, [[], [], [], []]]];
+    const sheet = [{ id: "70004-1", name: "OLDROAD BARROW", opened: "2026-05-21", nexus: "70004", number: 1, merges: [[], [], [], []] }];
+    const { rows, report } = mergeRoster(ours, sheet, new Map([["70004-1", "2026-05-19"], ["70002-2", "2026-05-19"]]));
+    expect(rows.map((r) => r[1])).toEqual(["2026-05-19", "2026-05-19"]);
+    expect(report.datesCorrected).toEqual([{ id: "70004-1", name: "Oldroad Barrow", from: "2026-05-20", to: "2026-05-19" }]);
+    expect(report.conflicts).toEqual([]);
+  });
+
   it("adds SEA servers after the NA ones", () => {
     const sea = { id: "SEA 1-1", name: "Dream Sea", opened: "2026-11-01", nexus: "SEA 1", number: 1, merges: [[], [], [], []] };
     const { rows } = mergeRoster([["Dream Sea", "2026-05-19", "70002", 4, [[], [], [], []]]], [sea]);
