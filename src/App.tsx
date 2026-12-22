@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { AutoAlarms } from "./components/AutoAlarms";
 import { askConfirm } from "./components/Dialog";
 import { CharacterForm, type Character } from "./components/CharacterForm";
@@ -222,14 +222,18 @@ export default function App() {
   // The goal fills in as the next even level (when new areas usually open), and follows your level
   // until you type a goal of your own; one you've already passed is replaced. From the season's max
   // level on, areas open by season time or unlock items instead, so the goal is just the next level.
+  // A passed goal is only replaced when the level changes, so typing a new goal ("1" on the way to 100) isn't undone.
+  const goalForLevel = useRef<string | undefined>(undefined);
   useEffect(() => {
     const lv = Number(character.level);
     if (!Number.isInteger(lv) || lv < 1 || !table) return;
     const next = (seasonMax !== undefined && lv >= seasonMax) || lv % 2 !== 0 ? lv + 1 : lv + 2;
     if (next > table.minLevel + table.expToNext.length) return;
+    const levelChanged = goalForLevel.current !== character.level;
+    goalForLevel.current = character.level;
     const goal = Number(character.goalLevel);
     const passed = character.goalLevel.trim() === "" || !(goal > lv);
-    if ((character.goalAuto || passed) && character.goalLevel !== String(next))
+    if ((character.goalAuto || (passed && levelChanged)) && character.goalLevel !== String(next))
       setCharacter((c) => ({ ...c, goalLevel: String(next), goalAuto: true }));
   }, [character.level, character.goalLevel, character.goalAuto, table, seasonMax, setCharacter]);
   // The timers bar (in the SxS Overlay app): asked for from the Level Timer or the Cart Upgrade Timer.
