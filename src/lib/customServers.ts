@@ -40,11 +40,14 @@ export function makeCustomServer(fields: { name: string; opened: string; nexus?:
   return parseCustomServers(JSON.stringify([{ ...fields, id: `${CUSTOM_PREFIX}${sea}${now.toString(36)}` }]))[0];
 }
 
+const isSea = (nexus: string) => nexus.startsWith("SEA");
+
 /** The roster's entry for a custom server, matched by Nexus and number, or by name. */
 export function rosterMatch(roster: Server[], custom: Pick<Server, "name" | "nexus" | "number">): Server | undefined {
   return (
     (custom.nexus && custom.number ? roster.find((s) => s.nexus === custom.nexus && s.number === custom.number) : undefined) ??
-    roster.find((s) => nameKey(s.name) === nameKey(custom.name))
+    // SEA servers reuse NA names, so a name only matches in the same region.
+    roster.find((s) => nameKey(s.name) === nameKey(custom.name) && isSea(s.nexus) === isSea(custom.nexus))
   );
 }
 

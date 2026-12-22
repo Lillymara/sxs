@@ -6,8 +6,10 @@ import { CUSTOM_PREFIX, makeCustomServer, rosterMatch, useCustomServers, withCus
 import { effectiveDay1, unlinkedId, type ServerChoice } from "../pages/calendar/server";
 import { useT } from "../i18n";
 
-/** Where the roster comes from (scripts/sync-servers.mjs pulls it); credited under the search box. */
+/** Where the roster comes from (scripts/sync-servers.mjs pulls both); credited under the search box. */
 const ROSTER_SHEET_URL = "https://docs.google.com/spreadsheets/d/1uZqmE-71qg2JbEEeBKQXppDToqo4UwQ1zdMFs75UyrU/htmlview#gid=730102442";
+/** Purrwikimania's list of every NA and SEA server, which fills in servers the sheet hasn't got yet. */
+const SERVER_LIST_URL = "https://www.purrwikimania.com/servers";
 
 const ROSTER = loadServers(serverRows as Parameters<typeof loadServers>[0]);
 
@@ -183,17 +185,19 @@ export function ServerSearch({ choice, onChange, className = "" }: { choice: Ser
       )}
       <small>
         {(() => {
-          // The sheet's name is a link wherever the language puts it in the sentence.
-          const [before, after = ""] = t("ss.credit", { n: ROSTER.length }).split("{sheet}");
-          return (
-            <>
-              {before}
-              <a href={ROSTER_SHEET_URL} target="_blank" rel="noreferrer">
-                SxS All In One Database
-              </a>
-              {after}
-            </>
-          );
+          // The sources' names are links wherever the language puts them in the sentence.
+          const links: Record<string, [string, string]> = { sheet: [ROSTER_SHEET_URL, "SxS All In One Database"], list: [SERVER_LIST_URL, "Purrwikimania"] };
+          return t("ss.credit", { n: ROSTER.length })
+            .split(/\{(sheet|list)\}/)
+            .map((part, i) =>
+              i % 2 ? (
+                <a key={i} href={links[part][0]} target="_blank" rel="noreferrer">
+                  {links[part][1]}
+                </a>
+              ) : (
+                part
+              ),
+            );
         })()}
         {SERVERS.length > ROSTER.length && ` ${tn("ss.plusManual", SERVERS.length - ROSTER.length)}`}
         {servers.length > SERVERS.length && ` ${t("ss.plusYours", { n: servers.length - SERVERS.length })}`}

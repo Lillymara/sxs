@@ -286,7 +286,7 @@ const de: Messages = {
   "ss.cancel": "Abbrechen",
   "ss.savedHere": "{name} ist nur in diesem Browser gespeichert.",
   "ss.remove": "Entfernen",
-  "ss.credit": "{n} Server aus der Community-Tabelle {sheet}. Danke an alle, die sie aktuell halten.",
+  "ss.credit": "{n} Server aus der Community-Tabelle {sheet} und der Serverliste von {list}. Danke an alle, die sie aktuell halten.",
   "ss.plusManual_one": "Dazu {n} neuer, der hier ergänzt ist, bis die Tabelle ihn hat.",
   "ss.plusManual_other": "Dazu {n} neue, die hier ergänzt sind, bis die Tabelle sie hat.",
   "ss.plusYours": "Dazu {n} von dir hinzugefügt.",

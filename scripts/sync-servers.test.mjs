@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatRows, mergeRoster, mergeWithManual, parseCsv, readSheet, sheetDate, titleCase } from "./sync-servers.mjs";
+import { formatRows, mergeRoster, mergeWithManual, parseCsv, readServerList, readSheet, sheetDate, titleCase } from "./sync-servers.mjs";
 
 const HEADER = `"NEXUS","SERVER #","SERVER NAME","STATUS","SERVER CREATION TIME","START DATE","SEASON STATUS","DAYS LIVE","PROGRESS","NEXUS UNIFIED DATE","SEASON 1","SEASON 2","SEASON 3","SEASON 4 +"`;
 const row = (nexus, n, name, start, s1 = "", s2 = "") => `"${nexus}","${n}","${name}","FULL","","${start}","","","","","${s1}","${s2}","",""`;
@@ -96,6 +96,25 @@ describe("server roster sync", () => {
     expect(report.conflicts).toEqual([]);
     expect(report.added).toEqual([]);
     expect(report.waitingForName).toEqual([{ id: "70048-3", opened: "2026-11-20" }]);
+  });
+
+  it("reads the server list page, dating each server by its region's reset day", () => {
+    const li = (at, n, name) => `<li translate="no" data-o="${at}"><i>${n}</i><b>${name}</b><time>x</time></li>`;
+    const html =
+      `<details class="sv-g" id="na-g48" data-g="48"><summary>…</summary><ol>${li(1795062931, "02", "Moonmoth Vale")}</ol></details>` +
+      `<details class="sv-g" id="sea-g8" data-g="8"><ol>${li(1796004801, "01", "Crowcry Plain")}${li(1796046199, "02", "Pier&#39;s End")}</ol></details>`;
+    // 19 Nov 04:35 UTC is still 18 Nov's 13:00 UTC reset day; 30 Nov 02:13 UTC is 30 Nov's SEA day (it began 29 Nov 23:00 UTC).
+    expect(readServerList(html)).toEqual([
+      { id: "70048-2", name: "Moonmoth Vale", opened: "2026-11-18", nexus: "70048", number: 2, merges: [[], [], [], []] },
+      { id: "SEA 8-1", name: "Crowcry Plain", opened: "2026-11-30", nexus: "SEA 8", number: 1, merges: [[], [], [], []] },
+      { id: "SEA 8-2", name: "Pier's End", opened: "2026-11-30", nexus: "SEA 8", number: 2, merges: [[], [], [], []] },
+    ]);
+  });
+
+  it("adds SEA servers after the NA ones", () => {
+    const sea = { id: "SEA 1-1", name: "Dream Sea", opened: "2026-11-01", nexus: "SEA 1", number: 1, merges: [[], [], [], []] };
+    const { rows } = mergeRoster([["Dream Sea", "2026-05-19", "70002", 4, [[], [], [], []]]], [sea]);
+    expect(rows.map((r) => r[2])).toEqual(["70002", "SEA 1"]);
   });
 
   it("writes one server per line", () => {

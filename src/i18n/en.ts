@@ -299,7 +299,7 @@ export const en = {
   "ss.cancel": "Cancel",
   "ss.savedHere": "{name} is saved only in this browser.",
   "ss.remove": "Remove it",
-  "ss.credit": "{n} servers, from the community's {sheet} sheet. Thanks to everyone who keeps it up to date.",
+  "ss.credit": "{n} servers, from the community's {sheet} sheet and {list}'s server list. Thanks to everyone who keeps them up to date.",
   "ss.plusManual_one": "Plus {n} newer one added here until the sheet has it.",
   "ss.plusManual_other": "Plus {n} newer ones added here until the sheet has them.",
   "ss.plusYours": "Plus {n} you added.",

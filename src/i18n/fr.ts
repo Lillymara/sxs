@@ -286,7 +286,7 @@ const fr: Messages = {
   "ss.cancel": "Annuler",
   "ss.savedHere": "{name} est enregistré seulement dans ce navigateur.",
   "ss.remove": "Le retirer",
-  "ss.credit": "{n} serveurs, tirés du tableau {sheet} de la communauté. Merci à tous ceux qui le tiennent à jour.",
+  "ss.credit": "{n} serveurs, tirés du tableau {sheet} de la communauté et de la liste des serveurs de {list}. Merci à tous ceux qui les tiennent à jour.",
   "ss.plusManual_one": "Plus {n} récent ajouté ici en attendant le tableau.",
   "ss.plusManual_other": "Plus {n} récents ajoutés ici en attendant le tableau.",
   "ss.plusYours": "Plus {n} ajouté(s) par toi.",

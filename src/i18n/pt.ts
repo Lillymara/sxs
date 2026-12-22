@@ -286,7 +286,7 @@ const pt: Messages = {
   "ss.cancel": "Cancelar",
   "ss.savedHere": "{name} fica salvo só neste navegador.",
   "ss.remove": "Remover",
-  "ss.credit": "{n} servidores, da planilha {sheet} da comunidade. Obrigado a todos que a mantêm atualizada.",
+  "ss.credit": "{n} servidores, da planilha {sheet} da comunidade e da lista de servidores do {list}. Obrigado a todos que as mantêm atualizadas.",
   "ss.plusManual_one": "Mais {n} recente adicionado aqui até entrar na planilha.",
   "ss.plusManual_other": "Mais {n} recentes adicionados aqui até entrarem na planilha.",
   "ss.plusYours": "Mais {n} adicionados por você.",

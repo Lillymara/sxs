@@ -286,7 +286,7 @@ const es: Messages = {
   "ss.cancel": "Cancelar",
   "ss.savedHere": "{name} se guarda solo en este navegador.",
   "ss.remove": "Quitarlo",
-  "ss.credit": "{n} servidores, de la hoja {sheet} de la comunidad. Gracias a todos los que la mantienen al día.",
+  "ss.credit": "{n} servidores, de la hoja {sheet} de la comunidad y la lista de servidores de {list}. Gracias a todos los que las mantienen al día.",
   "ss.plusManual_one": "Más {n} reciente añadido aquí hasta que esté en la hoja.",
   "ss.plusManual_other": "Más {n} recientes añadidos aquí hasta que estén en la hoja.",
   "ss.plusYours": "Más {n} añadidos por ti.",

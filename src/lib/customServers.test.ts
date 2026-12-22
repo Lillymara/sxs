@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Server } from "./calendar";
+import { loadServers, type Server } from "./calendar";
 import { makeCustomServer, parseCustomServers, rosterMatch, withCustom } from "./customServers";
 
 const roster: Server[] = [{ id: "70047-12", name: "Faerie Inn", opened: "2026-11-15", nexus: "70047", number: 12, merges: [[], [], [], []] }];
@@ -30,6 +30,12 @@ describe("custom servers", () => {
     expect(rosterMatch(roster, byNumber)?.id).toBe("70047-12");
     expect(rosterMatch(roster, byName)?.id).toBe("70047-12");
     expect(withCustom(roster, [byNumber, byName, fresh]).map((s) => s.id)).toEqual(["70047-12", fresh.id]);
+  });
+
+  it("matches a name only in the same region, since SEA servers reuse NA names", () => {
+    const both = [...roster, ...loadServers([["Faerie Inn", "2026-12-01", "SEA 9", 3, [[], [], [], []]]])];
+    expect(rosterMatch(both, makeCustomServer({ name: "Faerie Inn", opened: "", nexus: "SEA" }, 4))?.id).toBe("SEA 9-3");
+    expect(rosterMatch(both, makeCustomServer({ name: "Faerie Inn", opened: "" }, 5))?.id).toBe("70047-12");
   });
 });
 

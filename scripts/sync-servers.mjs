@@ -10,7 +10,11 @@
 // some were corrected by hand from player reports (e.g. nexus 70004, 70019, 70024). Where the
 // sheet disagrees with us, it's listed under "Sheet disagrees" so a person can decide.
 //
-// Rows are [name, opened YYYY-MM-DD or "", nexus, number, [season1, season2, season3, season4+ merges]].
+// Servers the sheet hasn't got yet (it lags, and has no SEA servers) come from Purrwikimania's server list
+// (SERVER_LIST_URL), which reads the game's own lists daily. It only adds servers we don't have: our dates
+// stay ours, since many were set from the sheet and player reports.
+//
+// Rows are [name, opened YYYY-MM-DD or "", nexus ("70048" or "SEA 8"), number, [season1, season2, season3, season4+ merges]].
 
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -21,6 +25,7 @@ const TAB_GID = "730102442";
 // The gviz endpoint serves the tab as CSV without sign-in (the plain /export link is blocked on this sheet).
 export const SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${TAB_GID}`;
 export const SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/htmlview#gid=${TAB_GID}`;
+export const SERVER_LIST_URL = "https://www.purrwikimania.com/servers";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const SERVERS_PATH = path.join(ROOT, "src/data/servers.json");
@@ -134,6 +139,32 @@ export function readSheet(csvText) {
   return servers;
 }
 
+// The daily reset in UTC hours (src/data/calendar.ts resetRegion): NA 13:00, SEA 23:00 the evening before.
+const RESET_UTC_HOUR = { na: 13, sea: -1 };
+const entity = (s) => s.replace(/&#39;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+
+/**
+ * Read Purrwikimania's server list page into the same records as readSheet. Each Nexus is a
+ * <details id="na-g48"> or "sea-g8" block of <li data-o="unix seconds"><i>02</i><b>Name</b> rows.
+ * Day 1 is the reset day the server opened in (a 04:35 UTC opening is the day before's 13:00 UTC reset).
+ */
+export function readServerList(html) {
+  const servers = [];
+  const parts = html.split(/<details class="sv-g" id="(na|sea)-g(\d+)"/);
+  for (let i = 1; i < parts.length; i += 3) {
+    const region = parts[i];
+    const nexus = region === "sea" ? `SEA ${Number(parts[i + 1])}` : String(70000 + Number(parts[i + 1]));
+    for (const [, at, num, name] of parts[i + 2].matchAll(/data-o="(\d+)"><i>(\d+)<\/i><b>([^<]+)<\/b>/g)) {
+      const opened = new Date((Number(at) - RESET_UTC_HOUR[region] * 3600) * 1000).toISOString().slice(0, 10);
+      servers.push({ id: `${nexus}-${Number(num)}`, name: squash(entity(name)), opened, nexus, number: Number(num), merges: [[], [], [], []] });
+    }
+  }
+  return servers;
+}
+
+/** NA Nexuses in number order, then SEA ones. */
+const nexusOrder = (nexus) => (String(nexus).startsWith("SEA") ? 1e6 + Number(String(nexus).slice(4)) : Number(nexus));
+
 /**
  * Merge the sheet into our rows without overwriting anything we already have.
  * Returns the new rows plus a change report.
@@ -186,7 +217,7 @@ export function mergeRoster(ourRows, sheetServers) {
   for (const id of byId.keys()) if (!seen.has(id)) report.missingFromSheet.push(id);
   report.conflicts = report.conflicts.filter((c) => REVIEWED[`${c.id} ${c.field}`] !== c.sheet);
 
-  rows.sort((a, b) => Number(a[2]) - Number(b[2]) || a[3] - b[3]);
+  rows.sort((a, b) => nexusOrder(a[2]) - nexusOrder(b[2]) || a[3] - b[3]);
   return { rows, report };
 }
 
@@ -265,13 +296,26 @@ async function main() {
     throw new Error(`The sheet has only ${sheet.length} servers but we have ${ours.length}. Not syncing; check ${SHEET_URL}`);
   }
 
-  const { rows, manual, report } = mergeWithManual(ours, manualRows, sheet);
+  // The server list only fills in what the sheet lacks (mergeRoster takes the first record per server). If it
+  // can't be read, sync from the sheet alone rather than fail.
+  let list = [];
+  try {
+    const page = await fetch(SERVER_LIST_URL, { headers: { "User-Agent": "sxs-tools server sync" } });
+    if (!page.ok) throw new Error(`HTTP ${page.status}`);
+    list = readServerList(await page.text());
+    if (list.length < sheet.length * 0.9) throw new Error(`only ${list.length} servers found; has the page changed?`);
+  } catch (err) {
+    console.warn(`Skipping the server list (${SERVER_LIST_URL}): ${err.message}`);
+    list = [];
+  }
+
+  const { rows, manual, report } = mergeWithManual(ours, manualRows, [...sheet, ...list]);
   const text = describe(report);
-  console.log(`Sheet: ${sheet.length} servers. Ours: ${ours.length} → ${rows.length}. Hand-added: ${manualRows.length} → ${manual.length}.\n`);
+  console.log(`Sheet: ${sheet.length} servers. Server list: ${list.length}. Ours: ${ours.length} → ${rows.length}. Hand-added: ${manualRows.length} → ${manual.length}.\n`);
   console.log(text || "Nothing to report.");
 
   if (summaryPath) {
-    const body = [`Synced from the community roster: ${SHEET_URL}`, "", text || "No data changes."].join("\n");
+    const body = [`Synced from the community roster: ${SHEET_URL}`, `and Purrwikimania's server list: ${SERVER_LIST_URL}`, "", text || "No data changes."].join("\n");
     await writeFile(summaryPath, body + "\n");
   }
   for (const [file, before, after] of [

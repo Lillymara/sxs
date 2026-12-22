@@ -292,7 +292,7 @@ const zh: Messages = {
   "ss.cancel": "取消",
   "ss.savedHere": "{name} 只保存在这个浏览器里。",
   "ss.remove": "删除",
-  "ss.credit": "{n} 个服务器，来自社区的 {sheet} 表格。感谢所有维护它的人。",
+  "ss.credit": "{n} 个服务器，来自社区的 {sheet} 表格和 {list} 的服务器列表。感谢所有维护它们的人。",
   "ss.plusManual_other": "另有 {n} 个较新的服务器先在这里添加，等表格收录。",
   "ss.plusYours": "另有你添加的 {n} 个。",
   "ss.noMatch": "没有匹配。",
