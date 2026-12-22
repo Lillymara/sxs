@@ -9,7 +9,7 @@ import { calculate, getSeason, parseAmount as num } from "./lib/xp";
 import { nextResetAfter, seasonStatus } from "./lib/calendar";
 import { getRule } from "./data/seasons";
 import { resetRegion } from "./data/calendar";
-import { DEFAULT_SERVER, effectiveDay1, localResetTime, type ServerChoice } from "./pages/calendar/server";
+import { DEFAULT_SERVER, effectiveDay1, followRoster, localResetTime, type ServerChoice } from "./pages/calendar/server";
 import { DEFAULT_PLANNER, toPlannerInput, type PlannerForm, type TimeDefaults } from "./pages/planner/form";
 import { PlannerPage } from "./pages/planner/PlannerPage";
 import { ScreenshotImport } from "./pages/planner/ScreenshotImport";
@@ -122,6 +122,16 @@ export default function App() {
   });
   const [planner, setPlanner] = usePersistentState<PlannerForm>("sxs.planner", DEFAULT_PLANNER);
   const [serverChoice, setServerChoice] = usePersistentState<ServerChoice>("sxs.server", DEFAULT_SERVER);
+  // When the roster corrects a server's opening date, players who picked it move with it. The roster loads
+  // in the background (it's large), and only for a saved roster server.
+  useEffect(() => {
+    if (!serverChoice.serverId || serverChoice.serverId.startsWith("custom-")) return;
+    let live = true;
+    import("./components/ServerSearch").then(({ SERVERS }) => live && setServerChoice((c) => followRoster(c, SERVERS)));
+    return () => {
+      live = false;
+    };
+  }, [serverChoice.serverId, setServerChoice]);
   // Planners saved before Cart saving existed: switch bed and Cart saving on once, as nearly everyone should.
   useEffect(() => {
     if (plannerFromBeforeCartSave) setPlanner((p) => ({ ...p, saveBed: true, saveCart: true, saveCartHours: p.saveCartHours || "36" }));

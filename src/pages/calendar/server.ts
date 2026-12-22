@@ -1,4 +1,4 @@
-import { parseDay } from "../../lib/calendar";
+import { parseDay, type Server } from "../../lib/calendar";
 import { resetRegion } from "../../data/calendar";
 
 /** The player's server, saved so the planner can use its season dates too. */
@@ -34,6 +34,19 @@ export function effectiveDay1(c: ServerChoice): Date | null {
   const base = parseDay(c.day1, resetRegion(c.serverId).resetHour);
   const shift = (c.serverId && SERVER_SHIFT_DAYS[c.serverId]) || 0;
   return base ? new Date(base.getTime() + (c.offset + shift) * 86_400_000) : null;
+}
+
+/**
+ * A saved pick whose server's opening date has since changed in the roster moves to the new date. An
+ * "Adjust Day 1" that already made up exactly that difference is dropped, so those players stay put.
+ */
+export function followRoster(c: ServerChoice, roster: Pick<Server, "id" | "opened">[]): ServerChoice {
+  const server = c.serverId ? roster.find((s) => s.id === c.serverId) : undefined;
+  if (!server?.opened || server.opened === c.day1) return c;
+  const was = parseDay(c.day1);
+  const now = parseDay(server.opened);
+  const madeUp = !!was && !!now && Math.round((now.getTime() - was.getTime()) / 86_400_000) === c.offset;
+  return { ...c, day1: server.opened, offset: madeUp ? 0 : c.offset };
 }
 
 /** The server's daily reset in local "HH:MM". */
