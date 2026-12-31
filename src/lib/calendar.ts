@@ -31,6 +31,13 @@ export function loadServers(rows: ServerRow[]): Server[] {
   return rows.map(([name, opened, nexus, number, merges]) => ({ id: `${nexus}-${number}`, name, opened, nexus, number, merges }));
 }
 
+/** The Nexus-number roster id inside a player ID (700420212345 = Nexus 70042, server 02, player 12345), or null if it isn't one.
+ *  Worked out from real IDs and checked against a known server; the game doesn't document it. shortcut: global servers only, extend once we have an SEA player's ID. */
+export function serverIdFromPlayerId(input: string): string | null {
+  const m = /^(7\d{4})(\d{2})\d{5}$/.exec(input.replace(/\s/g, ""));
+  return m ? `${m[1]}-${Number(m[2])}` : null;
+}
+
 /** A YYYY-MM-DD date at the reset (13:00 UTC, or another region's hour), or null if invalid. */
 export function parseDay(value: string, resetHour = RESET_UTC_HOUR): Date | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || "");

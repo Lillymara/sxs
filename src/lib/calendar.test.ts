@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import serverRows from "../data/servers.json";
 import { effectiveDay1 } from "../pages/calendar/server";
-import { buildEntries, dungeonDifficulties, loadServers, parseDay, searchServers, seasonStatus, serverDayAt } from "./calendar";
+import { buildEntries, dungeonDifficulties, loadServers, parseDay, searchServers, seasonStatus, serverDayAt, serverIdFromPlayerId } from "./calendar";
 
 const servers = loadServers(serverRows as Parameters<typeof loadServers>[0]);
 
@@ -72,5 +72,16 @@ describe("SEA dates set by hand", () => {
     expect(unlinkedId("SEA")).toBe("SEA");
     expect(unlinkedId("70008-1")).toBe("");
     expect(effectiveDay1({ serverId: "SEA", name: "Crowcry Plain", day1: "2026-12-01", offset: 0, timezone: "" })?.toISOString()).toBe("2026-11-30T23:00:00.000Z");
+  });
+});
+
+describe("serverIdFromPlayerId", () => {
+  it("reads the Nexus and server number out of a player ID", () => {
+    expect(serverIdFromPlayerId("700420212345")).toBe("70042-2");
+    expect(serverIdFromPlayerId(" 7004 2160 0001\n")).toBe("70042-16");
+  });
+
+  it("turns down anything that isn't 12 digits starting with 7", () => {
+    for (const bad of ["", "Jadespring", "7000420200001", "70042020156", "800420201565"]) expect(serverIdFromPlayerId(bad)).toBeNull();
   });
 });

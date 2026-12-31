@@ -4,6 +4,7 @@ import { nextResetAfter } from "../../lib/calendar";
 import { findServer, ServerSearch, useServers } from "../../components/ServerSearch";
 import { buildEntries, dungeonDifficulties, seasonStatus, type Entry } from "../../lib/calendar";
 import { effectiveDay1, unlinkedId, type ServerChoice } from "./server";
+import { PlayerLookup } from "./PlayerLookup";
 import { Reminders } from "./Reminders";
 import { countdown, localTime, serverClockTime, serverZoneLabel, unlockStatus, type Unlock } from "../../lib/unlockTime";
 import { rich, useT } from "../../i18n";
@@ -143,6 +144,8 @@ export function CalendarPage({ choice, onChange, now }: Props) {
           </label>
         </div>
       </section>
+
+      <PlayerLookup servers={servers} />
 
       {status && day1 ? (
         <>
